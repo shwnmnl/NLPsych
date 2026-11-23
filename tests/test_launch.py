@@ -50,7 +50,7 @@ def test_launch_main_sets_default_config_and_invokes_streamlit(monkeypatch, tmp_
                 "-m",
                 "streamlit",
                 "run",
-                str(tmp_path / "app.py"),
+                str(tmp_path / "entrypoint.py"),
                 "--server.port",
                 "9999",
             ],
@@ -72,4 +72,4 @@ def test_launch_main_respects_existing_streamlit_config_dir(monkeypatch, tmp_pat
     launch.main()
 
     assert launch.os.environ["STREAMLIT_CONFIG_DIR"] == existing_cfg
-    assert calls[0][0][4] == str((tmp_path / "pkg-root") / "app.py")
+    assert calls[0][0][4] == str((tmp_path / "pkg-root") / "entrypoint.py")

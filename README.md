@@ -6,6 +6,32 @@
 
 NLPsych (*Natural Language Psychometrics*) lets you upload a CSV file, pick your text columns, and get instant descriptive statistics, visualize semantic embeddings, discover topics automatically, and run predictive models all in one streamlined workflow.
 
+## V2 research workspace — preliminary alpha
+
+V2 development is on `v2-foundation`; `v1-reference` preserves the original application
+and package at commit `1dda92b`. This branch adds a project workspace with Data,
+Measures, Language, Structure, Modeling, Report and saved-analysis history.
+
+- Automatic dataset audit, editable roles, reusable text counts and exploratory figures.
+- Questionnaire scoring, internal consistency and exploratory factor analysis.
+- Named representations, token/truncation inspection and projection/space comparisons.
+- Topic diagnostics and bounded bootstrap, seed and parameter stability analysis.
+- Paired predictor blocks, baselines, repeated/nested validation and explicit restricted permutations.
+- Structured reports and declarative reproduction bundles using the public Python API.
+
+Read the [V2 user guide](docs/user_guide.md), [concepts](docs/concepts.md),
+[methods reference](docs/methods_reference.md), and [developer architecture](docs/v2_architecture.md).
+The [implementation and validation record](docs/v2/implementation_status.md) distinguishes
+implemented methods from conditional methods and remaining human release checks.
+Existing analytical APIs and advanced V1 controls remain available.
+
+Before building a distribution, synchronize the packaged documentation:
+
+```bash
+python scripts/sync_docs.py
+python scripts/build_release.py
+```
+
 > **Warning**
 > `pip install` releases of NLPsych should be treated as unstable for now. If you want to use NLPsych today, prefer running it from source locally (cloning the repo). The public demo can also be used for exploration, but it runs on third-party servers, so avoid uploading sensitive data there.
 

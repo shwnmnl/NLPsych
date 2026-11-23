@@ -1,2 +1,8 @@
 recursive-include src/nlpsych_app/assets *
 recursive-include src/nlpsych_app/.streamlit *
+recursive-include src/nlpsych_app/docs *.md
+recursive-include src/nlpsych_web/web_assets *
+recursive-include src/nlpsych_web/fixtures *.json
+recursive-include docs *.md
+recursive-include scripts *.py
+include streamlit_app.py

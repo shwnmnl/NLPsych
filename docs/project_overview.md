@@ -1,5 +1,9 @@
 # NLPsych Documentation
 
+> This document describes the preserved V1 reference APIs and interface. For the V2
+> workspace, start with the [user guide](user_guide.md), [concepts](concepts.md), and
+> [methods reference](methods_reference.md).
+
 > Natural Language Psychometrics (NLPsych) is a hybrid Python library + Streamlit app for turning free-text datasets into descriptive statistics, semantic embeddings, lightweight predictive models, and shareable reports.
 
 > **Warning**

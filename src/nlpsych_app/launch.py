@@ -27,5 +27,5 @@ def main():
     }.items():
         os.environ.setdefault(env_key, env_value)
 
-    app_path = files("nlpsych_app") / "app.py"
+    app_path = files("nlpsych_app") / "entrypoint.py"
     subprocess.run([sys.executable, "-m", "streamlit", "run", str(app_path), *sys.argv[1:]], check=True)
