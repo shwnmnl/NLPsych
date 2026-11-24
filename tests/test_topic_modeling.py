@@ -3,13 +3,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import pytest
 
+import nlpsych.structure.topic_model as topic_modeling
 from nlpsych.structure.topic_model import (
     build_topic_assignments,
     build_topic_plot,
     fit_topic_model,
     summarize_topics,
 )
-import nlpsych.structure.topic_model as topic_modeling
 
 
 class FakeTopicModel:
@@ -190,7 +190,7 @@ def _sample_topic_inputs():
 def test_fit_topic_model_raises_clear_error_when_optional_deps_missing(monkeypatch):
     monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", False)
 
-    with pytest.raises(RuntimeError, match=r'pip install nlpsych'):
+    with pytest.raises(RuntimeError, match=r"pip install nlpsych"):
         fit_topic_model(["doc one"], np.array([[1.0, 0.0, 0.0]]))
 
 
@@ -242,7 +242,11 @@ def test_summarize_topics_returns_expected_columns_and_includes_noise():
     noise_row = summary.loc[summary["topic_id"].eq(-1)].iloc[0]
     assert noise_row["topic_label"] == "Outlier / noise"
     assert noise_row["count"] == 1
-    assert summary.loc[summary["topic_id"].eq(0), "representative_docs"].iloc[0].startswith("Therapy session")
+    assert (
+        summary.loc[summary["topic_id"].eq(0), "representative_docs"]
+        .iloc[0]
+        .startswith("Therapy session")
+    )
 
 
 def test_fit_topic_model_uses_configured_umap_reducer(monkeypatch):
@@ -252,7 +256,9 @@ def test_fit_topic_model_uses_configured_umap_reducer(monkeypatch):
     monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
     monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
     monkeypatch.setattr(topic_modeling, "umap", type("FakeUMAPModule", (), {"UMAP": FakeReducer}))
-    monkeypatch.setattr(topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer}))
+    monkeypatch.setattr(
+        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
+    )
 
     topic_model, topics, probs = fit_topic_model(
         ["doc one", "doc two", "doc three", "doc four", "doc five"],
@@ -301,7 +307,9 @@ def test_fit_topic_model_uses_pca_reducer_without_umap_dependency(monkeypatch):
     monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
     monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
     monkeypatch.setattr(topic_modeling, "PCA", FakeReducer)
-    monkeypatch.setattr(topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer}))
+    monkeypatch.setattr(
+        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
+    )
 
     topic_model, topics, _probs = fit_topic_model(
         ["doc one", "doc two", "doc three", "doc four"],
@@ -339,7 +347,9 @@ def test_fit_topic_model_rejects_invalid_pca_n_components(monkeypatch):
     monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
     monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
     monkeypatch.setattr(topic_modeling, "PCA", FakeReducer)
-    monkeypatch.setattr(topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer}))
+    monkeypatch.setattr(
+        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
+    )
 
     with pytest.raises(ValueError, match="min\\(n_samples, n_features\\)"):
         fit_topic_model(
@@ -362,7 +372,9 @@ def test_fit_topic_model_falls_back_to_umap_n_components_alias(monkeypatch):
     monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
     monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
     monkeypatch.setattr(topic_modeling, "PCA", FakeReducer)
-    monkeypatch.setattr(topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer}))
+    monkeypatch.setattr(
+        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
+    )
 
     topic_model, _topics, _probs = fit_topic_model(
         ["doc one", "doc two", "doc three", "doc four", "doc five", "doc six"],
@@ -395,7 +407,11 @@ def test_fit_topic_model_falls_back_to_umap_n_components_alias(monkeypatch):
     [
         ("barchart", {"top_n_topics": 3, "n_words": 7, "autoscale": True}, "visualize_barchart"),
         ("heatmap", {"topics": [0, 1], "n_clusters": 2, "use_ctfidf": False}, "visualize_heatmap"),
-        ("hierarchy", {"top_n_topics": 4, "orientation": "bottom", "use_ctfidf": True}, "visualize_hierarchy"),
+        (
+            "hierarchy",
+            {"top_n_topics": 4, "orientation": "bottom", "use_ctfidf": True},
+            "visualize_hierarchy",
+        ),
         ("term_rank", {"topics": [1], "log_scale": True}, "visualize_term_rank"),
         (
             "documents",

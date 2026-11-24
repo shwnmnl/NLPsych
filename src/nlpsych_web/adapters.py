@@ -1,8 +1,9 @@
 """Strict adapters from existing NLPsych project objects to web DTO sources."""
+
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
@@ -88,7 +89,9 @@ def projection_source_from_project(
         raise ValueError("Projection observation identities must be unique.")
 
     frame = project.frame
-    text_fields = tuple((column, column.replace("_", " ").title()) for column in project.text_columns)
+    text_fields = tuple(
+        (column, column.replace("_", " ").title()) for column in project.text_columns
+    )
     if not text_fields:
         raise ValueError("The project has no declared text fields.")
     records: list[ProjectionRecord] = []
@@ -114,7 +117,13 @@ def projection_source_from_project(
         for field in eligible_metadata:
             if field in row.index:
                 value = row[field]
-                display_metadata[field] = None if pd.isna(value) else value.item() if isinstance(value, np.generic) else value
+                display_metadata[field] = (
+                    None
+                    if pd.isna(value)
+                    else value.item()
+                    if isinstance(value, np.generic)
+                    else value
+                )
         records.append(
             ProjectionRecord(
                 id=keys.iloc[position],
@@ -141,17 +150,52 @@ def projection_source_from_project(
 def project_objects(source: ProjectionSource) -> list[dict[str, Any]]:
     first_field = source.text_fields[0][0]
     objects: list[dict[str, Any]] = [
-        {"id": "dataset-source", "kind": "dataset", "name": "Prepared narrative dataset", "description": f"{len(source.records)} synthetic observations", "status": "prepared_demo", "parent_id": None},
+        {
+            "id": "dataset-source",
+            "kind": "dataset",
+            "name": "Prepared narrative dataset",
+            "description": f"{len(source.records)} synthetic observations",
+            "status": "prepared_demo",
+            "parent_id": None,
+        },
     ]
     objects.extend(
-        {"id": f"text-field:{field}", "kind": "text_field", "name": label, "description": "Source narrative field", "status": "source", "parent_id": "dataset-source"}
+        {
+            "id": f"text-field:{field}",
+            "kind": "text_field",
+            "name": label,
+            "description": "Source narrative field",
+            "status": "source",
+            "parent_id": "dataset-source",
+        }
         for field, label in source.text_fields
     )
     objects.extend(
         [
-            {"id": REPRESENTATION_ID, "kind": "representation", "name": "Prepared narrative representation", "description": "Deterministic synthetic feature matrix", "status": "prepared_demo", "parent_id": f"text-field:{first_field}"},
-            {"id": source.source_projection_id, "kind": "projection", "name": "Prepared PCA projection", "description": "Saved 2D NLPsych projection", "status": "saved", "parent_id": REPRESENTATION_ID},
-            {"id": FIGURE_ID, "kind": "figure", "name": "Narrative semantic map", "description": "Python-generated editable Plotly figure", "status": "saved", "parent_id": source.source_projection_id},
+            {
+                "id": REPRESENTATION_ID,
+                "kind": "representation",
+                "name": "Prepared narrative representation",
+                "description": "Deterministic synthetic feature matrix",
+                "status": "prepared_demo",
+                "parent_id": f"text-field:{first_field}",
+            },
+            {
+                "id": source.source_projection_id,
+                "kind": "projection",
+                "name": "Prepared PCA projection",
+                "description": "Saved 2D NLPsych projection",
+                "status": "saved",
+                "parent_id": REPRESENTATION_ID,
+            },
+            {
+                "id": FIGURE_ID,
+                "kind": "figure",
+                "name": "Narrative semantic map",
+                "description": "Python-generated editable Plotly figure",
+                "status": "saved",
+                "parent_id": source.source_projection_id,
+            },
         ]
     )
     return objects
@@ -184,9 +228,12 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
         return []
     dataset_id = "dataset:source"
     management = project.configurations.get("object_management_v1", {})
-    archived_ids = {
-        str(identifier) for identifier in management.get("archived_analysis_ids", [])
-    } if isinstance(management, dict) and isinstance(management.get("archived_analysis_ids", []), list) else set()
+    archived_ids = (
+        {str(identifier) for identifier in management.get("archived_analysis_ids", [])}
+        if isinstance(management, dict)
+        and isinstance(management.get("archived_analysis_ids", []), list)
+        else set()
+    )
     objects: list[dict[str, Any]] = [
         {
             "id": dataset_id,
@@ -251,9 +298,15 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
         kind = analysis_kind(saved.analysis_type)
         status = "archived" if identifier in archived_ids else ("stale" if saved.stale else "saved")
         if saved.result.provenance.get("project_archive_runtime_omissions"):
-            status = "archived" if identifier in archived_ids else ("runtime_limited" if not saved.stale else "stale")
+            status = (
+                "archived"
+                if identifier in archived_ids
+                else ("runtime_limited" if not saved.stale else "stale")
+            )
         experiment_id = saved.result.provenance.get("experiment_id")
-        parent_ids = ([experiment_id] if experiment_id else dependencies) + [variable_object_id(item) for item in saved.result.inputs]
+        parent_ids = ([experiment_id] if experiment_id else dependencies) + [
+            variable_object_id(item) for item in saved.result.inputs
+        ]
         computation_identity = None
         if saved.analysis_type == "projection":
             source_id = saved.result.provenance.get("source_representation_id")
@@ -261,11 +314,15 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
             computation_identity = {
                 "project_data_hash": saved.data_hash,
                 "source_representation_id": source_id,
-                "source_representation_version": configuration_hash({
-                    "data_hash": source.data_hash,
-                    "settings": source.result.settings,
-                    "input_hash": source.result.provenance.get("input_hash"),
-                }) if source is not None else None,
+                "source_representation_version": configuration_hash(
+                    {
+                        "data_hash": source.data_hash,
+                        "settings": source.result.settings,
+                        "input_hash": source.result.provenance.get("input_hash"),
+                    }
+                )
+                if source is not None
+                else None,
                 "method": saved.result.settings.get("method"),
                 "dimensions": saved.result.settings.get("dimensions"),
                 "seed": saved.result.settings.get("seed"),
@@ -279,10 +336,15 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
             computation_identity = {
                 "project_data_hash": saved.data_hash,
                 "source_representation_id": source_id,
-                "source_representation_version": configuration_hash({
-                    "data_hash": source.data_hash, "settings": source.result.settings,
-                    "input_hash": source.result.provenance.get("input_hash"),
-                }) if source is not None else None,
+                "source_representation_version": configuration_hash(
+                    {
+                        "data_hash": source.data_hash,
+                        "settings": source.result.settings,
+                        "input_hash": source.result.provenance.get("input_hash"),
+                    }
+                )
+                if source is not None
+                else None,
                 "settings": json_safe(saved.result.settings),
             }
         objects.append(
@@ -295,7 +357,13 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
                 "parent_id": experiment_id or (dependencies[0] if dependencies else dataset_id),
                 "parent_ids": parent_ids,
                 "search_text": " ".join(
-                    [saved.name, saved.analysis_type, identifier, *saved.result.inputs, *dependencies]
+                    [
+                        saved.name,
+                        saved.analysis_type,
+                        identifier,
+                        *saved.result.inputs,
+                        *dependencies,
+                    ]
                 ),
                 "revision": project.revision,
                 "analysis_type": saved.analysis_type,
@@ -304,7 +372,7 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
         )
         # Topic-model plots remain embedded in Structure. They are portable
         # project results, not automatically promoted Figure Studio sources.
-        for figure_name in (() if saved.analysis_type == "structure" else saved.result.figures):
+        for figure_name in () if saved.analysis_type == "structure" else saved.result.figures:
             objects.append(
                 {
                     "id": f"figure:{identifier}:{quote(str(figure_name), safe='')}",
@@ -337,5 +405,8 @@ def safe_summary(value: Any) -> Any:
     except TypeError:
         return {"type": type(value).__name__, "available": False}
     encoded = json.dumps(converted, ensure_ascii=False)
-    return converted if len(encoded) <= 4_000 else {"type": type(value).__name__, "bytes": len(encoded)}
-
+    return (
+        converted
+        if len(encoded) <= 4_000
+        else {"type": type(value).__name__, "bytes": len(encoded)}
+    )

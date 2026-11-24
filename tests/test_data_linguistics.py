@@ -3,10 +3,13 @@ import pandas as pd
 import pytest
 import spacy
 
-from nlpsych.data import (METRIC_CATALOG, analyze_linguistic_descriptives, detect_column_language,
-                          pipeline_capabilities)
-from nlpsych.project import TextLanguage
-from nlpsych.project import ProjectState
+from nlpsych.data import (
+    METRIC_CATALOG,
+    analyze_linguistic_descriptives,
+    detect_column_language,
+    pipeline_capabilities,
+)
+from nlpsych.project import ProjectState, TextLanguage
 
 
 def blank_english():
@@ -27,9 +30,12 @@ def test_every_linguistic_metric_has_a_beginner_readable_name_and_definition():
 
 
 def test_language_detection_is_deterministic_and_short_text_is_uncertain():
-    english = pd.Series([
-        "This is a sufficiently long English response about a personal experience and its meaning."
-    ] * 5)
+    english = pd.Series(
+        [
+            "This is a sufficiently long English response about a personal experience and its meaning."
+        ]
+        * 5
+    )
     first = detect_column_language(english)
     second = detect_column_language(english)
     assert first == second
@@ -40,13 +46,14 @@ def test_language_detection_is_deterministic_and_short_text_is_uncertain():
 def test_surface_metrics_preserve_rows_and_blank_missing_semantics():
     frame = pd.DataFrame({"response": ["Hello world. Hello again!", "", None]}, index=[9, 4, 20])
     result = analyze_linguistic_descriptives(
-        frame, {"response": TextLanguage("English", "", True)},
+        frame,
+        {"response": TextLanguage("English", "", True)},
         pipelines={"response": blank_english()},
     )
     rows = result.tables["row_metrics"].xs("response", level="source_column")
     assert rows.index.tolist() == [9, 4, 20]
     assert rows.loc[9, "word_count"] == 4
-    assert rows.loc[9, "ttr"] == pytest.approx(.75)
+    assert rows.loc[9, "ttr"] == pytest.approx(0.75)
     assert rows.loc[4, "word_count"] == 0
     assert np.isnan(rows.loc[4, "ttr"])
     assert np.isnan(rows.loc[4, "flesch_reading_ease"])
@@ -56,12 +63,20 @@ def test_surface_metrics_preserve_rows_and_blank_missing_semantics():
 
 
 def test_diversity_minimum_lengths_and_repetition_are_explicit():
-    vocabulary = ["word" + chr(97 + index) for index in range(26)] + ["alpha", "beta", "gamma", "delta"]
+    vocabulary = ["word" + chr(97 + index) for index in range(26)] + [
+        "alpha",
+        "beta",
+        "gamma",
+        "delta",
+    ]
     long = " ".join(vocabulary[index % 30] for index in range(60))
     frame = pd.DataFrame({"response": [long, "one two three"]})
     result = analyze_linguistic_descriptives(
-        frame, {"response": TextLanguage("English", "", True)},
-        pipelines={"response": blank_english()}, mattr_window=50, hdd_sample=42,
+        frame,
+        {"response": TextLanguage("English", "", True)},
+        pipelines={"response": blank_english()},
+        mattr_window=50,
+        hdd_sample=42,
     )
     rows = result.tables["row_metrics"].xs("response", level="source_column")
     assert np.isfinite(rows.loc[0, "mattr"])
@@ -94,11 +109,15 @@ def test_pos_counts_are_visible_only_when_pipeline_emits_pos_annotations():
 
 
 def test_project_load_prepares_all_available_row_metrics_and_keeps_corpus_totals_separate():
-    frame = pd.DataFrame({"response": [
-        "This is a sufficiently long English response about an event and why it mattered.",
-        "Another sufficiently detailed English response describes a different personal experience.",
-        "The final response contains enough language for a stable column-level suggestion.",
-    ]})
+    frame = pd.DataFrame(
+        {
+            "response": [
+                "This is a sufficiently long English response about an event and why it mattered.",
+                "Another sufficiently detailed English response describes a different personal experience.",
+                "The final response contains enough language for a stable column-level suggestion.",
+            ]
+        }
+    )
     project = ProjectState()
     project.load_dataset(frame)
     stored = project.configurations["data.linguistic_descriptives"]

@@ -1,4 +1,5 @@
 """Training-fold-only EFA score features for predictive pipelines."""
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -49,12 +50,24 @@ class FactorFeatures(TransformerMixin, BaseEstimator):
 
     def _frame(self, X, *, fitting=False):
         if isinstance(X, pd.DataFrame):
-            names = tuple(X.columns) if fitting and self.items is None else tuple(self.items) if fitting else self.input_features_
+            names = (
+                tuple(X.columns)
+                if fitting and self.items is None
+                else tuple(self.items)
+                if fitting
+                else self.input_features_
+            )
             return numeric_items(X, names)
         matrix = np.asarray(X)
-        names = tuple(self.items) if fitting and self.items is not None else getattr(self, "input_features_", ())
+        names = (
+            tuple(self.items)
+            if fitting and self.items is not None
+            else getattr(self, "input_features_", ())
+        )
         if matrix.ndim != 2 or not names or matrix.shape[1] != len(names):
-            raise ValueError("Array factor predictors must be a two-dimensional matrix matching explicit raw item names.")
+            raise ValueError(
+                "Array factor predictors must be a two-dimensional matrix matching explicit raw item names."
+            )
         return numeric_items(pd.DataFrame(matrix, columns=names), names)
 
     def _prepare(self, frame):
@@ -64,24 +77,48 @@ class FactorFeatures(TransformerMixin, BaseEstimator):
         frame = self._frame(X, fitting=True)
         settings = deepcopy(self.settings or {})
         if settings.get("correlation", "pearson") != "pearson":
-            raise ValueError("Predictive factor features currently require Pearson EFA. Spearman needs a validated "
-                             "training-only out-of-sample rank mapping; full-sample ranks cannot be reused.")
+            raise ValueError(
+                "Predictive factor features currently require Pearson EFA. Spearman needs a validated "
+                "training-only out-of-sample rank mapping; full-sample ranks cannot be reused."
+            )
         if settings.get("score_method", "regression") == "none":
-            raise ValueError("Predictive EFA requires an explicit regression or Bartlett factor-scoring method.")
-        spec_dict = self.scoring_spec if self.scoring_spec is not None else settings.get("scoring_spec")
+            raise ValueError(
+                "Predictive EFA requires an explicit regression or Bartlett factor-scoring method."
+            )
+        spec_dict = (
+            self.scoring_spec if self.scoring_spec is not None else settings.get("scoring_spec")
+        )
         self.spec_ = ScaleSpec.from_dict(spec_dict) if spec_dict is not None else None
         if self.spec_ is not None and tuple(self.spec_.items) != tuple(frame.columns):
-            raise ValueError("The predictive factor item order must match the recorded scoring specification.")
+            raise ValueError(
+                "The predictive factor item order must match the recorded scoring specification."
+            )
         prepared = self._prepare(frame)
-        allowed = ("n_factors", "correlation", "extraction", "rotation", "score_method", "maxiter", "tolerance", "cross_loading_cutoff", "seed")
+        allowed = (
+            "n_factors",
+            "correlation",
+            "extraction",
+            "rotation",
+            "score_method",
+            "maxiter",
+            "tolerance",
+            "cross_loading_cutoff",
+            "seed",
+        )
         kwargs = {key: settings[key] for key in allowed if key in settings}
-        result = exploratory_factor_analysis(prepared, tuple(prepared.columns), parallel_iterations=0, **kwargs)
+        result = exploratory_factor_analysis(
+            prepared, tuple(prepared.columns), parallel_iterations=0, **kwargs
+        )
         if "score_coefficients" not in result.tables:
             issues = "; ".join(d.message for d in result.diagnostics if d.severity == "error")
             raise ValueError(f"Training-fold EFA cannot produce factor scores: {issues}")
         coefficients = result.tables["score_coefficients"]
         outputs = tuple(coefficients.columns) if self.factors is None else tuple(self.factors)
-        if not outputs or len(set(outputs)) != len(outputs) or not set(outputs).issubset(coefficients.columns):
+        if (
+            not outputs
+            or len(set(outputs)) != len(outputs)
+            or not set(outputs).issubset(coefficients.columns)
+        ):
             raise ValueError("Selected predictive factors must be distinct fitted factor names.")
         standardization = result.tables["score_standardization"]
         self.input_features_ = tuple(prepared.columns)

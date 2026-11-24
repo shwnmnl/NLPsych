@@ -22,14 +22,19 @@ def test_web_launcher_defaults_to_loopback_and_opens_local_browser(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["nlpsych-web"])
     launch.main()
     assert calls[0] == ("browser", "http://127.0.0.1:8766")
-    assert calls[1] == (("nlpsych_web.api:create_app",), {"factory": True, "host": "127.0.0.1", "port": 8766})
+    assert calls[1] == (
+        ("nlpsych_web.api:create_app",),
+        {"factory": True, "host": "127.0.0.1", "port": 8766},
+    )
 
 
 def test_web_launcher_no_browser_and_rejects_remote_bind(monkeypatch):
     calls = []
     monkeypatch.setattr(launch.webbrowser, "open", lambda url: calls.append(url))
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: calls.append(kwargs))
-    monkeypatch.setattr(sys, "argv", ["nlpsych-web", "--host", "localhost", "--port", "9000", "--no-browser"])
+    monkeypatch.setattr(
+        sys, "argv", ["nlpsych-web", "--host", "localhost", "--port", "9000", "--no-browser"]
+    )
     launch.main()
     assert calls == [{"factory": True, "host": "localhost", "port": 9000}]
     monkeypatch.setattr(sys, "argv", ["nlpsych-web", "--host", "0.0.0.0"])

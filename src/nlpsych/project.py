@@ -1,4 +1,5 @@
 """Typed, session-independent research project state and dependency invalidation."""
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -9,8 +10,18 @@ import pandas as pd
 
 from nlpsych.shared import AnalysisResult, SavedAnalysis, dataframe_hash, software_versions
 
-ROLES = ("unknown", "text", "identifier", "group", "categorical", "continuous", "outcome",
-         "questionnaire_item", "covariate", "exclude")
+ROLES = (
+    "unknown",
+    "text",
+    "identifier",
+    "group",
+    "categorical",
+    "continuous",
+    "outcome",
+    "questionnaire_item",
+    "covariate",
+    "exclude",
+)
 
 
 @dataclass
@@ -32,6 +43,7 @@ class DerivedVariable:
 @dataclass
 class TextLanguage:
     """A confirmed language and optional spaCy pipeline for one text column."""
+
     language: str
     model: str = ""
     confirmed: bool = False
@@ -42,6 +54,7 @@ class TextLanguage:
 @dataclass
 class AuditReview:
     """A researcher's disposition of one fingerprinted data-audit finding."""
+
     status: str = "Open"
     note: str = ""
     fingerprint: str = ""
@@ -88,6 +101,7 @@ class ProjectState:
 
     def load_dataset(self, frame: pd.DataFrame, name: str = "dataset") -> bool:
         from nlpsych.data import audit_dataset, derive_text_variables
+
         # Parse/validate atomically before changing any project state.
         frame = frame.copy(deep=True)
         audit = audit_dataset(frame)
@@ -122,16 +136,17 @@ class ProjectState:
         old = self.roles[column]
         if role == "text" and old.role != "text":
             from nlpsych.data import derive_text_variables
+
             if column not in self.dataset:
                 raise ValueError("Only uploaded text columns can be assigned a text role.")
             derive_text_variables(self.dataset, self.text_columns + [column])
-        self.roles[column] = VariableRole(role, old.detected_role,
-                                         "confirmed" if role == old.detected_role else "overridden")
+        self.roles[column] = VariableRole(
+            role, old.detected_role, "confirmed" if role == old.detected_role else "overridden"
+        )
         if role != old.role:
             self.revision += 1
             self.audit_reviews = {
-                key: review for key, review in self.audit_reviews.items()
-                if column not in key
+                key: review for key, review in self.audit_reviews.items() if column not in key
             }
             if "text" in (old.role, role):
                 self.refresh_text_variables()
@@ -161,17 +176,23 @@ class ProjectState:
         for column in items:
             observed = self.dataset[column].dropna()
             if observed.empty or pd.to_numeric(observed, errors="coerce").isna().any():
-                raise ValueError("Questionnaire items must use numeric or losslessly numeric ordinal coding.")
+                raise ValueError(
+                    "Questionnaire items must use numeric or losslessly numeric ordinal coding."
+                )
         for old_name, old_items in list(self.confirmed_item_families.items()):
             if old_name != clean_name and set(old_items) & set(items):
-                raise ValueError("A variable is already assigned to another confirmed questionnaire family.")
+                raise ValueError(
+                    "A variable is already assigned to another confirmed questionnaire family."
+                )
         prior_items = self.confirmed_item_families.get(clean_name, ())
         self.confirmed_item_families[clean_name] = items
         self.item_family_decisions[clean_name] = "accepted"
         for column in items:
             self.set_role(column, "questionnaire_item")
         for column in set(prior_items) - set(items):
-            if not any(column in family_items for family_items in self.confirmed_item_families.values()):
+            if not any(
+                column in family_items for family_items in self.confirmed_item_families.values()
+            ):
                 self.set_role(column, self.roles[column].detected_role)
         self.revision += 1
 
@@ -216,8 +237,12 @@ class ProjectState:
             self.configurations.pop("data.linguistic_descriptives", None)
             return None
         from dataclasses import asdict
-        from nlpsych.data import (LANGUAGE_PRESETS, analyze_linguistic_descriptives,
-                                  detect_column_language)
+
+        from nlpsych.data import (
+            LANGUAGE_PRESETS,
+            analyze_linguistic_descriptives,
+            detect_column_language,
+        )
         from nlpsych.shared import configuration_hash, dataframe_hash
 
         suggestions = self.configurations.setdefault("data.language_suggestions", {})
@@ -233,33 +258,64 @@ class ProjectState:
                 assignment = existing
             elif suggestion.status == "suggested" and suggestion.language in LANGUAGE_PRESETS:
                 _, model = LANGUAGE_PRESETS[suggestion.language]
-                assignment = TextLanguage(suggestion.language, model, True,
-                                          suggestion.language, suggestion.vote_share)
+                assignment = TextLanguage(
+                    suggestion.language, model, True, suggestion.language, suggestion.vote_share
+                )
             else:
-                assignment = TextLanguage("xx", "", False, suggestion.language,
-                                          suggestion.vote_share)
+                assignment = TextLanguage(
+                    "xx", "", False, suggestion.language, suggestion.vote_share
+                )
             self.text_languages[column] = deepcopy(assignment)
             assignments[column] = assignment
 
-        options = {"alpha_only": True, "drop_stopwords": False, "use_lemmas": True,
-                   "mattr_window": 50, "mtld_threshold": .72, "hdd_sample": 42}
-        signature = configuration_hash({
-            "inputs": {column: dataframe_hash(self.dataset[[column]]) for column in self.text_columns},
-            "assignments": {column: asdict(assignments[column]) for column in self.text_columns},
-            **options,
-        })
+        options = {
+            "alpha_only": True,
+            "drop_stopwords": False,
+            "use_lemmas": True,
+            "mattr_window": 50,
+            "mtld_threshold": 0.72,
+            "hdd_sample": 42,
+        }
+        signature = configuration_hash(
+            {
+                "inputs": {
+                    column: dataframe_hash(self.dataset[[column]]) for column in self.text_columns
+                },
+                "assignments": {
+                    column: asdict(assignments[column]) for column in self.text_columns
+                },
+                **options,
+            }
+        )
         stored = self.configurations.get("data.linguistic_descriptives")
-        if not force and stored and stored.get("signature") == signature and stored.get("result") is not None:
+        if (
+            not force
+            and stored
+            and stored.get("signature") == signature
+            and stored.get("result") is not None
+        ):
             return stored["result"]
         try:
             result = analyze_linguistic_descriptives(self.dataset, assignments, **options)
-        except (ImportError, KeyError, LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
+        except (
+            ImportError,
+            KeyError,
+            LookupError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ) as error:
             self.configurations["data.linguistic_descriptives"] = {
-                "signature": signature, "result": None, "error": str(error),
+                "signature": signature,
+                "result": None,
+                "error": str(error),
             }
             return None
         self.configurations["data.linguistic_descriptives"] = {
-            "signature": signature, "result": result, "error": "",
+            "signature": signature,
+            "result": result,
+            "error": "",
         }
         removed = set(self.configurations.get("data.linguistic_removed", ()))
         produced: set[str] = set()
@@ -272,12 +328,21 @@ class ProjectState:
                     continue
                 produced.add(name)
                 definition = {
-                    "analysis_type": "linguistic_descriptives", "metric": metric,
-                    "settings": result.settings, "provenance": result.provenance["columns"][source],
-                    "source_column": source, "automatic": True,
+                    "analysis_type": "linguistic_descriptives",
+                    "metric": metric,
+                    "settings": result.settings,
+                    "provenance": result.provenance["columns"][source],
+                    "source_column": source,
+                    "automatic": True,
                 }
-                self.add_derived(name, source_rows[metric], inputs=(source,), definition=definition,
-                                 kind="linguistic", replace=name in self.derived_variables)
+                self.add_derived(
+                    name,
+                    source_rows[metric],
+                    inputs=(source,),
+                    definition=definition,
+                    kind="linguistic",
+                    replace=name in self.derived_variables,
+                )
         for name, variable in list(self.derived_variables.items()):
             if variable.kind == "linguistic" and name not in produced and name not in removed:
                 self.remove_derived(name)
@@ -295,6 +360,7 @@ class ProjectState:
 
     def refresh_text_variables(self) -> None:
         from nlpsych.data import derive_text_variables
+
         if self.dataset is None:
             return
         values, definitions = derive_text_variables(self.dataset, self.text_columns)
@@ -307,40 +373,70 @@ class ProjectState:
                 continue
             definition = definitions[name]
             source = definition.get("source_column", definition.get("source"))
-            inputs = (source,) if source else tuple(definition.get("source_columns", definition.get("inputs", ())))
+            inputs = (
+                (source,)
+                if source
+                else tuple(definition.get("source_columns", definition.get("inputs", ())))
+            )
             # Once the full linguistic pass has supplied the same public name,
             # retain its richer provenance instead of replacing it with the
             # lightweight upload-time count definition.
             if name in self.derived_variables and self.derived_variables[name].kind == "linguistic":
                 continue
-            self.add_derived(name, values[name], inputs=inputs, definition=definition,
-                             kind="text_count", replace=name in old_names)
+            self.add_derived(
+                name,
+                values[name],
+                inputs=inputs,
+                definition=definition,
+                kind="text_count",
+                replace=name in old_names,
+            )
         self.prepare_linguistic_descriptives()
 
-    def add_derived(self, name: str, values: pd.Series, *, inputs: tuple[str, ...],
-                    definition: dict[str, Any], kind: str = "derived", replace: bool = False) -> None:
+    def add_derived(
+        self,
+        name: str,
+        values: pd.Series,
+        *,
+        inputs: tuple[str, ...],
+        definition: dict[str, Any],
+        kind: str = "derived",
+        replace: bool = False,
+    ) -> None:
         if self.dataset is None:
             raise ValueError("Upload a dataset before adding derived variables.")
         if not name.strip() or name in self.dataset.columns:
-            raise ValueError("Derived variable names must be nonempty and cannot overwrite uploaded variables.")
+            raise ValueError(
+                "Derived variable names must be nonempty and cannot overwrite uploaded variables."
+            )
         if name in inputs:
             raise ValueError("A derived variable cannot depend on itself.")
         if name in self.derived_variables and not replace:
-            raise ValueError(f"Derived variable {name!r} already exists; choose a new name or edit it explicitly.")
+            raise ValueError(
+                f"Derived variable {name!r} already exists; choose a new name or edit it explicitly."
+            )
         if not values.index.equals(self.dataset.index):
             raise ValueError("Derived variable row identities must exactly match the dataset.")
         if any(c not in self.frame for c in inputs):
             raise ValueError("A derived variable input is absent from the project.")
+
         # Prevent indirect cycles when replacing a variable.
         def ancestors(column):
             variable = self.derived_variables.get(column)
-            return {column} | set().union(*(ancestors(c) for c in variable.inputs)) if variable else {column}
+            return (
+                {column} | set().union(*(ancestors(c) for c in variable.inputs))
+                if variable
+                else {column}
+            )
+
         if any(name in ancestors(c) for c in inputs):
             raise ValueError("Derived variable dependencies cannot contain cycles.")
         prior = self.derived_variables.get(name)
         if prior is not None and prior.values.equals(values) and prior.definition == definition:
             return
-        self.derived_variables[name] = DerivedVariable(name, values.copy(), tuple(inputs), deepcopy(definition), kind)
+        self.derived_variables[name] = DerivedVariable(
+            name, values.copy(), tuple(inputs), deepcopy(definition), kind
+        )
         self.roles.setdefault(name, VariableRole("continuous", "continuous", "confirmed"))
         self.revision += 1
         self._invalidate_dependents(name)
@@ -362,10 +458,20 @@ class ProjectState:
 
     def input_hashes(self, inputs: tuple[str, ...]) -> dict[str, str]:
         from nlpsych.shared import configuration_hash
+
         frame = self.frame
-        return {c: configuration_hash({"values": dataframe_hash(frame[[c]]),
-                                       "definition": self.derived_variables[c].definition if c in self.derived_variables else None})
-                for c in inputs if c in frame}
+        return {
+            c: configuration_hash(
+                {
+                    "values": dataframe_hash(frame[[c]]),
+                    "definition": self.derived_variables[c].definition
+                    if c in self.derived_variables
+                    else None,
+                }
+            )
+            for c in inputs
+            if c in frame
+        }
 
     def save_analysis(self, result: AnalysisResult, name: str) -> SavedAnalysis:
         if self.dataset is None:
@@ -378,11 +484,15 @@ class ProjectState:
         self.refresh_staleness()
         for analysis_id in result.provenance.get("analysis_dependencies", []):
             if analysis_id not in self.analyses or self.analyses[analysis_id].stale:
-                raise ValueError("An upstream saved analysis is missing or stale; recompute it before saving this result.")
+                raise ValueError(
+                    "An upstream saved analysis is missing or stale; recompute it before saving this result."
+                )
         result = deepcopy(result)
         result.provenance.setdefault("software_versions", software_versions())
         result.provenance.setdefault("data_hash", self.data_hash)
-        saved = SavedAnalysis(name.strip(), result, self.data_hash, self.input_hashes(result.inputs))
+        saved = SavedAnalysis(
+            name.strip(), result, self.data_hash, self.input_hashes(result.inputs)
+        )
         self.analyses[saved.id] = saved
         self.revision += 1
         return saved
@@ -395,10 +505,20 @@ class ProjectState:
                 if saved.stale:
                     continue
                 upstream = saved.result.provenance.get("analysis_dependencies", [])
-                missing_upstream = any(i not in self.analyses or self.analyses[i].stale for i in upstream)
-                if missing_upstream or saved.data_hash != self.data_hash or saved.dependencies != self.input_hashes(saved.result.inputs):
+                missing_upstream = any(
+                    i not in self.analyses or self.analyses[i].stale for i in upstream
+                )
+                if (
+                    missing_upstream
+                    or saved.data_hash != self.data_hash
+                    or saved.dependencies != self.input_hashes(saved.result.inputs)
+                ):
                     saved.stale = True
-                    saved.stale_reason = "An upstream analysis was removed or became stale." if missing_upstream else "An input variable was changed or removed."
+                    saved.stale_reason = (
+                        "An upstream analysis was removed or became stale."
+                        if missing_upstream
+                        else "An input variable was changed or removed."
+                    )
                     changed = True
 
     def rename_analysis(self, analysis_id: str, name: str) -> None:
@@ -414,5 +534,10 @@ class ProjectState:
 
     def duplicate_configuration(self, analysis_id: str) -> dict[str, Any]:
         saved = self.analyses[analysis_id]
-        return deepcopy({"analysis_type": saved.analysis_type, "inputs": saved.result.inputs,
-                         "settings": saved.result.settings})
+        return deepcopy(
+            {
+                "analysis_type": saved.analysis_type,
+                "inputs": saved.result.inputs,
+                "settings": saved.result.settings,
+            }
+        )

@@ -18,15 +18,20 @@ def modeling_project(n=42):
     rng = np.random.default_rng(27)
     x1 = rng.normal(size=n)
     x2 = rng.normal(size=n)
-    frame = pd.DataFrame({
-        "participant": [f"P{index:03d}" for index in range(n)],
-        "narrative": [f"Synthetic local narrative {index} about a measured experience." for index in range(n)],
-        "x1": x1,
-        "x2": x2,
-        "outcome_a": 1.8 * x1 - .6 * x2 + rng.normal(0, .18, n),
-        "outcome_b": -.4 * x1 + 1.2 * x2 + rng.normal(0, .25, n),
-        "class_outcome": np.where(x1 + x2 > 0, "higher", "lower"),
-    })
+    frame = pd.DataFrame(
+        {
+            "participant": [f"P{index:03d}" for index in range(n)],
+            "narrative": [
+                f"Synthetic local narrative {index} about a measured experience."
+                for index in range(n)
+            ],
+            "x1": x1,
+            "x2": x2,
+            "outcome_a": 1.8 * x1 - 0.6 * x2 + rng.normal(0, 0.18, n),
+            "outcome_b": -0.4 * x1 + 1.2 * x2 + rng.normal(0, 0.25, n),
+            "class_outcome": np.where(x1 + x2 > 0, "higher", "lower"),
+        }
+    )
     frame.loc[3, "outcome_b"] = np.nan
     project = ProjectState("Modeling acceptance fixture")
     project.load_dataset(frame, "modeling_fixture.csv")
@@ -68,12 +73,16 @@ def test_real_multi_outcome_experiment_matches_direct_backend_and_archive_reopen
     assert set(body["figures"]) == {"outcome_a", "outcome_b"}
 
     direct = evaluate_prediction(
-        {"Primary": project.frame[["x1", "x2"]]}, project.frame["outcome_a"],
-        task="regression", cv=CVConfig(folds=3, repeats=2, inner_folds=2, seed=19),
+        {"Primary": project.frame[["x1", "x2"]]},
+        project.frame["outcome_a"],
+        task="regression",
+        cv=CVConfig(folds=3, repeats=2, inner_folds=2, seed=19),
         model=ModelConfig(estimator="linear", scale=True),
     )
     rows = body["tables"]["outcomes"]["records"]
-    actual = next(row for row in rows if row["outcome"] == "outcome_a" and row["model"] == "Primary")
+    actual = next(
+        row for row in rows if row["outcome"] == "outcome_a" and row["model"] == "Primary"
+    )
     expected = direct.tables["metrics"].set_index("model").loc["Primary"]
     assert actual["r2"] == pytest.approx(expected["r2"])
     assert actual["rmse"] == pytest.approx(expected["rmse"])
@@ -82,8 +91,10 @@ def test_real_multi_outcome_experiment_matches_direct_backend_and_archive_reopen
     parent_id = body["analysis_id"]
     child_ids = body["results"]["outcome_analysis_ids"]
     assert set(child_ids) == {"outcome_a", "outcome_b"}
-    assert all(project.analyses[identifier].result.provenance["experiment_id"] == parent_id
-               for identifier in child_ids.values())
+    assert all(
+        project.analyses[identifier].result.provenance["experiment_id"] == parent_id
+        for identifier in child_ids.values()
+    )
     detail = client.get(f"/api/v1/objects/{parent_id}").json()
     assert detail["summary"]["table_previews"]["outcomes"]["rows"] == 6
 
@@ -148,7 +159,7 @@ def test_advanced_tuning_controls_are_applied_and_preserved():
         tune=True,
         primary_metric="mae",
         tuning_metric="primary_metric",
-        regularization_values=[.05, .5],
+        regularization_values=[0.05, 0.5],
         scale=True,
         pca_component_values=[1],
         select_k_values=[1, 2],
@@ -161,26 +172,37 @@ def test_advanced_tuning_controls_are_applied_and_preserved():
     settings = project.analyses[child_id].result.settings
     assert settings["resolved_tuning_objective"] == "mae"
     assert settings["resolved_tuning_metric"] == "neg_mean_absolute_error"
-    assert settings["resolved_search_space"] == {"model__alpha": [.05, .5], "pca__n_components": [1], "select__k": [1, 2]}
+    assert settings["resolved_search_space"] == {
+        "model__alpha": [0.05, 0.5],
+        "pca__n_components": [1],
+        "select__k": [1, 2],
+    }
     assert settings["model"]["scale"] is True
     assert settings["model"]["pca_components"] == 1
     assert settings["model"]["feature_selection_method"] == "mutual_information"
     assert settings["cv"]["inner_folds"] == 2
     assert settings["cv"]["seed"] == 73
-    assert set(project.analyses[child_id].result.tables["tuning"].best_parameters.map(lambda item: item["model__alpha"])) <= {.05, .5}
+    assert set(
+        project.analyses[child_id]
+        .result.tables["tuning"]
+        .best_parameters.map(lambda item: item["model__alpha"])
+    ) <= {0.05, 0.5}
 
 
 def test_invalid_advanced_tuning_grid_is_rejected_without_mutation():
     project = modeling_project()
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     before_revision = project.revision
-    response = client.post("/api/v1/modeling/experiments", json=request_payload(
-        project,
-        submission_id="modeling-invalid-grid-0001",
-        outcomes=["outcome_a"],
-        tune=True,
-        regularization_values=[0, 1],
-    ))
+    response = client.post(
+        "/api/v1/modeling/experiments",
+        json=request_payload(
+            project,
+            submission_id="modeling-invalid-grid-0001",
+            outcomes=["outcome_a"],
+            tune=True,
+            regularization_values=[0, 1],
+        ),
+    )
     assert response.status_code == 422
     assert project.revision == before_revision
     assert not project.analyses
@@ -189,47 +211,71 @@ def test_invalid_advanced_tuning_grid_is_rejected_without_mutation():
 def test_saved_representation_is_used_as_aligned_predictor_object():
     project = modeling_project()
     frame = project.frame
-    representation = project.save_analysis(AnalysisResult(
-        "representation", inputs=("narrative",),
-        results={
-            "texts": frame["narrative"].tolist(),
-            "embeddings": frame[["x1", "x2"]].to_numpy(),
-            "metadata": pd.DataFrame({"source_column": "narrative", "index": frame.index}),
-        },
-        provenance={"model": "deterministic-test-representation", "synthetic": True},
-    ), "Saved test representation")
+    representation = project.save_analysis(
+        AnalysisResult(
+            "representation",
+            inputs=("narrative",),
+            results={
+                "texts": frame["narrative"].tolist(),
+                "embeddings": frame[["x1", "x2"]].to_numpy(),
+                "metadata": pd.DataFrame({"source_column": "narrative", "index": frame.index}),
+            },
+            provenance={"model": "deterministic-test-representation", "synthetic": True},
+        ),
+        "Saved test representation",
+    )
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     payload = request_payload(
         project,
         name="Representation prediction",
         submission_id="modeling-representation-0001",
         outcomes=["outcome_a"],
-        predictor_sets=[{"name": "Representation", "variables": [], "representations": [representation.id]}],
+        predictor_sets=[
+            {"name": "Representation", "variables": [], "representations": [representation.id]}
+        ],
         repeats=1,
     )
     response = client.post("/api/v1/modeling/experiments", json=payload)
     assert response.status_code == 200, response.text
-    primary = next(row for row in response.json()["tables"]["outcomes"]["records"]
-                   if row["model"] == "Representation")
-    assert primary["r2"] > .9
+    primary = next(
+        row
+        for row in response.json()["tables"]["outcomes"]["records"]
+        if row["model"] == "Representation"
+    )
+    assert primary["r2"] > 0.9
     child_id = response.json()["results"]["outcome_analysis_ids"]["outcome_a"]
-    assert project.analyses[child_id].result.provenance["analysis_dependencies"] == [representation.id]
+    assert project.analyses[child_id].result.provenance["analysis_dependencies"] == [
+        representation.id
+    ]
 
 
 def test_protected_holdout_persists_frozen_test_evidence_and_roundtrips():
     project = modeling_project(60)
     service = WebProjectService(project=project, dirty=False)
     client = TestClient(create_app(service=service))
-    payload = request_payload(project, name="Protected test", submission_id="holdout-evidence-0001",
-        outcomes=["outcome_a", "outcome_b"], repeats=1, evaluation_mode="development_holdout",
-        primary_metric="mae", test_fraction=.25, n_permutations=19,
-        exchangeability_confirmed=True, interval_iterations=40, correction="holm")
+    payload = request_payload(
+        project,
+        name="Protected test",
+        submission_id="holdout-evidence-0001",
+        outcomes=["outcome_a", "outcome_b"],
+        repeats=1,
+        evaluation_mode="development_holdout",
+        primary_metric="mae",
+        test_fraction=0.25,
+        n_permutations=19,
+        exchangeability_confirmed=True,
+        interval_iterations=40,
+        correction="holm",
+    )
     response = client.post("/api/v1/modeling/experiments", json=payload)
     assert response.status_code == 200, response.text
     child_ids = response.json()["results"]["outcome_analysis_ids"]
     child_id = child_ids["outcome_a"]
     result = project.analyses[child_id].result
-    assert result.results["n_development"] + result.results["n_test"] == result.results["n_observations"]
+    assert (
+        result.results["n_development"] + result.results["n_test"]
+        == result.results["n_observations"]
+    )
     assert set(result.tables["predictions"]["split"]) == {"independent_test"}
     assert result.tables["inference"].p_value.between(1 / 20, 1).all()
     assert result.tables["inference"].p_adjusted_family.between(0, 1).all()
@@ -251,11 +297,20 @@ def test_protected_holdout_persists_frozen_test_evidence_and_roundtrips():
 def test_all_data_permutation_keeps_prediction_diagnostic_and_builds_null_from_saved_scores():
     project = modeling_project()
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
-    payload = request_payload(project, name="CV evidence", submission_id="cv-evidence-figures-0001",
-        outcomes=["outcome_a"], repeats=1, n_permutations=5, exchangeability_confirmed=True)
+    payload = request_payload(
+        project,
+        name="CV evidence",
+        submission_id="cv-evidence-figures-0001",
+        outcomes=["outcome_a"],
+        repeats=1,
+        n_permutations=5,
+        exchangeability_confirmed=True,
+    )
     response = client.post("/api/v1/modeling/experiments", json=payload)
     assert response.status_code == 200, response.text
-    primary_overview = next(row for row in response.json()["tables"]["outcomes"]["records"] if row["model"] == "Primary")
+    primary_overview = next(
+        row for row in response.json()["tables"]["outcomes"]["records"] if row["model"] == "Primary"
+    )
     assert primary_overview["p_adjusted"] >= primary_overview["p_value"]
     child_id = response.json()["results"]["outcome_analysis_ids"]["outcome_a"]
     result = project.analyses[child_id].result
@@ -267,13 +322,23 @@ def test_all_data_permutation_keeps_prediction_diagnostic_and_builds_null_from_s
 
 def test_recursive_target_leakage_is_rejected_without_mutation():
     project = modeling_project()
-    project.add_derived("outcome_copy", project.frame["outcome_a"].copy(),
-                        inputs=("outcome_a",), definition={"operation": "copy"})
+    project.add_derived(
+        "outcome_copy",
+        project.frame["outcome_a"].copy(),
+        inputs=("outcome_a",),
+        definition={"operation": "copy"},
+    )
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     before = (project.revision, len(project.analyses))
-    response = client.post("/api/v1/modeling/experiments", json=request_payload(project,
-        submission_id="target-leakage-0001", outcomes=["outcome_a"],
-        predictor_sets=[{"name": "Leak", "variables": ["outcome_copy"]}]))
+    response = client.post(
+        "/api/v1/modeling/experiments",
+        json=request_payload(
+            project,
+            submission_id="target-leakage-0001",
+            outcomes=["outcome_a"],
+            predictor_sets=[{"name": "Leak", "variables": ["outcome_copy"]}],
+        ),
+    )
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "modeling_leakage"
     assert (project.revision, len(project.analyses)) == before
@@ -283,8 +348,14 @@ def test_stable_project_test_partition_precedes_outcome_exclusions_and_roundtrip
     project = modeling_project(60)
     service = WebProjectService(project=project, dirty=False)
     client = TestClient(create_app(service=service))
-    first = request_payload(project, submission_id="stable-partition-0001", outcomes=["outcome_a", "outcome_b"],
-        evaluation_mode="development_holdout", repeats=1, test_fraction=.25)
+    first = request_payload(
+        project,
+        submission_id="stable-partition-0001",
+        outcomes=["outcome_a", "outcome_b"],
+        evaluation_mode="development_holdout",
+        repeats=1,
+        test_fraction=0.25,
+    )
     response = client.post("/api/v1/modeling/experiments", json=first)
     assert response.status_code == 200, response.text
     child_ids = response.json()["results"]["outcome_analysis_ids"]
@@ -294,35 +365,69 @@ def test_stable_project_test_partition_precedes_outcome_exclusions_and_roundtrip
     assert len(b.results["test_ids"]) <= len(b.results["project_test_ids"])
     partition_id = a.results["test_partition_id"]
     assert partition_id in project.configurations["modeling_test_partitions_v1"]
-    second = request_payload(project, submission_id="stable-partition-0002", outcomes=["outcome_a"],
-        evaluation_mode="development_holdout", repeats=1, test_fraction=.25, expected_revision=project.revision)
+    second = request_payload(
+        project,
+        submission_id="stable-partition-0002",
+        outcomes=["outcome_a"],
+        evaluation_mode="development_holdout",
+        repeats=1,
+        test_fraction=0.25,
+        expected_revision=project.revision,
+    )
     repeated = client.post("/api/v1/modeling/experiments", json=second)
     assert repeated.status_code == 200, repeated.text
-    repeated_child = project.analyses[repeated.json()["results"]["outcome_analysis_ids"]["outcome_a"]].result
+    repeated_child = project.analyses[
+        repeated.json()["results"]["outcome_analysis_ids"]["outcome_a"]
+    ].result
     assert repeated_child.results["project_test_ids"] == a.results["project_test_ids"]
     assert repeated_child.results["test_evaluated_before"] is True
     _, archive = service.export_archive()
     reopened = load_project_archive(archive)
-    assert reopened.configurations["modeling_test_partitions_v1"][partition_id]["test_ids"] == a.results["project_test_ids"]
+    assert (
+        reopened.configurations["modeling_test_partitions_v1"][partition_id]["test_ids"]
+        == a.results["project_test_ids"]
+    )
 
 
 def test_explicit_membership_and_three_block_comparison_produce_matched_inference():
     project = modeling_project(72)
-    project.dataset["test_split"] = ["test" if index % 4 == 0 else "development" for index in range(72)]
+    project.dataset["test_split"] = [
+        "test" if index % 4 == 0 else "development" for index in range(72)
+    ]
     project.roles["test_split"] = project.roles["class_outcome"]
-    representation = project.save_analysis(AnalysisResult("representation", inputs=("narrative",),
-        results={"embeddings": project.frame[["x1", "x2"]].to_numpy(),
-                 "metadata": pd.DataFrame({"source_column": "narrative", "index": project.frame.index})},
-        provenance={"model": "deterministic-test-representation"}), "Comparison representation")
+    representation = project.save_analysis(
+        AnalysisResult(
+            "representation",
+            inputs=("narrative",),
+            results={
+                "embeddings": project.frame[["x1", "x2"]].to_numpy(),
+                "metadata": pd.DataFrame(
+                    {"source_column": "narrative", "index": project.frame.index}
+                ),
+            },
+            provenance={"model": "deterministic-test-representation"},
+        ),
+        "Comparison representation",
+    )
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
-    payload = request_payload(project, submission_id="three-block-holdout-0001", outcomes=["outcome_a"], repeats=1,
-        evaluation_mode="development_holdout", primary_metric="r2", interval_iterations=40,
-        test_membership_column="test_split", test_membership_value="test",
+    payload = request_payload(
+        project,
+        submission_id="three-block-holdout-0001",
+        outcomes=["outcome_a"],
+        repeats=1,
+        evaluation_mode="development_holdout",
+        primary_metric="r2",
+        interval_iterations=40,
+        test_membership_column="test_split",
+        test_membership_value="test",
         predictor_sets=[
             {"name": "Covariates", "variables": ["x2"]},
             {"name": "Embeddings", "representations": [representation.id]},
             {"name": "Combined", "variables": ["x2"], "representations": [representation.id]},
-        ], comparison_reference="Covariates", comparison_candidate="Combined")
+        ],
+        comparison_reference="Covariates",
+        comparison_candidate="Combined",
+    )
     response = client.post("/api/v1/modeling/experiments", json=payload)
     assert response.status_code == 200, response.text
     child = project.analyses[response.json()["results"]["outcome_analysis_ids"]["outcome_a"]].result
@@ -330,5 +435,3 @@ def test_explicit_membership_and_three_block_comparison_produce_matched_inferenc
     assert child.tables["paired_conditional_intervals"].iloc[0].supported
     incremental = child.tables["inference"].query("hypothesis_family == 'incremental_performance'")
     assert set(incremental.scheme) == {"paired_test_observation_squared_loss_t_test"}
-
-

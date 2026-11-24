@@ -3,12 +3,13 @@
 Project archives are ZIP containers made only from JSON, NumPy arrays, and Plotly
 JSON. They never contain pickle files or executable code.
 """
+
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, is_dataclass
 from hashlib import sha256
 from io import BytesIO
-import json
 from pathlib import PurePosixPath
 from typing import Any
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
@@ -20,15 +21,22 @@ from nlpsych.project import AuditReview, DerivedVariable, ProjectState, TextLang
 from nlpsych.reporting.dataset import deserialize_dataset, serialize_dataset
 from nlpsych.shared import AnalysisResult, Diagnostic, SavedAnalysis
 
-
 PROJECT_FORMAT = "nlpsych-project-1.0"
 _MAX_FILES = 10_000
 _MAX_UNCOMPRESSED = 512 * 1024 * 1024
 _CONFIGURATION_KEYS = {
-    "analysis_drafts", "widget_controls", "structure_topic_annotations",
-    "language_projection", "language_robustness", "language_comparison",
-    "ui_detail_level", "navigation", "data.linguistic_removed", "react_workspace_v1",
-    "object_management_v1", "data.review_status_v1",
+    "analysis_drafts",
+    "widget_controls",
+    "structure_topic_annotations",
+    "language_projection",
+    "language_robustness",
+    "language_comparison",
+    "ui_detail_level",
+    "navigation",
+    "data.linguistic_removed",
+    "react_workspace_v1",
+    "object_management_v1",
+    "data.review_status_v1",
     "modeling_test_partitions_v1",
 }
 
@@ -83,6 +91,7 @@ class _ArchiveWriter:
             return [self.encode(item, f"{path}[{index}]") for index, item in enumerate(value)]
         if hasattr(value, "to_plotly_json"):
             import plotly.io as pio
+
             name = f"objects/{self.counter:06d}.plotly.json"
             self.counter += 1
             self.add(name, pio.to_json(value, pretty=False, validate=True))
@@ -106,7 +115,8 @@ def build_project_archive(project: ProjectState) -> bytes:
     for name, variable in project.derived_variables.items():
         derived[name] = {
             "values": writer.encode(variable.values, f"derived.{name}.values"),
-            "inputs": list(variable.inputs), "definition": writer.encode(variable.definition, f"derived.{name}.definition"),
+            "inputs": list(variable.inputs),
+            "definition": writer.encode(variable.definition, f"derived.{name}.definition"),
             "kind": variable.kind,
         }
     analyses = {}
@@ -114,25 +124,37 @@ def build_project_archive(project: ProjectState) -> bytes:
         result = saved.result
         provenance = dict(result.provenance)
         encoded_results = writer.encode(result.results, f"analyses.{identifier}.results")
-        result_omissions = [entry for entry in writer.omissions if entry.startswith(f"analyses.{identifier}.")]
+        result_omissions = [
+            entry for entry in writer.omissions if entry.startswith(f"analyses.{identifier}.")
+        ]
         if result_omissions:
             provenance["project_archive_runtime_omissions"] = result_omissions
         analyses[identifier] = {
-            "name": saved.name, "id": saved.id, "created_at": saved.created_at,
-            "include_in_report": saved.include_in_report, "stale": saved.stale,
-            "stale_reason": saved.stale_reason, "researcher_note": saved.researcher_note,
-            "data_hash": saved.data_hash, "dependencies": saved.dependencies,
+            "name": saved.name,
+            "id": saved.id,
+            "created_at": saved.created_at,
+            "include_in_report": saved.include_in_report,
+            "stale": saved.stale,
+            "stale_reason": saved.stale_reason,
+            "researcher_note": saved.researcher_note,
+            "data_hash": saved.data_hash,
+            "dependencies": saved.dependencies,
             "result": {
-                "analysis_type": result.analysis_type, "inputs": list(result.inputs),
+                "analysis_type": result.analysis_type,
+                "inputs": list(result.inputs),
                 "settings": writer.encode(result.settings, f"analyses.{identifier}.settings"),
                 "results": encoded_results,
-                "diagnostics": [asdict(item) if is_dataclass(item) else item for item in result.diagnostics],
+                "diagnostics": [
+                    asdict(item) if is_dataclass(item) else item for item in result.diagnostics
+                ],
                 "provenance": writer.encode(provenance, f"analyses.{identifier}.provenance"),
                 "figures": writer.encode(result.figures, f"analyses.{identifier}.figures"),
                 "tables": writer.encode(result.tables, f"analyses.{identifier}.tables"),
             },
         }
-    configurations = {key: value for key, value in project.configurations.items() if key in _CONFIGURATION_KEYS}
+    configurations = {
+        key: value for key, value in project.configurations.items() if key in _CONFIGURATION_KEYS
+    }
     state = {
         "format": PROJECT_FORMAT,
         "name": project.name,
@@ -143,7 +165,9 @@ def build_project_archive(project: ProjectState) -> bytes:
         "derived_variables": derived,
         "scale_specs": writer.encode(project.scale_specs, "scale_specs"),
         "predictor_blocks": writer.encode(project.predictor_blocks, "predictor_blocks"),
-        "confirmed_item_families": {name: list(columns) for name, columns in project.confirmed_item_families.items()},
+        "confirmed_item_families": {
+            name: list(columns) for name, columns in project.confirmed_item_families.items()
+        },
         "item_family_decisions": dict(project.item_family_decisions),
         "text_languages": {name: asdict(value) for name, value in project.text_languages.items()},
         "audit_reviews": {name: asdict(value) for name, value in project.audit_reviews.items()},
@@ -151,9 +175,15 @@ def build_project_archive(project: ProjectState) -> bytes:
         "analyses": analyses,
         "runtime_omissions": writer.omissions,
     }
-    writer.add("project.json", json.dumps(state, ensure_ascii=False, allow_nan=False, separators=(",", ":")))
+    writer.add(
+        "project.json",
+        json.dumps(state, ensure_ascii=False, allow_nan=False, separators=(",", ":")),
+    )
     checksums = {name: sha256(payload).hexdigest() for name, payload in writer.members.items()}
-    writer.add("manifest.json", json.dumps({"format": PROJECT_FORMAT, "checksums": checksums}, sort_keys=True))
+    writer.add(
+        "manifest.json",
+        json.dumps({"format": PROJECT_FORMAT, "checksums": checksums}, sort_keys=True),
+    )
     output = BytesIO()
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for name, payload in writer.members.items():
@@ -202,6 +232,7 @@ class _ArchiveReader:
             return series
         if kind == "plotly":
             import plotly.io as pio
+
             return pio.from_json(payload.decode("utf-8"))
         raise ValueError(f"Project archive contains unsupported object type {kind!r}.")
 
@@ -254,9 +285,16 @@ def load_project_archive(data: bytes) -> ProjectState:
         inputs = tuple(record.get("inputs", ()))
         if any(item not in dataset and item not in state["derived_variables"] for item in inputs):
             raise ValueError(f"Derived variable {name!r} has a missing dependency.")
-        project.derived_variables[name] = DerivedVariable(name, values, inputs, reader.decode(record.get("definition", {})), record.get("kind", "derived"))
+        project.derived_variables[name] = DerivedVariable(
+            name,
+            values,
+            inputs,
+            reader.decode(record.get("definition", {})),
+            record.get("kind", "derived"),
+        )
     if any(name in dataset for name in project.derived_variables):
         raise ValueError("A derived variable attempts to overwrite uploaded data.")
+
     def visit(name: str, visiting: set[str], visited: set[str]) -> None:
         if name in visited:
             return
@@ -268,22 +306,28 @@ def load_project_archive(data: bytes) -> ProjectState:
                 visit(dependency, visiting, visited)
         visiting.remove(name)
         visited.add(name)
+
     checked: set[str] = set()
     for variable_name in project.derived_variables:
         visit(variable_name, set(), checked)
     project.scale_specs = reader.decode(state.get("scale_specs", {}))
     project.predictor_blocks = reader.decode(state.get("predictor_blocks", {}))
     project.confirmed_item_families = {
-        str(name): tuple(columns) for name, columns in state.get("confirmed_item_families", {}).items()
+        str(name): tuple(columns)
+        for name, columns in state.get("confirmed_item_families", {}).items()
     }
-    if any(len(columns) < 2 or any(column not in dataset for column in columns)
-           for columns in project.confirmed_item_families.values()):
+    if any(
+        len(columns) < 2 or any(column not in dataset for column in columns)
+        for columns in project.confirmed_item_families.values()
+    ):
         raise ValueError("Project archive contains an invalid confirmed questionnaire family.")
     project.item_family_decisions = {
-        str(name): str(decision) for name, decision in state.get("item_family_decisions", {}).items()
+        str(name): str(decision)
+        for name, decision in state.get("item_family_decisions", {}).items()
     }
     project.text_languages = {
-        str(name): TextLanguage(**record) for name, record in state.get("text_languages", {}).items()
+        str(name): TextLanguage(**record)
+        for name, record in state.get("text_languages", {}).items()
     }
     if any(name not in dataset for name in project.text_languages):
         raise ValueError("Project archive contains a language assignment for an unknown variable.")
@@ -296,9 +340,11 @@ def load_project_archive(data: bytes) -> ProjectState:
         result_record = record["result"]
         diagnostics = [Diagnostic(**item) for item in result_record.get("diagnostics", [])]
         result = AnalysisResult(
-            analysis_type=result_record["analysis_type"], inputs=tuple(result_record.get("inputs", ())),
+            analysis_type=result_record["analysis_type"],
+            inputs=tuple(result_record.get("inputs", ())),
             settings=reader.decode(result_record.get("settings", {})),
-            results=reader.decode(result_record.get("results", {})), diagnostics=diagnostics,
+            results=reader.decode(result_record.get("results", {})),
+            diagnostics=diagnostics,
             provenance=reader.decode(result_record.get("provenance", {})),
             figures=reader.decode(result_record.get("figures", {})),
             tables=reader.decode(result_record.get("tables", {})),
@@ -306,17 +352,25 @@ def load_project_archive(data: bytes) -> ProjectState:
         if any(name not in project.frame for name in result.inputs):
             raise ValueError(f"Saved analysis {identifier!r} has a missing input.")
         saved = SavedAnalysis(
-            name=record["name"], result=result, data_hash=record["data_hash"],
-            dependencies=record.get("dependencies", {}), id=record.get("id", identifier),
-            created_at=record["created_at"], include_in_report=bool(record.get("include_in_report", True)),
-            stale=bool(record.get("stale", False)), stale_reason=record.get("stale_reason", ""),
+            name=record["name"],
+            result=result,
+            data_hash=record["data_hash"],
+            dependencies=record.get("dependencies", {}),
+            id=record.get("id", identifier),
+            created_at=record["created_at"],
+            include_in_report=bool(record.get("include_in_report", True)),
+            stale=bool(record.get("stale", False)),
+            stale_reason=record.get("stale_reason", ""),
             researcher_note=record.get("researcher_note", ""),
         )
         project.analyses[identifier] = saved
     if any(identifier != saved.id for identifier, saved in project.analyses.items()):
         raise ValueError("Saved analysis identifiers are inconsistent.")
-    dependencies = {dependency for saved in project.analyses.values()
-                    for dependency in saved.result.provenance.get("analysis_dependencies", [])}
+    dependencies = {
+        dependency
+        for saved in project.analyses.values()
+        for dependency in saved.result.provenance.get("analysis_dependencies", [])
+    }
     if dependencies - set(project.analyses):
         raise ValueError("A saved analysis dependency is missing from the archive.")
     project.revision = int(state.get("revision", 0))

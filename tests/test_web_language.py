@@ -1,7 +1,8 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
-from types import SimpleNamespace
 
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
@@ -10,13 +11,12 @@ from fastapi.testclient import TestClient
 from nlpsych.project import TextLanguage
 from nlpsych.project_io import load_project_archive
 from nlpsych.shared import AnalysisResult
-from nlpsych_web.api import create_app
 from nlpsych_web.adapters import canonical_observation_id
-from nlpsych_web.demo import FIGURE_ID
+from nlpsych_web.api import create_app
 from nlpsych_web.contracts import LanguagePreviewRequest
+from nlpsych_web.demo import FIGURE_ID
 from nlpsych_web.service import WebProjectService
 from tests.fixtures.react_alpha import make_alpha_project
-
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -27,25 +27,42 @@ def test_automatic_preview_maps_more_than_500_documents(monkeypatch):
     texts = [f"Synthetic response {index}" for index in range(rows)]
     metadata = pd.DataFrame({"source_column": "narrative_primary", "index": range(rows)})
     preview = SimpleNamespace(
-        table=pd.DataFrame({"content_tokens": np.full(rows, 4)}), texts=texts,
-        inputs=("narrative_primary",), excluded_rows=0, maximum_length=256,
-        content_limit=254, exceeding_fraction=0.0, provenance={}, input_hash="large-preview",
+        table=pd.DataFrame({"content_tokens": np.full(rows, 4)}),
+        texts=texts,
+        inputs=("narrative_primary",),
+        excluded_rows=0,
+        maximum_length=256,
+        content_limit=254,
+        exceeding_fraction=0.0,
+        provenance={},
+        input_hash="large-preview",
     )
     representation = AnalysisResult(
-        "representation", inputs=("narrative_primary",),
+        "representation",
+        inputs=("narrative_primary",),
         results={"embeddings": np.ones((rows, 3)), "metadata": metadata, "texts": texts},
         provenance={"input_hash": "large-preview"},
     )
-    projection = AnalysisResult("projection", results={"coordinates": np.column_stack((np.arange(rows), np.zeros(rows)))})
-    monkeypatch.setattr("nlpsych.language.load_representation_model", lambda *args, **kwargs: (object(), {}))
+    projection = AnalysisResult(
+        "projection", results={"coordinates": np.column_stack((np.arange(rows), np.zeros(rows)))}
+    )
+    monkeypatch.setattr(
+        "nlpsych.language.load_representation_model", lambda *args, **kwargs: (object(), {})
+    )
     monkeypatch.setattr("nlpsych.language.preview_tokens", lambda *args, **kwargs: preview)
     monkeypatch.setattr("nlpsych.language.find_cached_representation", lambda *args, **kwargs: None)
-    monkeypatch.setattr("nlpsych.language.generate_representation", lambda *args, **kwargs: representation)
+    monkeypatch.setattr(
+        "nlpsych.language.generate_representation", lambda *args, **kwargs: representation
+    )
     monkeypatch.setattr("nlpsych.language.fit_projection", lambda *args, **kwargs: projection)
 
-    response = WebProjectService(project=project, dirty=False).preview_language(LanguagePreviewRequest(
-        text_fields=["narrative_primary"], model_id=MODEL_ID, include_provisional_map=True,
-    ))
+    response = WebProjectService(project=project, dirty=False).preview_language(
+        LanguagePreviewRequest(
+            text_fields=["narrative_primary"],
+            model_id=MODEL_ID,
+            include_provisional_map=True,
+        )
+    )
     assert response.provisional_status == "ready"
     assert len(response.provisional_figure["data"][0]["customdata"]) == rows
     assert "all 501 eligible texts" in response.provisional_message
@@ -62,7 +79,9 @@ def test_curated_catalog_and_accessible_long_context_suggestion(monkeypatch):
     assert models[MODEL_ID]["embedding_dimension"] == 384
     assert models["intfloat/multilingual-e5-small"]["input_prefix"] == "query: "
     assert models["nomic-ai/nomic-embed-text-v1.5"]["available"] is False
-    assert models["nomic-ai/nomic-embed-text-v1.5"]["model_card_url"].startswith("https://huggingface.co/")
+    assert models["nomic-ai/nomic-embed-text-v1.5"]["model_card_url"].startswith(
+        "https://huggingface.co/"
+    )
 
     monkeypatch.setattr("nlpsych_web.language_models.cached_model_ids", lambda: set())
     monkeypatch.setattr(
@@ -70,7 +89,9 @@ def test_curated_catalog_and_accessible_long_context_suggestion(monkeypatch):
         lambda *args, **kwargs: (_ for _ in ()).throw(OSError("tokenizer not cached")),
     )
     preview = SimpleNamespace(
-        inputs=("narrative_primary",), exceeding_fraction=.25, maximum_length=256,
+        inputs=("narrative_primary",),
+        exceeding_fraction=0.25,
+        maximum_length=256,
         texts=["short narrative", "another narrative"],
     )
     suggestion = WebProjectService._long_context_suggestion(project, MODEL_ID, preview)
@@ -78,9 +99,13 @@ def test_curated_catalog_and_accessible_long_context_suggestion(monkeypatch):
     assert suggestion["context_limit"] == 8192
     assert suggestion["fit_basis"] == "registry_context_only"
 
-    deferred = client.post("/api/v1/language/models/download", json={
-        "model_id": "nomic-ai/nomic-embed-text-v1.5", "accept_download": True,
-    })
+    deferred = client.post(
+        "/api/v1/language/models/download",
+        json={
+            "model_id": "nomic-ai/nomic-embed-text-v1.5",
+            "accept_download": True,
+        },
+    )
     assert deferred.status_code == 400
     assert "trust_remote_code" in deferred.json()["error"]["message"]
 
@@ -91,9 +116,14 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     project = make_alpha_project()
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     start = client.get("/api/v1/project").json()
-    preview = client.post("/api/v1/language/preview", json={
-        "text_fields": ["narrative_primary"], "model_id": MODEL_ID, "local_files_only": True,
-    })
+    preview = client.post(
+        "/api/v1/language/preview",
+        json={
+            "text_fields": ["narrative_primary"],
+            "model_id": MODEL_ID,
+            "local_files_only": True,
+        },
+    )
     if preview.status_code == 400 and preview.json()["error"]["code"] == "local_model_unavailable":
         pytest.skip("The acceptance encoder is not available in this machine's local cache.")
     assert preview.status_code == 200
@@ -102,15 +132,24 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     assert token["documents"] == len(project.dataset)
     assert token["model"]["embedding_dimension"] == 384
     assert token["token_table"]["rows"] == token["documents"]
-    assert token["provisional_figure"]["data"][0]["customdata"][0][0] == canonical_observation_id(project.dataset.index[0])
+    assert token["provisional_figure"]["data"][0]["customdata"][0][0] == canonical_observation_id(
+        project.dataset.index[0]
+    )
     unchanged = client.get("/api/v1/project").json()
     assert unchanged["revision"] == start["revision"]
     assert unchanged["data_hash"] == start["data_hash"]
 
-    represented = client.post("/api/v1/language/representations", json={
-        "strategy": "truncate", "normalize": True, "acknowledge_truncation": True,
-        "batch_size": 16, "name": "MiniLM primary narratives", "expected_revision": start["revision"],
-    })
+    represented = client.post(
+        "/api/v1/language/representations",
+        json={
+            "strategy": "truncate",
+            "normalize": True,
+            "acknowledge_truncation": True,
+            "batch_size": 16,
+            "name": "MiniLM primary narratives",
+            "expected_revision": start["revision"],
+        },
+    )
     assert represented.status_code == 200
     representation = represented.json()
     representation_id = representation["analysis_id"]
@@ -120,11 +159,20 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     assert representation_detail["provenance"]["verification_status"] == "verified"
     assert representation_detail["provenance"]["adopted_from_provisional_preview"] is True
 
-    projected = client.post("/api/v1/language/projections", json={
-        "representation_id": representation_id, "name": "MiniLM PCA map", "method": "pca",
-        "dimensions": 2, "seed": 42, "parameters": {}, "n_neighbors": 5,
-        "diagnostic_metric": "cosine", "expected_revision": representation["project"]["revision"],
-    })
+    projected = client.post(
+        "/api/v1/language/projections",
+        json={
+            "representation_id": representation_id,
+            "name": "MiniLM PCA map",
+            "method": "pca",
+            "dimensions": 2,
+            "seed": 42,
+            "parameters": {},
+            "n_neighbors": 5,
+            "diagnostic_metric": "cosine",
+            "expected_revision": representation["project"]["revision"],
+        },
+    )
     assert projected.status_code == 200
     projection = projected.json()
     projection_id = projection["analysis_id"]
@@ -133,13 +181,25 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     assert client.get(f"/api/v1/figures/{FIGURE_ID}").status_code == 200
     observations = client.get("/api/v1/observations").json()
     assert observations["projection_id"] == projection_id
-    assert all(row["x"] is not None and row["y"] is not None for row in observations["observations"])
+    assert all(
+        row["x"] is not None and row["y"] is not None for row in observations["observations"]
+    )
 
     archive = client.get("/api/v1/projects/archive").content
     restored = load_project_archive(archive)
-    np.testing.assert_allclose(restored.analyses[representation_id].result.results["embeddings"], project.analyses[representation_id].result.results["embeddings"])
-    np.testing.assert_allclose(restored.analyses[projection_id].result.results["coordinates"], project.analyses[projection_id].result.results["coordinates"])
-    assert restored.analyses[representation_id].result.results["metadata"].equals(project.analyses[representation_id].result.results["metadata"])
+    np.testing.assert_allclose(
+        restored.analyses[representation_id].result.results["embeddings"],
+        project.analyses[representation_id].result.results["embeddings"],
+    )
+    np.testing.assert_allclose(
+        restored.analyses[projection_id].result.results["coordinates"],
+        project.analyses[projection_id].result.results["coordinates"],
+    )
+    assert (
+        restored.analyses[representation_id]
+        .result.results["metadata"]
+        .equals(project.analyses[representation_id].result.results["metadata"])
+    )
     reopened = TestClient(create_app())
     assert reopened.post("/api/v1/projects/archive", content=archive).status_code == 200
     assert reopened.get(f"/api/v1/figures/{FIGURE_ID}").status_code == 200
@@ -148,13 +208,18 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
 def test_missing_local_model_fails_without_project_mutation(monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
-    client = TestClient(create_app(service=WebProjectService(project=make_alpha_project(), dirty=False)))
+    client = TestClient(
+        create_app(service=WebProjectService(project=make_alpha_project(), dirty=False))
+    )
     before = client.get("/api/v1/project").json()
-    response = client.post("/api/v1/language/preview", json={
-        "text_fields": ["narrative_primary"],
-        "model_id": "/definitely/missing/nlpsych-alpha-model",
-        "local_files_only": True,
-    })
+    response = client.post(
+        "/api/v1/language/preview",
+        json={
+            "text_fields": ["narrative_primary"],
+            "model_id": "/definitely/missing/nlpsych-alpha-model",
+            "local_files_only": True,
+        },
+    )
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "local_model_unavailable"
     after = client.get("/api/v1/project").json()
@@ -168,19 +233,44 @@ def test_representation_comparison_uses_saved_identity_aligned_engine_and_reopen
     embeddings = rng.normal(size=(len(project.dataset), 6))
     metadata = pd.DataFrame({"source_column": "narrative_primary", "index": project.dataset.index})
     texts = project.dataset["narrative_primary"].astype(str).tolist()
-    first = project.save_analysis(AnalysisResult("representation", inputs=("narrative_primary",),
-        settings={"strategy": "truncate"}, results={"embeddings": embeddings, "metadata": metadata, "texts": texts},
-        provenance={"input_hash": "aligned"}), "First compatible representation")
+    first = project.save_analysis(
+        AnalysisResult(
+            "representation",
+            inputs=("narrative_primary",),
+            settings={"strategy": "truncate"},
+            results={"embeddings": embeddings, "metadata": metadata, "texts": texts},
+            provenance={"input_hash": "aligned"},
+        ),
+        "First compatible representation",
+    )
     rotation, _ = np.linalg.qr(rng.normal(size=(6, 6)))
-    duplicate = project.save_analysis(AnalysisResult("representation", inputs=("narrative_primary",),
-        settings={"strategy": "truncate"}, results={"embeddings": embeddings @ rotation, "metadata": metadata.copy(), "texts": list(texts)},
-        provenance={"input_hash": "aligned"}), "Second compatible representation")
+    duplicate = project.save_analysis(
+        AnalysisResult(
+            "representation",
+            inputs=("narrative_primary",),
+            settings={"strategy": "truncate"},
+            results={
+                "embeddings": embeddings @ rotation,
+                "metadata": metadata.copy(),
+                "texts": list(texts),
+            },
+            provenance={"input_hash": "aligned"},
+        ),
+        "Second compatible representation",
+    )
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     revision = client.get("/api/v1/project").json()["revision"]
-    response = client.post("/api/v1/language/comparisons", json={
-        "representation_ids": [first.id, duplicate.id], "name": "Aligned comparison",
-        "n_neighbors": 5, "max_samples": 40, "seed": 42, "expected_revision": revision,
-    })
+    response = client.post(
+        "/api/v1/language/comparisons",
+        json={
+            "representation_ids": [first.id, duplicate.id],
+            "name": "Aligned comparison",
+            "n_neighbors": 5,
+            "max_samples": 40,
+            "seed": 42,
+            "expected_revision": revision,
+        },
+    )
     assert response.status_code == 200, response.text
     payload = response.json()
     assert payload["analysis_type"] == "representation_comparison"

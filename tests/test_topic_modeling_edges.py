@@ -156,7 +156,9 @@ def test_build_topic_plot_validates_numeric_and_shape_constraints():
     with pytest.raises(ValueError, match="sample must be between 0 and 1"):
         build_topic_plot(model, "documents", docs=["a", "b"], sample=0.0)
 
-    with pytest.raises(ValueError, match="reduced_embeddings must be a 2D array with exactly 2 columns"):
+    with pytest.raises(
+        ValueError, match="reduced_embeddings must be a 2D array with exactly 2 columns"
+    ):
         build_topic_plot(
             model,
             "documents",
@@ -203,10 +205,10 @@ def test_summarize_topics_normalizes_string_representative_docs():
         }
     )
 
-    summary = summarize_topics(FakeRepresentativeDocsTopicModel(), assignments, representative_docs=1)
+    summary = summarize_topics(
+        FakeRepresentativeDocsTopicModel(), assignments, representative_docs=1
+    )
 
     row = summary.loc[summary["topic_id"].eq(0)].iloc[0]
     assert row["top_terms"] == "therapy, mood"
     assert row["representative_docs"] == "A single representative document string."
-
-

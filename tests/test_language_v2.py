@@ -1,12 +1,20 @@
 """Deterministic scientific contracts; no model downloads are used."""
+
 import numpy as np
 import pandas as pd
 import pytest
 from sklearn.manifold import trustworthiness
 
 from nlpsych.language import (
-    CURATED_EMBEDDING_MODELS, compare_representations, find_cached_representation, fit_projection, generate_representation,
-    pca_diagnostics, preview_tokens, projection_diagnostics, projection_robustness,
+    CURATED_EMBEDDING_MODELS,
+    compare_representations,
+    find_cached_representation,
+    fit_projection,
+    generate_representation,
+    pca_diagnostics,
+    preview_tokens,
+    projection_diagnostics,
+    projection_robustness,
 )
 from nlpsych.project import ProjectState
 from nlpsych.shared import AnalysisResult
@@ -41,7 +49,9 @@ class FakeModel:
 
     def encode(self, texts, **kwargs):
         self.calls.append((list(texts), kwargs))
-        return np.array([[float(np.mean([int(word) for word in text.split()][:4])), 1.0] for text in texts])
+        return np.array(
+            [[float(np.mean([int(word) for word in text.split()][:4])), 1.0] for text in texts]
+        )
 
 
 class PrefixTokenizer(FakeTokenizer):
@@ -66,26 +76,41 @@ class PrefixModel(FakeModel):
 def preview_model():
     model = FakeModel()
     frame = pd.DataFrame({"text": ["1 2 3 4 5 6", "3 4", None, " "]}, index=[18, 2, 44, 90])
-    preview = preview_tokens(frame, ["text"], model, model_id="test/model",
-                             card={"language": ["en"], "license": "test-license", "resolved_revision": "abc123"})
+    preview = preview_tokens(
+        frame,
+        ["text"],
+        model,
+        model_id="test/model",
+        card={"language": ["en"], "license": "test-license", "resolved_revision": "abc123"},
+    )
     return frame, model, preview
 
 
 def representation(X, *, indices=None, source="text", texts=None):
     indices = list(range(len(X))) if indices is None else indices
-    return AnalysisResult("representation", inputs=(source,),
-                          results={"embeddings": np.asarray(X), "metadata": pd.DataFrame({"index": indices, "source_column": source}),
-                                   "texts": [str(i) for i in indices] if texts is None else texts})
+    return AnalysisResult(
+        "representation",
+        inputs=(source,),
+        results={
+            "embeddings": np.asarray(X),
+            "metadata": pd.DataFrame({"index": indices, "source_column": source}),
+            "texts": [str(i) for i in indices] if texts is None else texts,
+        },
+    )
 
 
 def test_curated_registry_has_reviewed_models_and_defers_unsafe_nomic_runtime():
     models = {item["id"]: item for item in CURATED_EMBEDDING_MODELS}
     assert set(models) == {
-        "sentence-transformers/all-MiniLM-L6-v2", "sentence-transformers/all-mpnet-base-v2",
-        "ibm-granite/granite-embedding-small-english-r2", "nomic-ai/nomic-embed-text-v1.5",
-        "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "intfloat/multilingual-e5-small",
+        "sentence-transformers/all-MiniLM-L6-v2",
+        "sentence-transformers/all-mpnet-base-v2",
+        "ibm-granite/granite-embedding-small-english-r2",
+        "nomic-ai/nomic-embed-text-v1.5",
+        "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "intfloat/multilingual-e5-small",
         "ibm-granite/granite-embedding-97m-multilingual-r2",
-        "ibm-granite/granite-embedding-311m-multilingual-r2", "Qwen/Qwen3-Embedding-0.6B",
+        "ibm-granite/granite-embedding-311m-multilingual-r2",
+        "Qwen/Qwen3-Embedding-0.6B",
     }
     assert models["sentence-transformers/all-MiniLM-L6-v2"]["context_limit"] == 256
     assert models["ibm-granite/granite-embedding-97m-multilingual-r2"]["context_limit"] == 32768
@@ -143,7 +168,9 @@ def test_chunk_mean_and_weighted_pooling_differ_and_normalize_only_after_pooling
     assert weighted.tables["token_diagnostics"].actual_chunks.tolist() == [2, 1]
     normalized = generate_representation(preview, model, strategy="chunk_weighted", normalize=True)
     np.testing.assert_allclose(np.linalg.norm(normalized.results["embeddings"], axis=1), 1.0)
-    np.testing.assert_allclose(normalized.results["embeddings"][0], np.array([3.5, 1]) / np.sqrt(3.5**2 + 1))
+    np.testing.assert_allclose(
+        normalized.results["embeddings"][0], np.array([3.5, 1]) / np.sqrt(3.5**2 + 1)
+    )
     assert all(len(text.split()) <= 4 for texts, _ in model.calls for text in texts)
 
 
@@ -166,7 +193,9 @@ def test_geometry_matches_sklearn_and_identity_projection_is_perfect():
     X = rng.normal(size=(30, 5))
     Z = X[:, :2]
     details = projection_diagnostics(X, Z, n_neighbors=4, metric="euclidean")
-    assert details["metrics"]["trustworthiness"] == pytest.approx(trustworthiness(X, Z, n_neighbors=4))
+    assert details["metrics"]["trustworthiness"] == pytest.approx(
+        trustworthiness(X, Z, n_neighbors=4)
+    )
     assert details["metrics"]["continuity"] == pytest.approx(trustworthiness(Z, X, n_neighbors=4))
     perfect = projection_diagnostics(X, X, n_neighbors=4, metric="euclidean")
     for value in perfect["metrics"].values():
@@ -196,7 +225,9 @@ def test_pca_reports_full_spectrum_thresholds_and_retained_variance():
     assert len(details["variance"]) == 8
     assert details["variance"].explained_variance.sum() == pytest.approx(1)
     assert details["thresholds"].iloc[-1].components == 8
-    assert details["retained_variance"] == pytest.approx(details["variance"].explained_variance.iloc[:2].sum())
+    assert details["retained_variance"] == pytest.approx(
+        details["variance"].explained_variance.iloc[:2].sum()
+    )
     assert any(d.code == "low_projection_variance" for d in details["diagnostics"])
     with pytest.raises(ValueError, match="identical"):
         pca_diagnostics(np.ones((10, 3)))
@@ -223,7 +254,9 @@ def test_comparison_aligns_source_and_row_identity_before_metrics():
     rotation, _ = np.linalg.qr(rng.normal(size=(4, 4)))
     first = representation(X)
     second = representation((X @ rotation)[order], indices=order.tolist())
-    compared = compare_representations({"first": first, "rotated": second}, n_neighbors=3, max_samples=12)
+    compared = compare_representations(
+        {"first": first, "rotated": second}, n_neighbors=3, max_samples=12
+    )
     row = compared.tables["comparisons"].iloc[0]
     assert row.similarity_pearson == pytest.approx(1)
     assert row.distance_spearman_rsa == pytest.approx(1)
@@ -238,11 +271,14 @@ def test_comparison_reports_coverage_and_cluster_agreement_without_noise():
     second = representation(X[3:], indices=list(range(3, 18)))
     keys = pd.MultiIndex.from_arrays([["text"] * 18, range(18)], names=["source_column", "index"])
     clusters = pd.Series([-1] * 4 + [0] * 7 + [1] * 7, index=keys)
-    result = compare_representations({"a": first, "b": second}, n_neighbors=3, labels={"a": clusters, "b": clusters})
+    result = compare_representations(
+        {"a": first, "b": second}, n_neighbors=3, labels={"a": clusters, "b": clusters}
+    )
     assert result.tables["coverage"].excluded_from_intersection.tolist() == [3, 0]
     assert result.tables["comparisons"].iloc[0].cluster_ari == 1
     assert result.tables["comparisons"].iloc[0].cluster_rows == 14
     from nlpsych.reporting.reproduce import replay_capability
+
     assert result.provenance["external_labels"] is True
     assert replay_capability(result)["status"] == "unsupported"
     second.results["texts"][0] = "changed"
@@ -264,7 +300,10 @@ def test_preview_and_comparison_validate_schema_without_downloads(preview_model)
         compare_representations({"a": a, "b": b}, n_neighbors=2)
 
 
-@pytest.mark.parametrize("method,parameters", [("tsne", {"perplexity": 4, "max_iter": 250}), ("umap", {"n_neighbors": 4})])
+@pytest.mark.parametrize(
+    "method,parameters",
+    [("tsne", {"perplexity": 4, "max_iter": 250}), ("umap", {"n_neighbors": 4})],
+)
 def test_installed_stochastic_reducers_return_finite_aligned_views(method, parameters):
     X = np.random.default_rng(37).normal(size=(18, 5))
     try:
@@ -276,5 +315,3 @@ def test_installed_stochastic_reducers_return_finite_aligned_views(method, param
     assert result.results["coordinates"].shape == (18, 2)
     assert np.isfinite(result.results["coordinates"]).all()
     assert 0 <= result.results["metrics"]["trustworthiness"] <= 1
-
-

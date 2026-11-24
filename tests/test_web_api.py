@@ -13,13 +13,33 @@ from nlpsych_web.demo import FIGURE_ID
 
 
 def portable_workspace(workspace_id: str, scale_name: str = "portable_score"):
-    stacks = {area: {"panels": [], "active_panel_id": None} for area in (
-        "working-data", "language", "structure", "measures", "modeling", "figures", "reports"
-    )}
+    stacks = {
+        area: {"panels": [], "active_panel_id": None}
+        for area in (
+            "working-data",
+            "language",
+            "structure",
+            "measures",
+            "modeling",
+            "figures",
+            "reports",
+        )
+    }
     stacks["measures"] = {
         "panels": [
-            {"id": "custom-name", "location": {"kind": "activity", "activity_id": "measures"}, "collapsed": True, "enlarged": True, "display_title": "Questionnaire draft"},
-            {"id": "stale", "location": {"kind": "savedObject", "object_id": "missing-analysis"}, "collapsed": False, "enlarged": False},
+            {
+                "id": "custom-name",
+                "location": {"kind": "activity", "activity_id": "measures"},
+                "collapsed": True,
+                "enlarged": True,
+                "display_title": "Questionnaire draft",
+            },
+            {
+                "id": "stale",
+                "location": {"kind": "savedObject", "object_id": "missing-analysis"},
+                "collapsed": False,
+                "enlarged": False,
+            },
         ],
         "active_panel_id": "custom-name",
     }
@@ -27,10 +47,33 @@ def portable_workspace(workspace_id: str, scale_name: str = "portable_score"):
         "version": 1,
         "workspace_id": workspace_id,
         "area_stacks": {"active_area": "measures", "stacks": stacks},
-        "explorer": {"active_object": "dataset:source", "selected_id": "missing-row", "text_field": "missing-field", "filter": "group A", "view": "table", "inspector_open": False},
-        "drafts": {"measures": {"status": "running", "updated_at": "2026-11-04T12:00:00Z", "saved_result_id": "missing-analysis", "values": {"scaleName": scale_name}}},
+        "explorer": {
+            "active_object": "dataset:source",
+            "selected_id": "missing-row",
+            "text_field": "missing-field",
+            "filter": "group A",
+            "view": "table",
+            "inspector_open": False,
+        },
+        "drafts": {
+            "measures": {
+                "status": "running",
+                "updated_at": "2026-11-04T12:00:00Z",
+                "saved_result_id": "missing-analysis",
+                "values": {"scaleName": scale_name},
+            }
+        },
         "editors": {
-            "reports": {"activity": {"selected": [], "blocks": [], "note": "Unfinished interpretation", "name": "Draft report", "include_data": False, "omit_sensitive": True}},
+            "reports": {
+                "activity": {
+                    "selected": [],
+                    "blocks": [],
+                    "note": "Unfinished interpretation",
+                    "name": "Draft report",
+                    "include_data": False,
+                    "omit_sensitive": True,
+                }
+            },
             "figures": {},
         },
     }
@@ -57,7 +100,16 @@ def test_project_observation_and_figure_contracts(client):
 
 
 def test_preview_validates_bounds_and_rejects_unknown_fields(client):
-    valid = {"figure_id": FIGURE_ID, "spec": {"title": "API edit", "point_size": 14, "opacity": .6, "color_by": "none", "show_labels": True}}
+    valid = {
+        "figure_id": FIGURE_ID,
+        "spec": {
+            "title": "API edit",
+            "point_size": 14,
+            "opacity": 0.6,
+            "color_by": "none",
+            "show_labels": True,
+        },
+    }
     response = client.post("/api/v1/figures/preview", json=valid)
     assert response.status_code == 200
     assert response.json()["figure"]["layout"]["title"]["text"] == "API edit"
@@ -92,9 +144,15 @@ def test_missing_objects_pagination_and_path_traversal_are_controlled(client):
 
 
 def test_origin_and_host_are_not_permissive(client):
-    allowed = client.options("/api/v1/project", headers={"Origin": "http://127.0.0.1:5173", "Access-Control-Request-Method": "GET"})
+    allowed = client.options(
+        "/api/v1/project",
+        headers={"Origin": "http://127.0.0.1:5173", "Access-Control-Request-Method": "GET"},
+    )
     assert allowed.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
-    denied = client.options("/api/v1/project", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
+    denied = client.options(
+        "/api/v1/project",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+    )
     assert "access-control-allow-origin" not in denied.headers
     assert client.get("/api/v1/health", headers={"Host": "evil.example"}).status_code == 400
 
@@ -204,9 +262,14 @@ def test_portable_workspace_snapshot_export_reopen_normalizes_and_prunes_without
     workspace_payload = portable_workspace("portable-workspace-roundtrip")
     figure_id = next(item.id for item in service._objects() if item.kind == "figure")
     workspace_payload["editors"]["figures"]["activity"] = {
-        "selected_id": figure_id, "appearance": {"title": "Unfinished publication title"},
-        "name": "Draft figure revision", "mode": "single", "panels": [], "columns": 2,
-        "multi_name": "Unfinished panel", "intentional_fork": False,
+        "selected_id": figure_id,
+        "appearance": {"title": "Unfinished publication title"},
+        "name": "Draft figure revision",
+        "mode": "single",
+        "panels": [],
+        "columns": 2,
+        "multi_name": "Unfinished panel",
+        "intentional_fork": False,
     }
     exported = lifecycle.post(
         "/api/v1/projects/archive/export",
@@ -224,7 +287,10 @@ def test_portable_workspace_snapshot_export_reopen_normalizes_and_prunes_without
     assert workspace["drafts"]["measures"]["status"] == "modified"
     assert workspace["drafts"]["measures"]["saved_result_id"] is None
     assert workspace["editors"]["reports"]["activity"]["note"] == "Unfinished interpretation"
-    assert workspace["editors"]["figures"]["activity"]["appearance"]["title"] == "Unfinished publication title"
+    assert (
+        workspace["editors"]["figures"]["activity"]["appearance"]["title"]
+        == "Unfinished publication title"
+    )
     panels = workspace["area_stacks"]["stacks"]["measures"]["panels"]
     assert [panel["id"] for panel in panels] == ["activity:measures"]
     assert panels[0]["display_title"] == "Questionnaire draft"
@@ -235,7 +301,10 @@ def test_invalid_portable_metadata_is_ignored_after_archive_validation():
     from nlpsych_web.service import WebProjectService
 
     service = WebProjectService.prepared_demo()
-    service.active_project.configurations["react_workspace_v1"] = {"version": 99, "workspace_id": "invalid"}
+    service.active_project.configurations["react_workspace_v1"] = {
+        "version": 99,
+        "workspace_id": "invalid",
+    }
     exported = TestClient(create_app(service=service)).get("/api/v1/projects/archive")
     reopened = TestClient(create_app())
     response = reopened.post("/api/v1/projects/archive", content=exported.content)
@@ -248,8 +317,14 @@ def test_same_dataset_archives_restore_distinct_portable_workspace_identities():
 
     service = WebProjectService.prepared_demo()
     lifecycle = TestClient(create_app(service=service))
-    first = lifecycle.post("/api/v1/projects/archive/export", json={"workspace": portable_workspace("workspace-same-data-a", "score_a")})
-    second = lifecycle.post("/api/v1/projects/archive/export", json={"workspace": portable_workspace("workspace-same-data-b", "score_b")})
+    first = lifecycle.post(
+        "/api/v1/projects/archive/export",
+        json={"workspace": portable_workspace("workspace-same-data-a", "score_a")},
+    )
+    second = lifecycle.post(
+        "/api/v1/projects/archive/export",
+        json={"workspace": portable_workspace("workspace-same-data-b", "score_b")},
+    )
     assert first.status_code == second.status_code == 200
 
     restored = []
@@ -257,26 +332,45 @@ def test_same_dataset_archives_restore_distinct_portable_workspace_identities():
         client = TestClient(create_app())
         restored.append(client.post("/api/v1/projects/archive", content=payload).json()["project"])
     assert restored[0]["data_hash"] == restored[1]["data_hash"]
-    assert [item["workspace"]["workspace_id"] for item in restored] == ["workspace-same-data-a", "workspace-same-data-b"]
-    assert [item["workspace"]["drafts"]["measures"]["values"]["scaleName"] for item in restored] == ["score_a", "score_b"]
+    assert [item["workspace"]["workspace_id"] for item in restored] == [
+        "workspace-same-data-a",
+        "workspace-same-data-b",
+    ]
+    assert [
+        item["workspace"]["drafts"]["measures"]["values"]["scaleName"] for item in restored
+    ] == ["score_a", "score_b"]
 
 
 def test_tsv_xlsx_and_archive_size_boundaries(monkeypatch):
     lifecycle = TestClient(create_app())
     tsv = b"id\tnarrative\nout-1\tA sufficiently long text response for role detection.\n"
-    response = lifecycle.post("/api/v1/projects/dataset", params={"filename": "study.tsv"}, content=tsv)
+    response = lifecycle.post(
+        "/api/v1/projects/dataset", params={"filename": "study.tsv"}, content=tsv
+    )
     assert response.status_code == 200
     assert response.json()["project"]["dataset_name"] == "study.tsv"
 
     workbook = BytesIO()
-    pd.DataFrame({"id": ["x1", "x2"], "narrative": ["A detailed first response for testing.", "A distinct second response for testing."]}).to_excel(workbook, index=False)
+    pd.DataFrame(
+        {
+            "id": ["x1", "x2"],
+            "narrative": [
+                "A detailed first response for testing.",
+                "A distinct second response for testing.",
+            ],
+        }
+    ).to_excel(workbook, index=False)
     response = lifecycle.post(
-        "/api/v1/projects/dataset", params={"filename": "study.xlsx", "force": "true"}, content=workbook.getvalue()
+        "/api/v1/projects/dataset",
+        params={"filename": "study.xlsx", "force": "true"},
+        content=workbook.getvalue(),
     )
     assert response.status_code == 200
     before = response.json()["project"]["data_hash"]
     monkeypatch.setattr("nlpsych_web.service.MAX_ARCHIVE_BYTES", 8)
-    rejected = lifecycle.post("/api/v1/projects/archive", params={"force": "true"}, content=b"012345678")
+    rejected = lifecycle.post(
+        "/api/v1/projects/archive", params={"force": "true"}, content=b"012345678"
+    )
     assert rejected.status_code == 413
     assert lifecycle.get("/api/v1/project").json()["data_hash"] == before
 
@@ -303,7 +397,9 @@ def test_data_review_role_audit_archive_round_trip_and_source_immutability():
         "P1,A,A second detailed response with deliberately different content.,22,2,3\n"
         "P2,B,A third participant narrative response for quality review.,,3,4\n"
     ).encode()
-    created = lifecycle.post("/api/v1/projects/dataset", params={"filename": "roles.csv"}, content=csv_data).json()["project"]
+    created = lifecycle.post(
+        "/api/v1/projects/dataset", params={"filename": "roles.csv"}, content=csv_data
+    ).json()["project"]
     source_hash = created["data_hash"]
     review = lifecycle.get("/api/v1/data/review")
     assert review.status_code == 200
@@ -346,7 +442,9 @@ def test_data_review_role_audit_archive_round_trip_and_source_immutability():
     )
     assert reviewed.status_code == 200
     final_review = lifecycle.get("/api/v1/data/review").json()
-    saved_finding = next(item for item in final_review["diagnostics"] if item["key"] == finding["key"])
+    saved_finding = next(
+        item for item in final_review["diagnostics"] if item["key"] == finding["key"]
+    )
     assert saved_finding["review_status"] == "Reviewed—keep as is"
     assert final_review["source_data_hash"] == source_hash
 
@@ -354,9 +452,19 @@ def test_data_review_role_audit_archive_round_trip_and_source_immutability():
     reopened = TestClient(create_app())
     assert reopened.post("/api/v1/projects/archive", content=exported).status_code == 200
     reopened_review = reopened.get("/api/v1/data/review").json()
-    assert next(item for item in reopened_review["columns"] if item["name"] == "age")["role"] == "covariate"
-    assert next(item for item in reopened_review["columns"] if item["name"] == "narrative")["language_confirmed"] is True
-    assert next(item for item in reopened_review["diagnostics"] if item["key"] == finding["key"])["review_note"]
+    assert (
+        next(item for item in reopened_review["columns"] if item["name"] == "age")["role"]
+        == "covariate"
+    )
+    assert (
+        next(item for item in reopened_review["columns"] if item["name"] == "narrative")[
+            "language_confirmed"
+        ]
+        is True
+    )
+    assert next(item for item in reopened_review["diagnostics"] if item["key"] == finding["key"])[
+        "review_note"
+    ]
 
 
 def test_data_exports_and_quick_plots_use_real_python_summaries():
@@ -369,29 +477,53 @@ def test_data_exports_and_quick_plots_use_real_python_summaries():
         b"4,8,b,A sufficiently detailed fourth response for text detection.\n"
         b"5,10,b,A sufficiently detailed fifth response for text detection.\n"
     )
-    project = lifecycle.post("/api/v1/projects/dataset", params={"filename": "plot.csv"}, content=csv_data).json()["project"]
-    histogram = lifecycle.post("/api/v1/data/quick-plot", json={"kind": "Histogram", "x": "x", "group": "group"})
+    project = lifecycle.post(
+        "/api/v1/projects/dataset", params={"filename": "plot.csv"}, content=csv_data
+    ).json()["project"]
+    histogram = lifecycle.post(
+        "/api/v1/data/quick-plot", json={"kind": "Histogram", "x": "x", "group": "group"}
+    )
     assert histogram.status_code == 200
     assert histogram.json()["effective_n"] == 5
     assert histogram.json()["temporary"] is True
     assert histogram.json()["source_data_hash"] == project["data_hash"]
-    saved = lifecycle.post("/api/v1/data/quick-plot/save", json={
-        "kind": "Histogram", "x": "x", "name": "Working x distribution",
-        "expected_revision": project["revision"],
-    })
+    saved = lifecycle.post(
+        "/api/v1/data/quick-plot/save",
+        json={
+            "kind": "Histogram",
+            "x": "x",
+            "name": "Working x distribution",
+            "expected_revision": project["revision"],
+        },
+    )
     assert saved.status_code == 200
     assert saved.json()["analysis_type"] == "data_exploration"
     assert saved.json()["results"]["effective_n"] == 5
     analysis_id = saved.json()["analysis_id"]
     objects = lifecycle.get("/api/v1/session").json()["project"]["objects"]
     assert any(item["id"] == f"figure:{analysis_id}:exploration" for item in objects)
-    scatter = lifecycle.post("/api/v1/data/quick-plot", json={"kind": "Scatter", "x": "x", "y": "y", "regression": True, "confidence_interval": True})
+    scatter = lifecycle.post(
+        "/api/v1/data/quick-plot",
+        json={
+            "kind": "Scatter",
+            "x": "x",
+            "y": "y",
+            "regression": True,
+            "confidence_interval": True,
+        },
+    )
     assert scatter.status_code == 200
     assert scatter.json()["effective_n"] == 5
-    assert lifecycle.post("/api/v1/data/quick-plot", json={"kind": "Density", "x": "group"}).status_code == 400
+    assert (
+        lifecycle.post(
+            "/api/v1/data/quick-plot", json={"kind": "Density", "x": "group"}
+        ).status_code
+        == 400
+    )
     source = lifecycle.get("/api/v1/data/export", params={"frame": "source"})
     working = lifecycle.get("/api/v1/data/export", params={"frame": "working"})
     assert source.status_code == working.status_code == 200
     assert "source-all-rows" in source.headers["content-disposition"]
-    assert len(pd.read_csv(BytesIO(working.content)).columns) > len(pd.read_csv(BytesIO(source.content)).columns)
-
+    assert len(pd.read_csv(BytesIO(working.content)).columns) > len(
+        pd.read_csv(BytesIO(source.content)).columns
+    )

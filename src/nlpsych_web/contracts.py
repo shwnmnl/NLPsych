@@ -1,4 +1,5 @@
 """Small, validated JSON contracts shared by the web adapter and fixtures."""
+
 from __future__ import annotations
 
 import math
@@ -19,12 +20,23 @@ class TextField(ContractModel):
 class ProjectObject(ContractModel):
     id: str
     kind: Literal[
-        "dataset", "variable", "text_field", "scale_spec", "derived_variable",
-        "representation", "projection", "structure", "model_result", "figure", "report",
+        "dataset",
+        "variable",
+        "text_field",
+        "scale_spec",
+        "derived_variable",
+        "representation",
+        "projection",
+        "structure",
+        "model_result",
+        "figure",
+        "report",
     ]
     name: str
     description: str
-    status: Literal["source", "derived", "saved", "stale", "prepared_demo", "runtime_limited", "archived"]
+    status: Literal[
+        "source", "derived", "saved", "stale", "prepared_demo", "runtime_limited", "archived"
+    ]
     parent_id: str | None = None
     parent_ids: list[str] = Field(default_factory=list)
     search_text: str = ""
@@ -86,9 +98,20 @@ class ObjectTablePreview(ContractModel):
 
 class ObjectViewPayload(ContractModel):
     view_type: Literal[
-        "dataset", "variable", "scale_spec", "representation", "projection", "representation_comparison",
-        "prediction_experiment", "prediction", "scale_scoring", "reliability",
-        "factor_assessment", "efa", "structure", "fallback",
+        "dataset",
+        "variable",
+        "scale_spec",
+        "representation",
+        "projection",
+        "representation_comparison",
+        "prediction_experiment",
+        "prediction",
+        "scale_scoring",
+        "reliability",
+        "factor_assessment",
+        "efa",
+        "structure",
+        "fallback",
     ]
     purpose: str
     metrics: list[ObjectMetric] = Field(default_factory=list)
@@ -226,7 +249,9 @@ class ObjectImpactResponse(ContractModel):
     can_archive: bool = False
     can_rename: bool = False
     can_delete: bool = False
-    delete_operation: Literal["delete_result", "remove_derived_variable", "unsupported"] = "unsupported"
+    delete_operation: Literal["delete_result", "remove_derived_variable", "unsupported"] = (
+        "unsupported"
+    )
     blockers: list[str] = Field(default_factory=list)
     dependents: list[ObjectImpactReference] = Field(default_factory=list)
     affected: list[ObjectImpactReference] = Field(default_factory=list)
@@ -235,8 +260,16 @@ class ObjectImpactResponse(ContractModel):
 
 class RoleUpdateRequest(ContractModel):
     role: Literal[
-        "unknown", "text", "identifier", "group", "categorical", "continuous",
-        "outcome", "questionnaire_item", "covariate", "exclude",
+        "unknown",
+        "text",
+        "identifier",
+        "group",
+        "categorical",
+        "continuous",
+        "outcome",
+        "questionnaire_item",
+        "covariate",
+        "exclude",
     ]
     expected_revision: int = Field(ge=0)
 
@@ -292,7 +325,17 @@ class ItemFamilyDecisionRequest(ContractModel):
 
 
 class QuickPlotRequest(ContractModel):
-    kind: Literal["Histogram", "Density", "ECDF", "Box", "Violin", "Count", "Scatter", "Correlation", "POS composition"]
+    kind: Literal[
+        "Histogram",
+        "Density",
+        "ECDF",
+        "Box",
+        "Violin",
+        "Count",
+        "Scatter",
+        "Correlation",
+        "POS composition",
+    ]
     x: str | None = None
     y: str | None = None
     group: str | None = None
@@ -375,7 +418,9 @@ class AnalysisRunResponse(ContractModel):
 
 class LanguagePreviewRequest(ContractModel):
     text_fields: list[str] = Field(min_length=1)
-    model_id: str = Field(default="sentence-transformers/all-MiniLM-L6-v2", min_length=1, max_length=300)
+    model_id: str = Field(
+        default="sentence-transformers/all-MiniLM-L6-v2", min_length=1, max_length=300
+    )
     revision: str | None = Field(default=None, max_length=160)
     local_files_only: Literal[True] = True
     include_provisional_map: bool = True
@@ -492,7 +537,7 @@ class StructureRunRequest(ContractModel):
     ngram_range: tuple[int, int] = (1, 2)
     vectorizer_stop_words: Literal["english"] | None = "english"
     vectorizer_min_df: int | None = Field(default=None, ge=1)
-    vectorizer_max_df: float | None = Field(default=.9, gt=0, le=1)
+    vectorizer_max_df: float | None = Field(default=0.9, gt=0, le=1)
     vectorizer_strip_accents: Literal["unicode", "ascii"] | None = "unicode"
     reduce_frequent_words: bool = True
     calculate_probabilities: bool = True
@@ -518,7 +563,9 @@ class StructureRuntimeResponse(ContractModel):
 
 
 class StructurePlotRequest(ContractModel):
-    plot_type: Literal["barchart", "intertopic_map", "heatmap", "hierarchy", "term_rank", "documents"]
+    plot_type: Literal[
+        "barchart", "intertopic_map", "heatmap", "hierarchy", "term_rank", "documents"
+    ]
     topics: list[int] = Field(default_factory=list, max_length=50)
     top_n_topics: int | None = Field(default=None, ge=1, le=50)
     n_words: int = Field(default=10, ge=2, le=50)
@@ -544,7 +591,9 @@ class StructureStabilityRequest(ContractModel):
     analysis_id: str = Field(min_length=1, max_length=100)
     name: str = Field(default="Topic stability assessment", min_length=1, max_length=120)
     reruns: list[dict[str, Any]] = Field(min_length=1, max_length=8)
-    max_embedding_bytes: int = Field(default=256 * 1024 * 1024, ge=1024 * 1024, le=1024 * 1024 * 1024)
+    max_embedding_bytes: int = Field(
+        default=256 * 1024 * 1024, ge=1024 * 1024, le=1024 * 1024 * 1024
+    )
     expected_revision: int = Field(ge=0)
 
 
@@ -568,10 +617,25 @@ class ModelingRunRequest(ContractModel):
     repeats: int = Field(default=1, ge=1, le=10)
     inner_folds: int = Field(default=3, ge=2, le=5)
     tune: bool = False
-    tuning_metric: Literal["primary_metric", "task_default", "r2", "mae", "mse", "balanced_accuracy", "accuracy", "f1_weighted"] = "primary_metric"
-    regularization_values: list[float] = Field(default_factory=lambda: [.1, 1., 10.], min_length=1, max_length=12)
-    forest_max_depth: list[int | None] = Field(default_factory=lambda: [None, 5], min_length=1, max_length=8)
-    forest_min_samples_leaf: list[int] = Field(default_factory=lambda: [1, 5], min_length=1, max_length=8)
+    tuning_metric: Literal[
+        "primary_metric",
+        "task_default",
+        "r2",
+        "mae",
+        "mse",
+        "balanced_accuracy",
+        "accuracy",
+        "f1_weighted",
+    ] = "primary_metric"
+    regularization_values: list[float] = Field(
+        default_factory=lambda: [0.1, 1.0, 10.0], min_length=1, max_length=12
+    )
+    forest_max_depth: list[int | None] = Field(
+        default_factory=lambda: [None, 5], min_length=1, max_length=8
+    )
+    forest_min_samples_leaf: list[int] = Field(
+        default_factory=lambda: [1, 5], min_length=1, max_length=8
+    )
     forest_n_estimators: int = Field(default=100, ge=10, le=2000)
     pca_component_values: list[int] = Field(default_factory=list, max_length=10)
     select_k_values: list[int] = Field(default_factory=list, max_length=10)
@@ -582,13 +646,13 @@ class ModelingRunRequest(ContractModel):
     select_k: int | None = Field(default=None, ge=1)
     seed: int = Field(default=42, ge=0)
     primary_metric: str | None = Field(default=None, max_length=80)
-    test_fraction: float = Field(default=.2, ge=.1, le=.5)
+    test_fraction: float = Field(default=0.2, ge=0.1, le=0.5)
     test_membership_column: str | None = Field(default=None, max_length=160)
     test_membership_value: str | None = Field(default=None, max_length=240)
     n_permutations: int = Field(default=0, ge=0, le=1000)
     exchangeability_confirmed: bool = False
     interval_iterations: int = Field(default=0, ge=0, le=5000)
-    confidence: float = Field(default=.95, gt=.5, lt=1)
+    confidence: float = Field(default=0.95, gt=0.5, lt=1)
     correction: Literal["none", "holm", "fdr_bh"] = "holm"
     comparison_reference: str | None = Field(default=None, max_length=80)
     comparison_candidate: str | None = Field(default=None, max_length=80)
@@ -603,13 +667,27 @@ class ModelingRunRequest(ContractModel):
         if any(value <= 0 for value in self.forest_min_samples_leaf):
             raise ValueError("Forest minimum leaf sizes must be positive integers.")
         if any(value <= 0 for value in [*self.pca_component_values, *self.select_k_values]):
-            raise ValueError("PCA dimensions and retained-feature candidates must be positive integers.")
-        if (self.pca_component_values and self.select_k_values
-                and max(self.pca_component_values) > min(self.select_k_values)):
-            raise ValueError("Every PCA dimension candidate must be no larger than every retained-feature candidate.")
-        estimator_candidates = (len(self.forest_max_depth) * len(self.forest_min_samples_leaf)
-                                if self.estimator == "forest" else len(self.regularization_values))
-        candidates = estimator_candidates * max(1, len(self.pca_component_values)) * max(1, len(self.select_k_values))
+            raise ValueError(
+                "PCA dimensions and retained-feature candidates must be positive integers."
+            )
+        if (
+            self.pca_component_values
+            and self.select_k_values
+            and max(self.pca_component_values) > min(self.select_k_values)
+        ):
+            raise ValueError(
+                "Every PCA dimension candidate must be no larger than every retained-feature candidate."
+            )
+        estimator_candidates = (
+            len(self.forest_max_depth) * len(self.forest_min_samples_leaf)
+            if self.estimator == "forest"
+            else len(self.regularization_values)
+        )
+        candidates = (
+            estimator_candidates
+            * max(1, len(self.pca_component_values))
+            * max(1, len(self.select_k_values))
+        )
         if candidates > 40:
             raise ValueError("Limit the tuning grid to 40 candidates per model.")
         return self
@@ -640,7 +718,7 @@ class SavedFigureAppearance(ContractModel):
     margin_top: int = Field(default=82, ge=0, le=300)
     margin_bottom: int = Field(default=56, ge=0, le=300)
     marker_size: float | None = Field(default=None, ge=2, le=40)
-    marker_opacity: float | None = Field(default=None, ge=.05, le=1)
+    marker_opacity: float | None = Field(default=None, ge=0.05, le=1)
     marker_symbol: Literal["circle", "square", "diamond", "cross", "triangle-up"] | None = None
     line_width: float | None = Field(default=None, ge=0, le=12)
     categorical_palette: Literal["brand", "plotly", "safe", "pastel"] | None = None
@@ -650,8 +728,8 @@ class SavedFigureAppearance(ContractModel):
     annotation_text: str = Field(default="", max_length=300)
     sanitize_hover: bool = False
     show_panel_letters: bool = True
-    horizontal_spacing: float = Field(default=.10, ge=.02, le=.3)
-    vertical_spacing: float = Field(default=.14, ge=.02, le=.3)
+    horizontal_spacing: float = Field(default=0.10, ge=0.02, le=0.3)
+    vertical_spacing: float = Field(default=0.14, ge=0.02, le=0.3)
 
 
 class SavedFigureGetRequest(ContractModel):
@@ -699,7 +777,9 @@ class SavedFigureResponse(ContractModel):
 
 class ReportBlock(ContractModel):
     id: str = Field(min_length=1, max_length=400)
-    kind: Literal["analysis", "figure", "table", "appendix", "researcher_text", "technical_note", "section"]
+    kind: Literal[
+        "analysis", "figure", "table", "appendix", "researcher_text", "technical_note", "section"
+    ]
     source_id: str = Field(min_length=1, max_length=100)
     figure_name: str | None = Field(default=None, max_length=160)
     placement: Literal["main", "appendix"] = "main"
@@ -761,7 +841,10 @@ PortableDraftStatus = Literal["pristine", "modified", "running", "saved", "error
 class PortableWorkspaceLocation(ContractModel):
     kind: Literal["explore", "catalog", "activity", "variables", "savedObject", "figure", "report"]
     object_id: str | None = Field(default=None, max_length=400)
-    activity_id: Literal["data-review", "measures", "language", "structure", "modeling", "figures", "report"] | None = None
+    activity_id: (
+        Literal["data-review", "measures", "language", "structure", "modeling", "figures", "report"]
+        | None
+    ) = None
 
     @model_validator(mode="after")
     def validate_target(self):
@@ -786,8 +869,22 @@ class PortableWorkspaceComposition(ContractModel):
 
 
 class PortableAreaStacks(ContractModel):
-    active_area: Literal["working-data", "language", "structure", "measures", "modeling", "figures", "reports", "library"] = "working-data"
-    stacks: dict[Literal["working-data", "language", "structure", "measures", "modeling", "figures", "reports"], PortableWorkspaceComposition]
+    active_area: Literal[
+        "working-data",
+        "language",
+        "structure",
+        "measures",
+        "modeling",
+        "figures",
+        "reports",
+        "library",
+    ] = "working-data"
+    stacks: dict[
+        Literal[
+            "working-data", "language", "structure", "measures", "modeling", "figures", "reports"
+        ],
+        PortableWorkspaceComposition,
+    ]
 
 
 class PortableSubscale(ContractModel):
@@ -802,7 +899,7 @@ class PortableMeasuresValues(ContractModel):
     minimum: float = 1
     maximum: float = 5
     scoring: Literal["mean", "sum"] = "mean"
-    missing: float = Field(default=.25, ge=0, lt=1)
+    missing: float = Field(default=0.25, ge=0, lt=1)
     prorate: bool = False
     omega: bool = False
     correlation: Literal["pearson", "spearman", "heterogeneous", "auto"] = "pearson"
@@ -843,7 +940,7 @@ class PortableStructureValues(ContractModel):
     topWords: int = Field(default=10, ge=1, le=100)
     ngramMax: Literal[1, 2, 3] = 2
     minDf: float | None = Field(default=None, ge=0)
-    maxDf: float = Field(default=.9, gt=0, le=1)
+    maxDf: float = Field(default=0.9, gt=0, le=1)
     stopWords: bool = True
     reduceFrequent: bool = True
     seed: int = Field(default=42, ge=0)
@@ -863,7 +960,16 @@ class PortableModelingValues(ContractModel):
     repeats: int = Field(default=2, ge=1, le=100)
     tune: bool = False
     innerFolds: int = Field(default=3, ge=2, le=5)
-    tuningMetric: Literal["primary_metric", "task_default", "r2", "mae", "mse", "balanced_accuracy", "accuracy", "f1_weighted"] = "primary_metric"
+    tuningMetric: Literal[
+        "primary_metric",
+        "task_default",
+        "r2",
+        "mae",
+        "mse",
+        "balanced_accuracy",
+        "accuracy",
+        "f1_weighted",
+    ] = "primary_metric"
     regularizationGrid: str = Field(default="0.1, 1, 10", max_length=240)
     forestDepthGrid: str = Field(default="none, 5", max_length=240)
     forestLeafGrid: str = Field(default="1, 5", max_length=240)
@@ -877,7 +983,7 @@ class PortableModelingValues(ContractModel):
     seed: int = Field(default=42, ge=0)
     groupColumn: str = Field(default="", max_length=160)
     evaluationMode: Literal["all_data_cv", "development_holdout"] = "all_data_cv"
-    testFraction: float = Field(default=.2, ge=.1, le=.5)
+    testFraction: float = Field(default=0.2, ge=0.1, le=0.5)
     testMembershipColumn: str = Field(default="", max_length=160)
     testMembershipValue: str = Field(default="", max_length=240)
     primaryMetric: str = Field(default="", max_length=80)
@@ -891,7 +997,11 @@ class PortableModelingValues(ContractModel):
     def drop_removed_layer_fields(cls, data):
         # Layer-wise profiling was removed in 2.0.0a1; older archives may still carry its draft fields.
         if isinstance(data, dict):
-            data = {key: value for key, value in data.items() if key not in {"layerRepresentationIds", "layerProfileScope"}}
+            data = {
+                key: value
+                for key, value in data.items()
+                if key not in {"layerRepresentationIds", "layerProfileScope"}
+            }
             if data.get("purpose") == "layers":
                 data["purpose"] = "predict"
         return data
@@ -995,4 +1105,3 @@ class ArchiveMetadata(ContractModel):
 
 
 ProjectResponse.model_rebuild()
-

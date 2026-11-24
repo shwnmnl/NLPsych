@@ -1,4 +1,5 @@
 """Python-authoritative figure construction for the web vertical slice."""
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -11,7 +12,12 @@ import plotly.graph_objects as go
 from .adapters import ProjectionRecord, ProjectionSource
 from .contracts import FigureSpec
 
-_COLORS = {"Grounded": "#4f8f91", "Reflection": "#d6a45f", "Vigilant": "#ad625f", "All observations": "#4f8f91"}
+_COLORS = {
+    "Grounded": "#4f8f91",
+    "Reflection": "#d6a45f",
+    "Vigilant": "#ad625f",
+    "All observations": "#4f8f91",
+}
 _HOVER_TEXT_LIMIT = 320
 _HOVER_LINE_WIDTH = 48
 
@@ -49,7 +55,10 @@ def _trace(name: str, records: Iterable[ProjectionRecord], spec: FigureSpec) -> 
             "color": _COLORS.get(name, "#4f8f91"),
             "line": {"width": 1.5, "color": "#ffffff"},
         },
-        hovertext=[projection_hover_text(record.source_index, record.texts[next(iter(record.texts))]) for record in selected],
+        hovertext=[
+            projection_hover_text(record.source_index, record.texts[next(iter(record.texts))])
+            for record in selected
+        ],
         hovertemplate="%{hovertext}<extra>%{fullData.name}</extra>",
         hoverlabel={"align": "left", "font": {"size": 12}},
     )
@@ -64,8 +73,13 @@ def build_projection_figure(source: ProjectionSource, spec: FigureSpec | None = 
     if color_by == "group" and color_by not in available:
         color_by = "none"
     if color_by not in {"none", *available}:
-        raise ValueError(f"Color variable {color_by!r} is unavailable or not eligible for this projection.")
-    if color_by != "none" and all(value is None or isinstance(value, (int, float)) and not isinstance(value, bool) for value in (record.metadata.get(color_by) for record in source.records)):
+        raise ValueError(
+            f"Color variable {color_by!r} is unavailable or not eligible for this projection."
+        )
+    if color_by != "none" and all(
+        value is None or isinstance(value, (int, float)) and not isinstance(value, bool)
+        for value in (record.metadata.get(color_by) for record in source.records)
+    ):
         trace = _trace(color_by, source.records, spec)
         trace.marker.color = [record.metadata.get(color_by) for record in source.records]
         trace.marker.colorscale = "Viridis"
@@ -75,9 +89,17 @@ def build_projection_figure(source: ProjectionSource, spec: FigureSpec | None = 
     elif color_by != "none":
         grouped: dict[str, list[ProjectionRecord]] = defaultdict(list)
         for record in source.records:
-            grouped[str(record.metadata.get(color_by) if record.metadata.get(color_by) is not None else "Missing")].append(record)
+            grouped[
+                str(
+                    record.metadata.get(color_by)
+                    if record.metadata.get(color_by) is not None
+                    else "Missing"
+                )
+            ].append(record)
         if len(grouped) > 24:
-            raise ValueError(f"Color variable {color_by!r} has more than 24 displayed levels; choose a lower-cardinality variable.")
+            raise ValueError(
+                f"Color variable {color_by!r} has more than 24 displayed levels; choose a lower-cardinality variable."
+            )
         for name in sorted(grouped):
             figure.add_trace(_trace(name, grouped[name], spec))
     else:
@@ -105,7 +127,10 @@ def build_projection_figure(source: ProjectionSource, spec: FigureSpec | None = 
         },
     )
     method = source.projection_method.upper()
-    figure.update_xaxes(showgrid=True, gridcolor="#e8eff0", zeroline=False, title_text=f"{method} dimension 1")
-    figure.update_yaxes(showgrid=True, gridcolor="#e8eff0", zeroline=False, title_text=f"{method} dimension 2")
+    figure.update_xaxes(
+        showgrid=True, gridcolor="#e8eff0", zeroline=False, title_text=f"{method} dimension 1"
+    )
+    figure.update_yaxes(
+        showgrid=True, gridcolor="#e8eff0", zeroline=False, title_text=f"{method} dimension 2"
+    )
     return figure
-

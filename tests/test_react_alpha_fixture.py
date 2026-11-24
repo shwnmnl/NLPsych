@@ -1,4 +1,3 @@
-import pandas as pd
 import pytest
 
 from nlpsych.project import ProjectState

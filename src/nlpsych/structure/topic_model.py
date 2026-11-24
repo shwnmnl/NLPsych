@@ -40,6 +40,7 @@ except Exception as exc:  # pragma: no cover - exercised via fallback path
     HAS_TOPIC_UMAP = False
     _UMAP_IMPORT_ERROR = exc
 
+
 def _require_topic_modeling_dependencies(
     *,
     require_hdbscan: bool = False,
@@ -103,7 +104,9 @@ def _resolve_cluster_reduce_n_components(
     cluster_reduce_n_components: Optional[int],
     umap_n_components: int,
 ) -> int:
-    n_components = umap_n_components if cluster_reduce_n_components is None else cluster_reduce_n_components
+    n_components = (
+        umap_n_components if cluster_reduce_n_components is None else cluster_reduce_n_components
+    )
     n_components_int = int(n_components)
     if n_components_int < 1:
         raise ValueError("cluster_reduce_n_components must be at least 1")
@@ -194,7 +197,9 @@ def _resolved_topic_ids_for_plot(
     topic_info_use = topic_info.copy()
     if "Count" in topic_info_use.columns:
         topic_info_use = topic_info_use.sort_values("Count", ascending=False)
-    topic_ids = [int(topic_id) for topic_id in topic_info_use["Topic"].tolist() if int(topic_id) != -1]
+    topic_ids = [
+        int(topic_id) for topic_id in topic_info_use["Topic"].tolist() if int(topic_id) != -1
+    ]
     if top_n_topics is not None:
         resolved_n = int(top_n_topics)
         if resolved_n < 1:
@@ -214,7 +219,9 @@ def _to_dense_2d_array(matrix: Any) -> np.ndarray:
     return arr
 
 
-def _project_topic_representations_2d(representations: np.ndarray, *, random_state: int = 42) -> np.ndarray:
+def _project_topic_representations_2d(
+    representations: np.ndarray, *, random_state: int = 42
+) -> np.ndarray:
     n_rows = int(representations.shape[0])
     if n_rows <= 0:
         return np.empty((0, 2), dtype=float)
@@ -256,7 +263,13 @@ def _build_small_topic_intertopic_map(
     if "Count" in topic_info.columns:
         count_map = {int(row["Topic"]): int(row["Count"]) for _, row in topic_info.iterrows()}
 
-    all_topics = sorted([int(topic_id) for topic_id in getattr(topic_model, "get_topics")().keys() if int(topic_id) != -1])
+    all_topics = sorted(
+        [
+            int(topic_id)
+            for topic_id in getattr(topic_model, "get_topics")().keys()
+            if int(topic_id) != -1
+        ]
+    )
     topic_indices = [all_topics.index(int(topic_id)) for topic_id in topic_ids]
 
     if use_ctfidf:
@@ -271,12 +284,18 @@ def _build_small_topic_intertopic_map(
         base_arr = _to_dense_2d_array(np.eye(len(all_topics), dtype=float))
     coords = _project_topic_representations_2d(base_arr[topic_indices], random_state=42)
 
-    topic_words = [" | ".join(_topic_terms(topic_model, topic_id, limit=5)) for topic_id in topic_ids]
-    topic_counts = np.array([float(count_map.get(int(topic_id), 1)) for topic_id in topic_ids], dtype=float)
+    topic_words = [
+        " | ".join(_topic_terms(topic_model, topic_id, limit=5)) for topic_id in topic_ids
+    ]
+    topic_counts = np.array(
+        [float(count_map.get(int(topic_id), 1)) for topic_id in topic_ids], dtype=float
+    )
     if np.allclose(topic_counts.max(), topic_counts.min()):
         marker_sizes = np.full(len(topic_ids), 36.0, dtype=float)
     else:
-        marker_sizes = 30.0 + 36.0 * (topic_counts - topic_counts.min()) / (topic_counts.max() - topic_counts.min())
+        marker_sizes = 30.0 + 36.0 * (topic_counts - topic_counts.min()) / (
+            topic_counts.max() - topic_counts.min()
+        )
 
     customdata = np.column_stack(
         [
@@ -363,7 +382,9 @@ def _document_probabilities(
     try:
         info = topic_model.get_topic_info()
         if isinstance(info, pd.DataFrame) and "Topic" in info.columns:
-            topic_ids = [int(topic_id) for topic_id in info["Topic"].tolist() if int(topic_id) != -1]
+            topic_ids = [
+                int(topic_id) for topic_id in info["Topic"].tolist() if int(topic_id) != -1
+            ]
     except Exception:
         topic_ids = []
 
@@ -506,15 +527,39 @@ def build_topic_plot(
         },
         "barchart": {
             "method": "visualize_barchart",
-            "allowed": {"topics", "top_n_topics", "n_words", "autoscale", "title", "width", "height"},
+            "allowed": {
+                "topics",
+                "top_n_topics",
+                "n_words",
+                "autoscale",
+                "title",
+                "width",
+                "height",
+            },
         },
         "heatmap": {
             "method": "visualize_heatmap",
-            "allowed": {"topics", "top_n_topics", "n_clusters", "use_ctfidf", "title", "width", "height"},
+            "allowed": {
+                "topics",
+                "top_n_topics",
+                "n_clusters",
+                "use_ctfidf",
+                "title",
+                "width",
+                "height",
+            },
         },
         "hierarchy": {
             "method": "visualize_hierarchy",
-            "allowed": {"topics", "top_n_topics", "orientation", "use_ctfidf", "title", "width", "height"},
+            "allowed": {
+                "topics",
+                "top_n_topics",
+                "orientation",
+                "use_ctfidf",
+                "title",
+                "width",
+                "height",
+            },
         },
         "term_rank": {
             "method": "visualize_term_rank",
@@ -550,7 +595,11 @@ def build_topic_plot(
         raise ValueError("topics must contain at least one topic id when provided")
     if topic_list is not None and top_n_topics is not None:
         raise ValueError("Provide either topics or top_n_topics, not both")
-    if top_n_topics is not None and "top_n_topics" not in spec["allowed"] and "topics" in spec["allowed"]:
+    if (
+        top_n_topics is not None
+        and "top_n_topics" not in spec["allowed"]
+        and "topics" in spec["allowed"]
+    ):
         try:
             topic_info = topic_model.get_topic_info()
         except Exception as exc:
@@ -565,9 +614,7 @@ def build_topic_plot(
         if "Count" in topic_info_use.columns:
             topic_info_use = topic_info_use.sort_values("Count", ascending=False)
         topic_candidates = [
-            int(topic_id)
-            for topic_id in topic_info_use["Topic"].tolist()
-            if int(topic_id) != -1
+            int(topic_id) for topic_id in topic_info_use["Topic"].tolist() if int(topic_id) != -1
         ]
         resolved_n = int(top_n_topics)
         if resolved_n < 1:
@@ -579,7 +626,9 @@ def build_topic_plot(
         "docs": doc_list,
         "topics": topic_list,
         "embeddings": None if embeddings is None else np.asarray(embeddings),
-        "reduced_embeddings": None if reduced_embeddings is None else np.asarray(reduced_embeddings),
+        "reduced_embeddings": None
+        if reduced_embeddings is None
+        else np.asarray(reduced_embeddings),
         "top_n_topics": None if top_n_topics is None else int(top_n_topics),
         "sample": None if sample is None else float(sample),
         "hide_annotations": hide_annotations,
@@ -614,7 +663,10 @@ def build_topic_plot(
         raise ValueError("width must be at least 1")
     if option_values["height"] is not None and option_values["height"] < 1:
         raise ValueError("height must be at least 1")
-    if option_values["orientation"] is not None and option_values["orientation"] not in {"left", "bottom"}:
+    if option_values["orientation"] is not None and option_values["orientation"] not in {
+        "left",
+        "bottom",
+    }:
         raise ValueError("orientation must be either 'left' or 'bottom'")
     if option_values["reduced_embeddings"] is not None:
         reduced_arr = option_values["reduced_embeddings"]
@@ -635,11 +687,14 @@ def build_topic_plot(
     if (
         plot_key == "intertopic_map"
         and "bertopic" in method_module.lower()
-        and len(_resolved_topic_ids_for_plot(
-            topic_model,
-            topics=topic_list,
-            top_n_topics=top_n_topics,
-        )) <= 3
+        and len(
+            _resolved_topic_ids_for_plot(
+                topic_model,
+                topics=topic_list,
+                top_n_topics=top_n_topics,
+            )
+        )
+        <= 3
     ):
         return _build_small_topic_intertopic_map(
             topic_model,
@@ -691,8 +746,7 @@ def build_topic_assignments(
     assignments["text"] = list(texts)
     assignments["topic_id"] = topics_arr
     assignments["topic_label"] = [
-        _format_topic_label(topic_model, int(topic_id))
-        for topic_id in topics_arr
+        _format_topic_label(topic_model, int(topic_id)) for topic_id in topics_arr
     ]
     assignments["topic_probability"] = topic_probs
     assignments["is_outlier"] = assignments["topic_id"].eq(-1)
@@ -723,8 +777,7 @@ def summarize_topics(
     missing = required_cols.difference(assignments_df.columns)
     if missing:
         raise ValueError(
-            "assignments_df is missing required columns: "
-            + ", ".join(sorted(missing))
+            "assignments_df is missing required columns: " + ", ".join(sorted(missing))
         )
 
     total_docs = int(len(assignments_df))
@@ -749,7 +802,9 @@ def summarize_topics(
     if isinstance(topic_info, pd.DataFrame) and "Topic" in topic_info.columns:
         topic_ids = [int(topic_id) for topic_id in topic_info["Topic"].tolist()]
     else:
-        topic_ids = [int(topic_id) for topic_id in assignments_df["topic_id"].drop_duplicates().tolist()]
+        topic_ids = [
+            int(topic_id) for topic_id in assignments_df["topic_id"].drop_duplicates().tolist()
+        ]
 
     representative_doc_map: dict[int, Sequence[str]] = {}
     try:

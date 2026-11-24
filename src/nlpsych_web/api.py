@@ -1,4 +1,5 @@
 """Versioned local FastAPI adapter and packaged React asset server."""
+
 from __future__ import annotations
 
 from importlib.resources import files
@@ -16,59 +17,59 @@ from .contracts import (
     AuditReviewRequest,
     DatasetReviewFinishRequest,
     DatasetReviewResponse,
+    FactorRunRequest,
     FigurePreviewRequest,
     FigureResponse,
-    FactorRunRequest,
     HealthResponse,
-    ItemFamilyRequest,
     ItemFamilyDecisionRequest,
-    LanguagePreviewRequest,
-    LanguagePreviewResponse,
+    ItemFamilyRequest,
     LanguageModelCatalogResponse,
     LanguageModelDownloadRequest,
     LanguageModelDownloadResponse,
-    ObjectDetailResponse,
+    LanguagePreviewRequest,
+    LanguagePreviewResponse,
+    ModelingRunRequest,
+    MultipanelFigureRequest,
     ObjectArchiveRequest,
     ObjectDeleteRequest,
+    ObjectDetailResponse,
     ObjectImpactResponse,
     ObjectManagementRequest,
     ObjectRenameRequest,
     ObservationsResponse,
+    PortableArchiveExportRequest,
+    ProjectionRunRequest,
     ProjectMutationResponse,
     ProjectResponse,
-    PortableArchiveExportRequest,
     QuickPlotRequest,
     QuickPlotResponse,
     QuickPlotSaveRequest,
     ReliabilityRunRequest,
-    RepresentationRunRequest,
-    RepresentationComparisonRequest,
-    ReproductionResponse,
-    RoleUpdateRequest,
-    SessionResponse,
-    ScaleApplyRequest,
-    ProjectionRunRequest,
-    StructureRunRequest,
-    StructurePlotRequest,
-    StructureRuntimeResponse,
-    StructureComparisonRequest,
-    StructureStabilityRequest,
-    TopicAnnotationRequest,
-    TopicMaterializeRequest,
-    ModelingRunRequest,
-    MultipanelFigureRequest,
     ReportCreateRequest,
     ReportExportRequest,
     ReportGetRequest,
     ReportPreviewRequest,
     ReportResponse,
     ReportRevisionRequest,
-    SavedFigurePreviewRequest,
+    RepresentationComparisonRequest,
+    RepresentationRunRequest,
+    ReproductionResponse,
+    RoleUpdateRequest,
     SavedFigureExportRequest,
     SavedFigureGetRequest,
+    SavedFigurePreviewRequest,
     SavedFigureResponse,
     SavedFigureRevisionRequest,
+    ScaleApplyRequest,
+    SessionResponse,
+    StructureComparisonRequest,
+    StructurePlotRequest,
+    StructureRunRequest,
+    StructureRuntimeResponse,
+    StructureStabilityRequest,
     TextLanguageRequest,
+    TopicAnnotationRequest,
+    TopicMaterializeRequest,
 )
 from .service import WebProjectService, WebServiceError
 
@@ -105,7 +106,12 @@ def create_app(
     @app.middleware("http")
     async def reject_cross_origin_mutations(request: Request, call_next):
         """CORS controls reads; this guard prevents cross-site localhost writes."""
-        if request.url.path.startswith("/api/") and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        if request.url.path.startswith("/api/") and request.method in {
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+        }:
             origin = request.headers.get("origin")
             if origin:
                 host = request.headers.get("host", "")
@@ -157,10 +163,14 @@ def create_app(
             readable.append(f"{field}: {message.lower()}")
         summary = "; ".join(readable[:4])
         if len(readable) > 4:
-            summary += f"; and {len(readable) - 4} more field error{'s' if len(readable) - 4 != 1 else ''}"
+            summary += (
+                f"; and {len(readable) - 4} more field error{'s' if len(readable) - 4 != 1 else ''}"
+            )
         return JSONResponse(
             status_code=422,
-            content=error_payload("request_invalid", f"Request validation failed: {summary}.", field_errors=fields),
+            content=error_payload(
+                "request_invalid", f"Request validation failed: {summary}.", field_errors=fields
+            ),
         )
 
     @app.get("/api/v1/health", response_model=HealthResponse)
@@ -169,11 +179,17 @@ def create_app(
 
     @app.get("/api/v1/session", response_model=SessionResponse)
     def session() -> SessionResponse:
-        return SessionResponse(has_project=service.has_project, project=service.project() if service.has_project else None)
+        return SessionResponse(
+            has_project=service.has_project,
+            project=service.project() if service.has_project else None,
+        )
 
     @app.post("/api/v1/projects/example", response_model=ProjectMutationResponse)
     def example(force: bool = Query(default=False)) -> ProjectMutationResponse:
-        return ProjectMutationResponse(project=service.load_example(force=force), message="Loaded the computed synthetic example project.")
+        return ProjectMutationResponse(
+            project=service.load_example(force=force),
+            message="Loaded the computed synthetic example project.",
+        )
 
     @app.post("/api/v1/projects/dataset", response_model=ProjectMutationResponse)
     async def dataset(
@@ -182,10 +198,14 @@ def create_app(
         force: bool = Query(default=False),
     ) -> ProjectMutationResponse:
         project = service.create_from_dataset(await request.body(), filename, force=force)
-        return ProjectMutationResponse(project=project, message=f"Created a project from {project.dataset_name}.")
+        return ProjectMutationResponse(
+            project=project, message=f"Created a project from {project.dataset_name}."
+        )
 
     @app.post("/api/v1/projects/archive", response_model=ProjectMutationResponse)
-    async def open_archive(request: Request, force: bool = Query(default=False)) -> ProjectMutationResponse:
+    async def open_archive(
+        request: Request, force: bool = Query(default=False)
+    ) -> ProjectMutationResponse:
         project = service.open_archive(await request.body(), force=force)
         return ProjectMutationResponse(project=project, message=f"Opened {project.name}.")
 
@@ -217,7 +237,9 @@ def create_app(
 
     @app.patch("/api/v1/data/roles/{column:path}", response_model=ProjectMutationResponse)
     def update_role(column: str, request: RoleUpdateRequest) -> ProjectMutationResponse:
-        project = service.set_role(column, request.role, expected_revision=request.expected_revision)
+        project = service.set_role(
+            column, request.role, expected_revision=request.expected_revision
+        )
         return ProjectMutationResponse(project=project, message=f"Updated the role for {column}.")
 
     @app.patch("/api/v1/data/audit/{key:path}", response_model=ProjectMutationResponse)
@@ -233,15 +255,26 @@ def create_app(
 
     @app.post("/api/v1/data/item-families", response_model=ProjectMutationResponse)
     def confirm_item_family(request: ItemFamilyRequest) -> ProjectMutationResponse:
-        project = service.confirm_item_family(request.name, request.columns, expected_revision=request.expected_revision)
-        return ProjectMutationResponse(project=project, message=f"Confirmed questionnaire family {request.name}.")
+        project = service.confirm_item_family(
+            request.name, request.columns, expected_revision=request.expected_revision
+        )
+        return ProjectMutationResponse(
+            project=project, message=f"Confirmed questionnaire family {request.name}."
+        )
 
     @app.patch("/api/v1/data/item-families/{name:path}", response_model=ProjectMutationResponse)
-    def decide_item_family(name: str, request: ItemFamilyDecisionRequest) -> ProjectMutationResponse:
+    def decide_item_family(
+        name: str, request: ItemFamilyDecisionRequest
+    ) -> ProjectMutationResponse:
         project = service.decide_item_family(
-            name, request.decision, request.columns, expected_revision=request.expected_revision,
+            name,
+            request.decision,
+            request.columns,
+            expected_revision=request.expected_revision,
         )
-        return ProjectMutationResponse(project=project, message=f"Recorded the questionnaire-family decision for {name}.")
+        return ProjectMutationResponse(
+            project=project, message=f"Recorded the questionnaire-family decision for {name}."
+        )
 
     @app.post("/api/v1/data/review/finish", response_model=ProjectMutationResponse)
     def finish_dataset_review(request: DatasetReviewFinishRequest) -> ProjectMutationResponse:
@@ -258,12 +291,18 @@ def create_app(
             request.model,
             expected_revision=request.expected_revision,
         )
-        return ProjectMutationResponse(project=project, message=f"Confirmed the language for {column}.")
+        return ProjectMutationResponse(
+            project=project, message=f"Confirmed the language for {column}."
+        )
 
     @app.get("/api/v1/data/export")
     def export_data(frame: str = Query(default="source", pattern="^(source|working)$")) -> Response:
         filename, payload = service.export_data_csv(frame)
-        return Response(payload, media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+        return Response(
+            payload,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     @app.post("/api/v1/data/quick-plot", response_model=QuickPlotResponse)
     def quick_plot(request: QuickPlotRequest) -> QuickPlotResponse:
@@ -298,7 +337,9 @@ def create_app(
         return service.language_models()
 
     @app.post("/api/v1/language/models/download", response_model=LanguageModelDownloadResponse)
-    def download_language_model(request: LanguageModelDownloadRequest) -> LanguageModelDownloadResponse:
+    def download_language_model(
+        request: LanguageModelDownloadRequest,
+    ) -> LanguageModelDownloadResponse:
         return service.download_language_model(request)
 
     @app.post("/api/v1/language/representations", response_model=AnalysisRunResponse)
@@ -314,7 +355,9 @@ def create_app(
         return service.select_projection(projection_id)
 
     @app.post("/api/v1/language/comparisons", response_model=AnalysisRunResponse)
-    def run_representation_comparison(request: RepresentationComparisonRequest) -> AnalysisRunResponse:
+    def run_representation_comparison(
+        request: RepresentationComparisonRequest,
+    ) -> AnalysisRunResponse:
         return service.run_representation_comparison(request)
 
     @app.post("/api/v1/structure/discover", response_model=AnalysisRunResponse)
@@ -326,7 +369,9 @@ def create_app(
         return service.structure_runtime()
 
     @app.post("/api/v1/structure/{analysis_id}/figures", response_model=AnalysisRunResponse)
-    def build_structure_figure(analysis_id: str, request: StructurePlotRequest) -> AnalysisRunResponse:
+    def build_structure_figure(
+        analysis_id: str, request: StructurePlotRequest
+    ) -> AnalysisRunResponse:
         return service.build_structure_figure(analysis_id, request)
 
     @app.patch("/api/v1/structure/{analysis_id}/topics", response_model=AnalysisRunResponse)
@@ -342,7 +387,9 @@ def create_app(
         return service.run_structure_stability(request)
 
     @app.post("/api/v1/structure/{analysis_id}/materialize", response_model=AnalysisRunResponse)
-    def materialize_topics(analysis_id: str, request: TopicMaterializeRequest) -> AnalysisRunResponse:
+    def materialize_topics(
+        analysis_id: str, request: TopicMaterializeRequest
+    ) -> AnalysisRunResponse:
         return service.materialize_topics(analysis_id, request)
 
     @app.post("/api/v1/modeling/experiments", response_model=AnalysisRunResponse)
@@ -395,7 +442,9 @@ def create_app(
     @app.post("/api/v1/reports/export/{export_format}")
     def export_report(export_format: str, request: ReportExportRequest) -> Response:
         filename, payload, media_type = service.export_report(
-            request.report_id, export_format, include_data=request.include_data,
+            request.report_id,
+            export_format,
+            include_data=request.include_data,
             omit_sensitive=request.omit_sensitive,
         )
         return Response(
@@ -415,15 +464,26 @@ def create_app(
     @app.patch("/api/v1/object-management/archive", response_model=ProjectMutationResponse)
     def archive_object(request: ObjectArchiveRequest) -> ProjectMutationResponse:
         project = service.set_object_archived(request)
-        return ProjectMutationResponse(project=project, message="Restored the saved object." if not request.archived else "Archived the saved object without changing its scientific contents.")
+        return ProjectMutationResponse(
+            project=project,
+            message="Restored the saved object."
+            if not request.archived
+            else "Archived the saved object without changing its scientific contents.",
+        )
 
     @app.patch("/api/v1/object-management/name", response_model=ProjectMutationResponse)
     def rename_object(request: ObjectRenameRequest) -> ProjectMutationResponse:
-        return ProjectMutationResponse(project=service.rename_object(request), message="Renamed the saved object without changing its identity or scientific contents.")
+        return ProjectMutationResponse(
+            project=service.rename_object(request),
+            message="Renamed the saved object without changing its identity or scientific contents.",
+        )
 
     @app.post("/api/v1/object-management/delete", response_model=ProjectMutationResponse)
     def delete_object(request: ObjectDeleteRequest) -> ProjectMutationResponse:
-        return ProjectMutationResponse(project=service.delete_object(request), message="Completed the explicitly confirmed destructive operation.")
+        return ProjectMutationResponse(
+            project=service.delete_object(request),
+            message="Completed the explicitly confirmed destructive operation.",
+        )
 
     @app.get("/api/v1/observations", response_model=ObservationsResponse)
     def observations(
@@ -441,8 +501,12 @@ def create_app(
         eligibility_value: str = Query(default="", max_length=500),
     ) -> ObservationsResponse:
         return service.observations(
-            offset=offset, limit=limit, search=search, sort_by=sort_by,
-            sort_direction=sort_direction, selected_field=selected_field,
+            offset=offset,
+            limit=limit,
+            search=search,
+            sort_by=sort_by,
+            sort_direction=sort_direction,
+            selected_field=selected_field,
             filters={
                 "group": (group_column, group_value),
                 "time": (time_column, time_value),
@@ -478,7 +542,9 @@ def create_app(
     @app.get("/", include_in_schema=False)
     def root():
         if not index.is_file():
-            raise WebServiceError("frontend_missing", "The packaged frontend has not been built.", status_code=503)
+            raise WebServiceError(
+                "frontend_missing", "The packaged frontend has not been built.", status_code=503
+            )
         return FileResponse(index)
 
     @app.get("/{client_path:path}", include_in_schema=False)
@@ -486,10 +552,12 @@ def create_app(
         if client_path.startswith("api/") or "." in client_path:
             raise WebServiceError("not_found", "Not found.", status_code=404)
         if not index.is_file():
-            raise WebServiceError("frontend_missing", "The packaged frontend has not been built.", status_code=503)
+            raise WebServiceError(
+                "frontend_missing", "The packaged frontend has not been built.", status_code=503
+            )
         return FileResponse(index)
 
     return app
 
-    ItemFamilyRequest,
-    RoleUpdateRequest,
+    (ItemFamilyRequest,)
+    (RoleUpdateRequest,)

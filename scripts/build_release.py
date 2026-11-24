@@ -8,11 +8,12 @@ Steps:
 
 Requires Node.js/npm (for step 1) and the `build` package (pip install build).
 """
-from pathlib import Path
+
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 destination = root / "dist"
@@ -28,7 +29,13 @@ with tempfile.TemporaryDirectory(prefix="nlpsych-release-") as temporary:
     for name in ("pyproject.toml", "README.md", "LICENSE", "MANIFEST.in"):
         shutil.copyfile(root / name, source / name)
     for name in ("src/nlpsych", "src/nlpsych_web"):
-        shutil.copytree(root / name, source / name,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.egg-info"))
-    subprocess.run([sys.executable, "-m", "build", "--no-isolation", "--outdir", str(destination)],
-                   cwd=source, check=True)
+        shutil.copytree(
+            root / name,
+            source / name,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.egg-info"),
+        )
+    subprocess.run(
+        [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(destination)],
+        cwd=source,
+        check=True,
+    )

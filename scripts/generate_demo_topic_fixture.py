@@ -1,11 +1,11 @@
 """Generate the prepared topic artifact through NLPsych's real Structure workflow."""
+
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
 
-import pandas as pd
 import plotly.io as pio
 
 from nlpsych.shared import json_safe
@@ -13,7 +13,6 @@ from nlpsych.structure import fit_structure
 from nlpsych.structure.diagnostics import document_projection
 from nlpsych.structure.topic_model import build_topic_plot
 from nlpsych_web.demo import REPRESENTATION_ID, build_demo_project
-
 
 SETTINGS = {
     "cluster_reduce_method": "pca",
@@ -35,9 +34,18 @@ SETTINGS = {
 }
 
 GROUP_LABELS = {
-    "Reflection": ("Reflective meaning-making", "Synthetic texts emphasizing interpretation, writing, and reconsidering experience."),
-    "Grounded": ("Evidence-oriented grounding", "Synthetic texts emphasizing context, evidence, and tolerating uncertainty."),
-    "Vigilant": ("Vigilance under uncertainty", "Synthetic texts emphasizing warnings, vivid events, and possible threats."),
+    "Reflection": (
+        "Reflective meaning-making",
+        "Synthetic texts emphasizing interpretation, writing, and reconsidering experience.",
+    ),
+    "Grounded": (
+        "Evidence-oriented grounding",
+        "Synthetic texts emphasizing context, evidence, and tolerating uncertainty.",
+    ),
+    "Vigilant": (
+        "Vigilance under uncertainty",
+        "Synthetic texts emphasizing warnings, vivid events, and possible threats.",
+    ),
 }
 
 
@@ -48,8 +56,12 @@ def main() -> None:
     project = build_demo_project(include_topic_solution=False)
     representation = project.analyses[REPRESENTATION_ID].result
     result = fit_structure(
-        representation.results["texts"], representation.results["embeddings"], representation.results["metadata"],
-        settings=SETTINGS, representation_id=REPRESENTATION_ID, inputs=representation.inputs,
+        representation.results["texts"],
+        representation.results["embeddings"],
+        representation.results["metadata"],
+        settings=SETTINGS,
+        representation_id=REPRESENTATION_ID,
+        inputs=representation.inputs,
     )
     model = result.results["model"]
     plots = {
@@ -59,7 +71,9 @@ def main() -> None:
         "hierarchy": build_topic_plot(model, "hierarchy", top_n_topics=12),
         "term_rank": build_topic_plot(model, "term_rank"),
         "documents": build_topic_plot(
-            model, "documents", docs=result.results["texts"],
+            model,
+            "documents",
+            docs=result.results["texts"],
             reduced_embeddings=document_projection(result.results["embeddings"]),
         ),
     }
@@ -75,20 +89,34 @@ def main() -> None:
         "schema_version": 1,
         "generator": "scripts/generate_demo_topic_fixture.py",
         "settings": json_safe(result.settings),
-        "results": json_safe({
-            "labels": result.results["labels"], "probabilities": result.results["probabilities"],
-            "document_ids": result.results["document_ids"], "topic_words": result.results["topic_words"],
-            "representative_ids": result.results["representative_ids"], "metrics": result.results["metrics"],
-        }),
+        "results": json_safe(
+            {
+                "labels": result.results["labels"],
+                "probabilities": result.results["probabilities"],
+                "document_ids": result.results["document_ids"],
+                "topic_words": result.results["topic_words"],
+                "representative_ids": result.results["representative_ids"],
+                "metrics": result.results["metrics"],
+            }
+        ),
         "tables": {name: json_safe(table) for name, table in result.tables.items()},
-        "figures": {name: json.loads(pio.to_json(figure, validate=True, remove_uids=True)) for name, figure in result.figures.items()},
+        "figures": {
+            name: json.loads(pio.to_json(figure, validate=True, remove_uids=True))
+            for name, figure in result.figures.items()
+        },
         "diagnostics": json_safe(result.diagnostics),
-        "provenance": json_safe({**result.provenance, "artifact_generation": "real BERTopic + PCA + HDBSCAN + c-TF-IDF"}),
+        "provenance": json_safe(
+            {**result.provenance, "artifact_generation": "real BERTopic + PCA + HDBSCAN + c-TF-IDF"}
+        ),
         "annotations": annotations,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{args.output}: {len(assignments)} assignments, {len(annotations)} topics, {len(result.figures)} figures")
+    args.output.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print(
+        f"{args.output}: {len(assignments)} assignments, {len(annotations)} topics, {len(result.figures)} figures"
+    )
 
 
 if __name__ == "__main__":

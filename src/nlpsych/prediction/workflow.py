@@ -1,22 +1,30 @@
 """Paired, repeated/nested predictive evaluation with fold-local preprocessing."""
+
 from __future__ import annotations
 
+import time
+import warnings
 from dataclasses import asdict, dataclass, field, replace
 from functools import partial
 from itertools import combinations
-import time
-import warnings
 
 import numpy as np
 import pandas as pd
-from scipy.stats import binomtest, t as student_t, ttest_1samp
+from scipy.stats import binomtest, ttest_1samp
+from scipy.stats import t as student_t
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from sklearn.feature_selection import SelectKBest, f_classif, f_regression, mutual_info_classif, mutual_info_regression
+from sklearn.feature_selection import (
+    SelectKBest,
+    f_classif,
+    f_regression,
+    mutual_info_classif,
+    mutual_info_regression,
+)
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression, Ridge, Lasso
+from sklearn.linear_model import Lasso, LogisticRegression, Ridge
 from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import GridSearchCV, ParameterGrid
 from sklearn.pipeline import Pipeline
@@ -25,9 +33,16 @@ from sklearn.svm import LinearSVC
 from statsmodels.stats.multitest import multipletests
 
 from nlpsych.shared import AnalysisResult, Diagnostic, dataframe_hash, json_safe, software_versions
+
 from .metrics import LOWER_IS_BETTER, calibration_table, metric_values, threshold_table
-from .validation import (CVConfig, PERMUTATION_ASSUMPTIONS, detect_task,
-                         make_development_test_split, make_splits, permute_outcome)
+from .validation import (
+    PERMUTATION_ASSUMPTIONS,
+    CVConfig,
+    detect_task,
+    make_development_test_split,
+    make_splits,
+    permute_outcome,
+)
 
 
 @dataclass(frozen=True)
@@ -56,7 +71,11 @@ class ModelConfig:
 
 def _pipeline(X, task, model, seed):
     if model.estimator == "linear":
-        estimator = Ridge() if task == "regression" else LogisticRegression(max_iter=2000, random_state=seed)
+        estimator = (
+            Ridge()
+            if task == "regression"
+            else LogisticRegression(max_iter=2000, random_state=seed)
+        )
     elif model.estimator == "lasso":
         if task != "regression":
             raise ValueError("Lasso is available for continuous regression.")
@@ -66,7 +85,9 @@ def _pipeline(X, task, model, seed):
             raise ValueError("Linear SVC is a classification estimator.")
         estimator = LinearSVC(random_state=seed, max_iter=5000)
     else:
-        estimator = (RandomForestRegressor if task == "regression" else RandomForestClassifier)(n_estimators=100, random_state=seed, n_jobs=1)
+        estimator = (RandomForestRegressor if task == "regression" else RandomForestClassifier)(
+            n_estimators=100, random_state=seed, n_jobs=1
+        )
     estimator.set_params(**model.parameters)
     direct = X.attrs.get("direct_columns", list(X))
     numeric = list(X[direct].select_dtypes(include="number").columns)
@@ -77,22 +98,47 @@ def _pipeline(X, task, model, seed):
     transformers = []
     for index, factor in enumerate(X.attrs.get("factor_blocks", [])):
         from .factor_features import FactorFeatures
-        factor_steps = [("factor", FactorFeatures(items=tuple(factor["items"]), settings=factor["settings"],
-                         scoring_spec=factor["scoring_spec"], factors=tuple(factor["factors"]))),
-                        ("impute", SimpleImputer(strategy="median", keep_empty_features=True))]
+
+        factor_steps = [
+            (
+                "factor",
+                FactorFeatures(
+                    items=tuple(factor["items"]),
+                    settings=factor["settings"],
+                    scoring_spec=factor["scoring_spec"],
+                    factors=tuple(factor["factors"]),
+                ),
+            ),
+            ("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
+        ]
         if model.scale:
             factor_steps.append(("scale", StandardScaler()))
         transformers.append((f"factor_{index}", Pipeline(factor_steps), factor["items"]))
     if numeric:
         transformers.append(("numeric", Pipeline(numeric_steps), numeric))
     if categorical:
-        transformers.append(("categorical", Pipeline([
-            ("impute", SimpleImputer(strategy="most_frequent", keep_empty_features=True)),
-            ("encode", OneHotEncoder(handle_unknown="ignore", sparse_output=False))]), categorical))
+        transformers.append(
+            (
+                "categorical",
+                Pipeline(
+                    [
+                        (
+                            "impute",
+                            SimpleImputer(strategy="most_frequent", keep_empty_features=True),
+                        ),
+                        ("encode", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+                    ]
+                ),
+                categorical,
+            )
+        )
     steps = [("prepare", ColumnTransformer(transformers, sparse_threshold=0))]
     if model.select_k:
         if model.feature_selection_method == "mutual_information":
-            score_function = partial(mutual_info_regression if task == "regression" else mutual_info_classif, random_state=seed)
+            score_function = partial(
+                mutual_info_regression if task == "regression" else mutual_info_classif,
+                random_state=seed,
+            )
         else:
             score_function = f_regression if task == "regression" else f_classif
         steps.append(("select", SelectKBest(score_function, k=model.select_k)))
@@ -106,8 +152,8 @@ def _default_grid(task, model):
     if model.estimator == "forest":
         return {"model__max_depth": [None, 5], "model__min_samples_leaf": [1, 5]}
     if task == "regression":
-        return {"model__alpha": [0.1, 1., 10.]}
-    return {"model__C": [0.1, 1., 10.]}
+        return {"model__alpha": [0.1, 1.0, 10.0]}
+    return {"model__C": [0.1, 1.0, 10.0]}
 
 
 def _clean_X(frame):
@@ -118,7 +164,9 @@ def _clean_X(frame):
         if pd.api.types.is_numeric_dtype(frame[c]):
             frame[c] = frame[c].astype(float).replace([np.inf, -np.inf], np.nan)
         else:
-            frame[c] = frame[c].map(lambda value: str(value) if pd.notna(value) else np.nan).astype(object)
+            frame[c] = (
+                frame[c].map(lambda value: str(value) if pd.notna(value) else np.nan).astype(object)
+            )
     return frame
 
 
@@ -127,7 +175,11 @@ def _fit_evaluate(blocks, y, task, cv, model, groups, *, include_baselines=True)
     n_classes = len(np.unique(y)) if task == "classification" else None
     names = list(blocks)
     if include_baselines:
-        names += ["Dummy: mean", "Dummy: median"] if task == "regression" else ["Dummy: majority", "Dummy: stratified"]
+        names += (
+            ["Dummy: mean", "Dummy: median"]
+            if task == "regression"
+            else ["Dummy: majority", "Dummy: stratified"]
+        )
     prediction_rows, fold_rows, tuning_rows, feature_rows = [], [], [], []
     for split in splits:
         train, test, seed = split["train"], split["test"], split["seed"]
@@ -135,25 +187,53 @@ def _fit_evaluate(blocks, y, task, cv, model, groups, *, include_baselines=True)
             X = blocks[name] if name in blocks else next(iter(blocks.values()))
             if name.startswith("Dummy:"):
                 strategy = name.split(": ")[1]
-                fitted = DummyRegressor(strategy=strategy) if task == "regression" else DummyClassifier(
-                    strategy="most_frequent" if strategy == "majority" else "stratified", random_state=seed + split["fold"])
+                fitted = (
+                    DummyRegressor(strategy=strategy)
+                    if task == "regression"
+                    else DummyClassifier(
+                        strategy="most_frequent" if strategy == "majority" else "stratified",
+                        random_state=seed + split["fold"],
+                    )
+                )
             else:
                 fitted = _pipeline(X, task, model, seed)
                 if cv.tune:
-                    inner = replace(cv, folds=cv.inner_folds, repeats=1, tune=False, seed=seed + 1000 + split["fold"])
+                    inner = replace(
+                        cv,
+                        folds=cv.inner_folds,
+                        repeats=1,
+                        tune=False,
+                        seed=seed + 1000 + split["fold"],
+                    )
                     local_groups = np.asarray(groups)[train] if groups is not None else None
                     inner_splits = make_splits(y[train], inner, task=task, groups=local_groups)
-                    fitted = GridSearchCV(fitted, model.parameter_grid or _default_grid(task, model),
-                                          scoring=model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy"),
-                                          cv=[(s["train"], s["test"]) for s in inner_splits], n_jobs=1, error_score="raise")
+                    fitted = GridSearchCV(
+                        fitted,
+                        model.parameter_grid or _default_grid(task, model),
+                        scoring=model.tuning_metric
+                        or ("r2" if task == "regression" else "balanced_accuracy"),
+                        cv=[(s["train"], s["test"]) for s in inner_splits],
+                        n_jobs=1,
+                        error_score="raise",
+                    )
             fitted.fit(X.iloc[train], y[train])
             prediction = fitted.predict(X.iloc[test])
-            probabilities = fitted.predict_proba(X.iloc[test]) if hasattr(fitted, "predict_proba") else None
+            probabilities = (
+                fitted.predict_proba(X.iloc[test]) if hasattr(fitted, "predict_proba") else None
+            )
             if isinstance(fitted, GridSearchCV):
-                tuning_rows.append({"model": name, "repeat": split["repeat"], "fold": split["fold"],
-                                    "best_parameters": json_safe(fitted.best_params_), "inner_score": fitted.best_score_,
-                                    "tuning_metric": fitted.scoring, "inner_folds": cv.inner_folds,
-                                    "inner_seed": seed + 1000 + split["fold"]})
+                tuning_rows.append(
+                    {
+                        "model": name,
+                        "repeat": split["repeat"],
+                        "fold": split["fold"],
+                        "best_parameters": json_safe(fitted.best_params_),
+                        "inner_score": fitted.best_score_,
+                        "tuning_metric": fitted.scoring,
+                        "inner_folds": cv.inner_folds,
+                        "inner_seed": seed + 1000 + split["fold"],
+                    }
+                )
                 pipeline = fitted.best_estimator_
             else:
                 pipeline = fitted
@@ -162,26 +242,71 @@ def _fit_evaluate(blocks, y, task, cv, model, groups, *, include_baselines=True)
                     feature_names = pipeline.named_steps["prepare"].get_feature_names_out()
                     support = pipeline.named_steps["select"].get_support()
                     for feature, selected in zip(feature_names, support):
-                        feature_rows.append({"model": name, "repeat": split["repeat"], "fold": split["fold"],
-                                             "feature": feature, "selected": bool(selected)})
-            fold_rows.append({"model": name, "repeat": split["repeat"], "fold": split["fold"],
-                              "n_train": len(train), "n_test": len(test),
-                              **metric_values(task, y[test], prediction, probabilities, n_classes=n_classes)})
+                        feature_rows.append(
+                            {
+                                "model": name,
+                                "repeat": split["repeat"],
+                                "fold": split["fold"],
+                                "feature": feature,
+                                "selected": bool(selected),
+                            }
+                        )
+            fold_rows.append(
+                {
+                    "model": name,
+                    "repeat": split["repeat"],
+                    "fold": split["fold"],
+                    "n_train": len(train),
+                    "n_test": len(test),
+                    **metric_values(task, y[test], prediction, probabilities, n_classes=n_classes),
+                }
+            )
             for offset, row in enumerate(test):
-                record = {"model": name, "repeat": split["repeat"], "fold": split["fold"],
-                          "row_position": int(row), "observed": y[row], "prediction": prediction[offset]}
+                record = {
+                    "model": name,
+                    "repeat": split["repeat"],
+                    "fold": split["fold"],
+                    "row_position": int(row),
+                    "observed": y[row],
+                    "prediction": prediction[offset],
+                }
                 if probabilities is not None:
-                    record.update({f"probability_{label}": probabilities[offset, label] for label in range(n_classes)})
+                    record.update(
+                        {
+                            f"probability_{label}": probabilities[offset, label]
+                            for label in range(n_classes)
+                        }
+                    )
                 prediction_rows.append(record)
     predictions = pd.DataFrame(prediction_rows)
     repeat_rows = []
     for (name, repeat), values in predictions.groupby(["model", "repeat"], sort=False):
         values = values.sort_values("row_position")
         probability_columns = [f"probability_{i}" for i in range(n_classes or 0)]
-        probabilities = values[probability_columns].to_numpy() if probability_columns and set(probability_columns).issubset(values) and values[probability_columns].notna().all().all() else None
-        repeat_rows.append({"model": name, "repeat": repeat,
-                            **metric_values(task, values.observed, values.prediction, probabilities, n_classes=n_classes)})
-    return predictions, pd.DataFrame(repeat_rows), pd.DataFrame(fold_rows), pd.DataFrame(tuning_rows), pd.DataFrame(feature_rows), splits
+        probabilities = (
+            values[probability_columns].to_numpy()
+            if probability_columns
+            and set(probability_columns).issubset(values)
+            and values[probability_columns].notna().all().all()
+            else None
+        )
+        repeat_rows.append(
+            {
+                "model": name,
+                "repeat": repeat,
+                **metric_values(
+                    task, values.observed, values.prediction, probabilities, n_classes=n_classes
+                ),
+            }
+        )
+    return (
+        predictions,
+        pd.DataFrame(repeat_rows),
+        pd.DataFrame(fold_rows),
+        pd.DataFrame(tuning_rows),
+        pd.DataFrame(feature_rows),
+        splits,
+    )
 
 
 def _aggregate_predictions(predictions, task, n_classes):
@@ -190,7 +315,11 @@ def _aggregate_predictions(predictions, task, n_classes):
         grouped = values.groupby("row_position", sort=True)
         probabilities = None
         probability_columns = [f"probability_{i}" for i in range(n_classes or 0)]
-        if probability_columns and set(probability_columns).issubset(values) and values[probability_columns].notna().all().all():
+        if (
+            probability_columns
+            and set(probability_columns).issubset(values)
+            and values[probability_columns].notna().all().all()
+        ):
             probabilities = grouped[probability_columns].mean().to_numpy()
             predicted = probabilities.argmax(axis=1)
         elif task == "regression":
@@ -201,23 +330,28 @@ def _aggregate_predictions(predictions, task, n_classes):
     return result
 
 
-def bootstrap_prediction_intervals(predictions, y, *, task, metric, groups=None, iterations=500,
-                                    confidence=.95, seed=42):
+def bootstrap_prediction_intervals(
+    predictions, y, *, task, metric, groups=None, iterations=500, confidence=0.95, seed=42
+):
     """Paired percentile bootstrap conditional on repeated-OOF aggregate predictions.
 
     Resample whole groups when supplied. Models are NOT refit; these intervals
     exclude uncertainty from training and are never intervals over independent folds.
     """
-    if not 20 <= iterations <= 5000 or not .5 < confidence < 1:
+    if not 20 <= iterations <= 5000 or not 0.5 < confidence < 1:
         raise ValueError("Use 20–5000 bootstrap draws and a confidence level in (0.5, 1).")
     y = np.asarray(y)
     if y.ndim != 1 or len(y) < 3 or pd.isna(y).any():
-        raise ValueError("Bootstrap outcomes must be a complete one-dimensional array of at least three observations.")
+        raise ValueError(
+            "Bootstrap outcomes must be a complete one-dimensional array of at least three observations."
+        )
     if groups is not None and (len(groups) != len(y) or pd.isna(groups).any()):
         raise ValueError("Bootstrap group labels must be complete and align with the outcome.")
     for _, values in predictions.groupby(["model", "repeat"]):
         if sorted(values.row_position.tolist()) != list(range(len(y))):
-            raise ValueError("Each model/repeat must have exactly one held-out prediction for every outcome row.")
+            raise ValueError(
+                "Each model/repeat must have exactly one held-out prediction for every outcome row."
+            )
     n_classes = len(np.unique(y)) if task == "classification" else None
     aggregate = _aggregate_predictions(predictions, task, n_classes)
     if groups is None:
@@ -235,9 +369,15 @@ def bootstrap_prediction_intervals(predictions, y, *, task, metric, groups=None,
             if task == "classification" and len(np.unique(y[indices])) < n_classes:
                 samples[name].append(np.nan)
                 continue
-            samples[name].append(metric_values(task, y[indices], predicted[indices],
-                                 probabilities[indices] if probabilities is not None else None,
-                                 n_classes=n_classes).get(metric, np.nan))
+            samples[name].append(
+                metric_values(
+                    task,
+                    y[indices],
+                    predicted[indices],
+                    probabilities[indices] if probabilities is not None else None,
+                    n_classes=n_classes,
+                ).get(metric, np.nan)
+            )
     rows, difference_rows = [], []
     alpha = (1 - confidence) / 2
     for name, draws in samples.items():
@@ -245,50 +385,102 @@ def bootstrap_prediction_intervals(predictions, y, *, task, metric, groups=None,
         finite = draws[np.isfinite(draws)]
         lo, hi = np.quantile(finite, [alpha, 1 - alpha]) if len(finite) >= 20 else (np.nan, np.nan)
         predicted, probabilities = aggregate[name]
-        rows.append({"model": name, "metric": metric, "estimate": metric_values(task, y, predicted, probabilities, n_classes=n_classes)[metric],
-                     "lower": lo, "upper": hi, "confidence": confidence, "valid_draws": len(finite),
-                     "requested_draws": iterations, "unit": "group" if groups is not None else "observation",
-                     "method": "conditional_OOF_prediction_percentile_bootstrap"})
+        rows.append(
+            {
+                "model": name,
+                "metric": metric,
+                "estimate": metric_values(task, y, predicted, probabilities, n_classes=n_classes)[
+                    metric
+                ],
+                "lower": lo,
+                "upper": hi,
+                "confidence": confidence,
+                "valid_draws": len(finite),
+                "requested_draws": iterations,
+                "unit": "group" if groups is not None else "observation",
+                "method": "conditional_OOF_prediction_percentile_bootstrap",
+            }
+        )
     for left, right in combinations(samples, 2):
         differences = np.asarray(samples[right]) - np.asarray(samples[left])
         finite = differences[np.isfinite(differences)]
         lo, hi = np.quantile(finite, [alpha, 1 - alpha]) if len(finite) >= 20 else (np.nan, np.nan)
-        difference_rows.append({"reference": left, "comparison": right, "metric": metric,
-                                "difference": next(r["estimate"] for r in rows if r["model"] == right) - next(r["estimate"] for r in rows if r["model"] == left),
-                                "lower": lo, "upper": hi, "valid_draws": len(finite),
-                                "method": "paired_conditional_OOF_prediction_percentile_bootstrap"})
+        difference_rows.append(
+            {
+                "reference": left,
+                "comparison": right,
+                "metric": metric,
+                "difference": next(r["estimate"] for r in rows if r["model"] == right)
+                - next(r["estimate"] for r in rows if r["model"] == left),
+                "lower": lo,
+                "upper": hi,
+                "valid_draws": len(finite),
+                "method": "paired_conditional_OOF_prediction_percentile_bootstrap",
+            }
+        )
     return pd.DataFrame(rows), pd.DataFrame(difference_rows)
 
 
-def corrected_repeated_cv_comparison(fold_metrics: pd.DataFrame, *, reference: str,
-                                     comparison: str, metric: str, cv: CVConfig,
-                                     grouped: bool = False) -> dict:
+def corrected_repeated_cv_comparison(
+    fold_metrics: pd.DataFrame,
+    *,
+    reference: str,
+    comparison: str,
+    metric: str,
+    cv: CVConfig,
+    grouped: bool = False,
+) -> dict:
     """Nadeau–Bengio/Bouckaert–Frank corrected repeated-CV comparison.
 
     Positive differences always favor ``comparison``.  This implementation is
     intentionally limited to ordinary or stratified repeated K-fold designs.
     """
-    base = {"reference": reference, "comparison": comparison, "metric": metric,
-            "method": "Nadeau-Bengio corrected resampled t test; Bouckaert-Frank repeated K-fold formulation",
-            "supported": False, "hypothesis": "equal expected foldwise predictive performance"}
+    base = {
+        "reference": reference,
+        "comparison": comparison,
+        "metric": metric,
+        "method": "Nadeau-Bengio corrected resampled t test; Bouckaert-Frank repeated K-fold formulation",
+        "supported": False,
+        "hypothesis": "equal expected foldwise predictive performance",
+    }
     if grouped or cv.scheme not in {"kfold", "stratified"}:
-        return {**base, "reason": "Corrected repeated-CV inference is limited to ordinary or stratified K-fold designs."}
-    left = fold_metrics.loc[fold_metrics.model.eq(reference), ["repeat", "fold", "n_train", "n_test", metric]]
-    right = fold_metrics.loc[fold_metrics.model.eq(comparison), ["repeat", "fold", "n_train", "n_test", metric]]
-    paired = left.merge(right, on=["repeat", "fold"], suffixes=("_reference", "_comparison"), validate="one_to_one")
+        return {
+            **base,
+            "reason": "Corrected repeated-CV inference is limited to ordinary or stratified K-fold designs.",
+        }
+    left = fold_metrics.loc[
+        fold_metrics.model.eq(reference), ["repeat", "fold", "n_train", "n_test", metric]
+    ]
+    right = fold_metrics.loc[
+        fold_metrics.model.eq(comparison), ["repeat", "fold", "n_train", "n_test", metric]
+    ]
+    paired = left.merge(
+        right, on=["repeat", "fold"], suffixes=("_reference", "_comparison"), validate="one_to_one"
+    )
     expected = cv.folds * cv.repeats
     if len(paired) != expected:
-        return {**base, "reason": "Every configured repeat/fold must have one matched score for both models."}
+        return {
+            **base,
+            "reason": "Every configured repeat/fold must have one matched score for both models.",
+        }
     values = paired[[f"{metric}_reference", f"{metric}_comparison"]].to_numpy(float)
     if not np.isfinite(values).all():
         return {**base, "reason": "At least one required fold metric is undefined."}
-    ratios = paired["n_test_reference"].to_numpy(float) / paired["n_train_reference"].to_numpy(float)
-    if not np.allclose(paired.n_train_reference, paired.n_train_comparison) or not np.allclose(paired.n_test_reference, paired.n_test_comparison):
+    ratios = paired["n_test_reference"].to_numpy(float) / paired["n_train_reference"].to_numpy(
+        float
+    )
+    if not np.allclose(paired.n_train_reference, paired.n_train_comparison) or not np.allclose(
+        paired.n_test_reference, paired.n_test_comparison
+    ):
         return {**base, "reason": "The compared models do not have matched outer train/test sizes."}
     assumed = float(np.mean(ratios))
-    if ratios.max() - ratios.min() > max(.05, .25 * assumed):
-        return {**base, "reason": "Outer train/test ratios are too unequal for the repeated K-fold correction.",
-                "train_test_ratio_min": float(ratios.min()), "train_test_ratio_max": float(ratios.max())}
+    if ratios.max() - ratios.min() > max(0.05, 0.25 * assumed):
+        return {
+            **base,
+            "reason": "Outer train/test ratios are too unequal for the repeated K-fold correction.",
+            "train_test_ratio_min": float(ratios.min()),
+            "train_test_ratio_max": float(ratios.max()),
+        }
     difference = values[:, 1] - values[:, 0]
     if metric in LOWER_IS_BETTER:
         difference *= -1
@@ -297,29 +489,60 @@ def corrected_repeated_cv_comparison(fold_metrics: pd.DataFrame, *, reference: s
     factor = 1 / count + assumed
     standard_error = float(np.sqrt(factor * variance))
     if not np.isfinite(standard_error) or standard_error <= 0:
-        return {**base, "reason": "The matched fold differences have no estimable variance.",
-                "mean_difference": float(np.mean(difference)), "fold_observations": count}
-    mean = float(np.mean(difference)); degrees = count - 1
+        return {
+            **base,
+            "reason": "The matched fold differences have no estimable variance.",
+            "mean_difference": float(np.mean(difference)),
+            "fold_observations": count,
+        }
+    mean = float(np.mean(difference))
+    degrees = count - 1
     statistic = mean / standard_error
     p_value = float(2 * student_t.sf(abs(statistic), degrees))
-    critical = float(student_t.ppf(.975, degrees))
-    return {**base, "supported": True, "mean_difference": mean,
-            "difference_direction": f"positive favors {comparison}",
-            "standard_error_corrected": standard_error, "correction_factor": factor,
-            "train_test_ratio": assumed, "train_test_ratio_min": float(ratios.min()),
-            "train_test_ratio_max": float(ratios.max()), "fold_observations": count,
-            "folds": cv.folds, "repeats": cv.repeats, "degrees_freedom": degrees,
-            "t_statistic": statistic, "p_value": p_value,
-            "lower": mean - critical * standard_error, "upper": mean + critical * standard_error,
-            "confidence": .95, "interval_scope": "corrected mean foldwise difference"}
+    critical = float(student_t.ppf(0.975, degrees))
+    return {
+        **base,
+        "supported": True,
+        "mean_difference": mean,
+        "difference_direction": f"positive favors {comparison}",
+        "standard_error_corrected": standard_error,
+        "correction_factor": factor,
+        "train_test_ratio": assumed,
+        "train_test_ratio_min": float(ratios.min()),
+        "train_test_ratio_max": float(ratios.max()),
+        "fold_observations": count,
+        "folds": cv.folds,
+        "repeats": cv.repeats,
+        "degrees_freedom": degrees,
+        "t_statistic": statistic,
+        "p_value": p_value,
+        "lower": mean - critical * standard_error,
+        "upper": mean + critical * standard_error,
+        "confidence": 0.95,
+        "interval_scope": "corrected mean foldwise difference",
+    }
 
 
-def evaluate_prediction(blocks: dict[str, pd.DataFrame], outcome: pd.Series, *, task="auto",
-                        cv: CVConfig | None = None, model: ModelConfig | None = None, groups=None,
-                        blocks_for_permutation=None, n_permutations=0, permutation_scheme=None,
-                        exchangeability_confirmed=False, primary_metric=None, bootstrap_iterations=0,
-                        confidence=.95, correction="holm", correction_family="current predictor sets",
-                        positive_class=None, primary_comparison=None) -> AnalysisResult:
+def evaluate_prediction(
+    blocks: dict[str, pd.DataFrame],
+    outcome: pd.Series,
+    *,
+    task="auto",
+    cv: CVConfig | None = None,
+    model: ModelConfig | None = None,
+    groups=None,
+    blocks_for_permutation=None,
+    n_permutations=0,
+    permutation_scheme=None,
+    exchangeability_confirmed=False,
+    primary_metric=None,
+    bootstrap_iterations=0,
+    confidence=0.95,
+    correction="holm",
+    correction_family="current predictor sets",
+    positive_class=None,
+    primary_comparison=None,
+) -> AnalysisResult:
     """Evaluate all named predictor sets and baselines on identical outer splits.
 
     Tuning is rerun inside each outer training fold, including permutation runs.
@@ -328,10 +551,20 @@ def evaluate_prediction(blocks: dict[str, pd.DataFrame], outcome: pd.Series, *, 
     """
     started = time.perf_counter()
     cv, model = cv or CVConfig(), model or ModelConfig()
-    if not blocks or len(blocks) > 12 or any(not str(n).strip() or str(n).startswith("Dummy:") for n in blocks):
-        raise ValueError("Define 1–12 distinctly named predictor sets; 'Dummy:' is reserved for baselines.")
-    if not outcome.index.is_unique or any(not X.index.equals(outcome.index) for X in blocks.values()):
-        raise ValueError("Every predictor set must exactly match the outcome's unique row identities and order.")
+    if (
+        not blocks
+        or len(blocks) > 12
+        or any(not str(n).strip() or str(n).startswith("Dummy:") for n in blocks)
+    ):
+        raise ValueError(
+            "Define 1–12 distinctly named predictor sets; 'Dummy:' is reserved for baselines."
+        )
+    if not outcome.index.is_unique or any(
+        not X.index.equals(outcome.index) for X in blocks.values()
+    ):
+        raise ValueError(
+            "Every predictor set must exactly match the outcome's unique row identities and order."
+        )
     observed = outcome.notna()
     if pd.api.types.is_numeric_dtype(outcome):
         observed &= np.isfinite(outcome.astype(float))
@@ -348,14 +581,19 @@ def evaluate_prediction(blocks: dict[str, pd.DataFrame], outcome: pd.Series, *, 
     else:
         labels = raw_y.map(str)
         if labels.nunique() != raw_y.nunique():
-            raise ValueError("Distinct outcome values have the same string representation; recode class labels explicitly.")
+            raise ValueError(
+                "Distinct outcome values have the same string representation; recode class labels explicitly."
+            )
         classes = sorted(labels.unique())
         if positive_class is not None:
             if len(classes) != 2 or str(positive_class) not in classes:
-                raise ValueError("Positive class must identify one of the two binary outcome classes.")
+                raise ValueError(
+                    "Positive class must identify one of the two binary outcome classes."
+                )
             classes = [c for c in classes if c != str(positive_class)] + [str(positive_class)]
         y = labels.map({c: i for i, c in enumerate(classes)}).to_numpy(dtype=int)
     aligned_blocks = {str(name): _clean_X(X.loc[observed]) for name, X in blocks.items()}
+
     def align_labels(labels, name):
         if labels is None:
             return None
@@ -371,408 +609,954 @@ def evaluate_prediction(blocks: dict[str, pd.DataFrame], outcome: pd.Series, *, 
         if pd.isna(labels).any():
             raise ValueError(f"{name} contains missing labels among observations with an outcome.")
         return labels
+
     groups = align_labels(groups, "Groups")
     permutation_blocks = align_labels(blocks_for_permutation, "Permutation blocks")
     primary_metric = primary_metric or ("r2" if task == "regression" else "balanced_accuracy")
-    metric_probe = metric_values(task, y, y, np.eye(len(classes))[y] if classes else None, n_classes=len(classes) or None)
+    metric_probe = metric_values(
+        task, y, y, np.eye(len(classes))[y] if classes else None, n_classes=len(classes) or None
+    )
     if primary_metric not in metric_probe:
         raise ValueError("The selected primary metric is not defined for this task.")
     if n_permutations < 0 or n_permutations > 10000:
         raise ValueError("Permutation count must be between zero and 10000.")
     if n_permutations:
-        permute_outcome(y, np.random.default_rng(cv.seed), scheme=permutation_scheme,
-                        groups=groups, blocks=permutation_blocks, confirmed=exchangeability_confirmed)
-    diagnostics = [Diagnostic("task_detection", detection_note),
-                   Diagnostic("fold_preprocessing", "Imputation, category encoding, scaling, selection, PCA, and tuning "
-                              "are fitted within each training partition. All predictor sets and dummy baselines share outer splits."),
-                   Diagnostic("cv_dependence", "CV folds and repeats share training observations. Fold standard errors "
-                              "are not treated as independent-sample confidence intervals.")]
+        permute_outcome(
+            y,
+            np.random.default_rng(cv.seed),
+            scheme=permutation_scheme,
+            groups=groups,
+            blocks=permutation_blocks,
+            confirmed=exchangeability_confirmed,
+        )
+    diagnostics = [
+        Diagnostic("task_detection", detection_note),
+        Diagnostic(
+            "fold_preprocessing",
+            "Imputation, category encoding, scaling, selection, PCA, and tuning "
+            "are fitted within each training partition. All predictor sets and dummy baselines share outer splits.",
+        ),
+        Diagnostic(
+            "cv_dependence",
+            "CV folds and repeats share training observations. Fold standard errors "
+            "are not treated as independent-sample confidence intervals.",
+        ),
+    ]
     if not observed.all():
-        diagnostics.append(Diagnostic("missing_outcome", f"Excluded {int((~observed).sum())} missing/nonfinite outcomes before validation.", "warning"))
+        diagnostics.append(
+            Diagnostic(
+                "missing_outcome",
+                f"Excluded {int((~observed).sum())} missing/nonfinite outcomes before validation.",
+                "warning",
+            )
+        )
     if groups is not None and cv.scheme not in {"group", "stratified_group"}:
-        diagnostics.append(Diagnostic("ungrouped_validation", "Group labels were supplied but validation does not keep groups together. "
-                                      "This estimates a different generalization setting and can leak participant information.", "warning"))
+        diagnostics.append(
+            Diagnostic(
+                "ungrouped_validation",
+                "Group labels were supplied but validation does not keep groups together. "
+                "This estimates a different generalization setting and can leak participant information.",
+                "warning",
+            )
+        )
     if any(X.attrs.get("factor_blocks") for X in aligned_blocks.values()):
-        diagnostics.append(Diagnostic("fold_factor_identity", "Factor models are refit using each training partition. "
-                                      "Factor signs and ordering may change across fits; selecting a single factor index does not "
-                                      "establish correspondence to a named full-sample factor. All selected scoring settings are recorded.", "warning"))
+        diagnostics.append(
+            Diagnostic(
+                "fold_factor_identity",
+                "Factor models are refit using each training partition. "
+                "Factor signs and ordering may change across fits; selecting a single factor index does not "
+                "establish correspondence to a named full-sample factor. All selected scoring settings are recorded.",
+                "warning",
+            )
+        )
     if task == "classification":
-        diagnostics.append(Diagnostic("classification_conventions", "Macro metrics weight classes equally; weighted F1 uses observed class frequencies. "
-                                      "Undefined discrimination metrics remain missing. Average precision is a stepwise PR-area summary. "
-                                      "Brier uses the binary [0,1] convention or the multiclass summed [0,2] convention. "
-                                      "Calibration ECE uses ten equal-width bins."))
+        diagnostics.append(
+            Diagnostic(
+                "classification_conventions",
+                "Macro metrics weight classes equally; weighted F1 uses observed class frequencies. "
+                "Undefined discrimination metrics remain missing. Average precision is a stepwise PR-area summary. "
+                "Brier uses the binary [0,1] convention or the multiclass summed [0,2] convention. "
+                "Calibration ECE uses ten equal-width bins.",
+            )
+        )
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        predictions, repeats, folds, tuning, features, splits = _fit_evaluate(aligned_blocks, y, task, cv, model, groups)
+        predictions, repeats, folds, tuning, features, splits = _fit_evaluate(
+            aligned_blocks, y, task, cv, model, groups
+        )
     for message in dict.fromkeys(str(w.message) for w in caught):
         diagnostics.append(Diagnostic("estimator_warning", message, "warning"))
-    summary = repeats.groupby("model", sort=False).mean(numeric_only=True).drop(columns="repeat").reset_index()
+    summary = (
+        repeats.groupby("model", sort=False)
+        .mean(numeric_only=True)
+        .drop(columns="repeat")
+        .reset_index()
+    )
     if not np.isfinite(repeats.loc[repeats.model.isin(aligned_blocks), primary_metric]).all():
-        raise ValueError("The primary metric is undefined in at least one validation repetition. Select a metric the estimator supports; "
-                         "undefined repetitions are not silently discarded.")
-    tables = {"metrics": summary, "repeat_metrics": repeats, "fold_metrics": folds,
-              "predictions": predictions, "tuning": tuning, "feature_selection": features}
-    tables["metric_valid_repeats"] = repeats.drop(columns="repeat").groupby("model", sort=False).count()
+        raise ValueError(
+            "The primary metric is undefined in at least one validation repetition. Select a metric the estimator supports; "
+            "undefined repetitions are not silently discarded."
+        )
+    tables = {
+        "metrics": summary,
+        "repeat_metrics": repeats,
+        "fold_metrics": folds,
+        "predictions": predictions,
+        "tuning": tuning,
+        "feature_selection": features,
+    }
+    tables["metric_valid_repeats"] = (
+        repeats.drop(columns="repeat").groupby("model", sort=False).count()
+    )
     if task == "classification":
-        tables["class_distribution"] = pd.DataFrame({"class": classes,
-            "n": [int((y == i).sum()) for i in range(len(classes))],
-            "proportion": [float((y == i).mean()) for i in range(len(classes))]})
+        tables["class_distribution"] = pd.DataFrame(
+            {
+                "class": classes,
+                "n": [int((y == i).sum()) for i in range(len(classes))],
+                "proportion": [float((y == i).mean()) for i in range(len(classes))],
+            }
+        )
     pair_rows = []
     for reference, comparison in combinations(summary.model, 2):
         left = repeats.loc[repeats.model == reference].set_index("repeat")[primary_metric]
         right = repeats.loc[repeats.model == comparison].set_index("repeat")[primary_metric]
         differences = right - left
-        pair_rows.append({"reference": reference, "comparison": comparison, "metric": primary_metric,
-                          "mean_difference": differences.mean(), "repeat_min": differences.min(),
-                          "repeat_max": differences.max(), "repeats": len(differences),
-                          "direction": "negative favors comparison" if primary_metric in LOWER_IS_BETTER else "positive favors comparison"})
+        pair_rows.append(
+            {
+                "reference": reference,
+                "comparison": comparison,
+                "metric": primary_metric,
+                "mean_difference": differences.mean(),
+                "repeat_min": differences.min(),
+                "repeat_max": differences.max(),
+                "repeats": len(differences),
+                "direction": "negative favors comparison"
+                if primary_metric in LOWER_IS_BETTER
+                else "positive favors comparison",
+            }
+        )
     tables["paired_comparisons"] = pd.DataFrame(pair_rows)
     inference_parts = []
     if primary_comparison is not None:
         reference, comparison = primary_comparison
-        if reference not in aligned_blocks or comparison not in aligned_blocks or reference == comparison:
-            raise ValueError("The primary comparison must name two distinct configured predictor sets.")
+        if (
+            reference not in aligned_blocks
+            or comparison not in aligned_blocks
+            or reference == comparison
+        ):
+            raise ValueError(
+                "The primary comparison must name two distinct configured predictor sets."
+            )
         corrected = corrected_repeated_cv_comparison(
-            folds, reference=reference, comparison=comparison, metric=primary_metric,
-            cv=cv, grouped=groups is not None)
+            folds,
+            reference=reference,
+            comparison=comparison,
+            metric=primary_metric,
+            cv=cv,
+            grouped=groups is not None,
+        )
         tables["corrected_cv_comparisons"] = pd.DataFrame([corrected])
         if corrected["supported"]:
-            inference_parts.append(pd.DataFrame([{**corrected,
-                "model": f"{comparison} vs {reference}",
-                "scheme": "corrected_repeated_kfold",
-                "family": "predeclared incremental comparisons",
-                "hypothesis_family": "incremental_performance"}]))
+            inference_parts.append(
+                pd.DataFrame(
+                    [
+                        {
+                            **corrected,
+                            "model": f"{comparison} vs {reference}",
+                            "scheme": "corrected_repeated_kfold",
+                            "family": "predeclared incremental comparisons",
+                            "hypothesis_family": "incremental_performance",
+                        }
+                    ]
+                )
+            )
         else:
-            diagnostics.append(Diagnostic("corrected_cv_unsupported", corrected["reason"], "warning"))
+            diagnostics.append(
+                Diagnostic("corrected_cv_unsupported", corrected["reason"], "warning")
+            )
     if bootstrap_iterations:
-        tables["conditional_intervals"], tables["paired_conditional_intervals"] = bootstrap_prediction_intervals(
-            predictions, y, task=task, metric=primary_metric, groups=groups,
-            iterations=bootstrap_iterations, confidence=confidence, seed=cv.seed + 5000)
-        diagnostics.append(Diagnostic("bootstrap_scope", "Percentile intervals resample observations or supplied whole groups from aggregated "
-                                      "out-of-fold predictions. Models are not refit. These are conditional intervals; they exclude training-set "
-                                      "and model-selection uncertainty and may be optimistic.", "warning"))
+        tables["conditional_intervals"], tables["paired_conditional_intervals"] = (
+            bootstrap_prediction_intervals(
+                predictions,
+                y,
+                task=task,
+                metric=primary_metric,
+                groups=groups,
+                iterations=bootstrap_iterations,
+                confidence=confidence,
+                seed=cv.seed + 5000,
+            )
+        )
+        diagnostics.append(
+            Diagnostic(
+                "bootstrap_scope",
+                "Percentile intervals resample observations or supplied whole groups from aggregated "
+                "out-of-fold predictions. Models are not refit. These are conditional intervals; they exclude training-set "
+                "and model-selection uncertainty and may be optimistic.",
+                "warning",
+            )
+        )
     if n_permutations:
         rng = np.random.default_rng(cv.seed + 10000)
         permutation_rows = []
         for iteration in range(n_permutations):
-            permuted = permute_outcome(y, rng, scheme=permutation_scheme, groups=groups,
-                                       blocks=permutation_blocks, confirmed=True)
+            permuted = permute_outcome(
+                y,
+                rng,
+                scheme=permutation_scheme,
+                groups=groups,
+                blocks=permutation_blocks,
+                confirmed=True,
+            )
             # Recreate the full validation algorithm using the same seeds; stratification
             # follows permuted outcomes. Tuning is rerun, never reused from observed data.
-            _, perm_repeats, _, _, _, _ = _fit_evaluate(aligned_blocks, permuted, task, cv, model, groups, include_baselines=False)
+            _, perm_repeats, _, _, _, _ = _fit_evaluate(
+                aligned_blocks, permuted, task, cv, model, groups, include_baselines=False
+            )
             if not np.isfinite(perm_repeats[primary_metric]).all():
-                raise ValueError("A permutation repetition produced an undefined primary metric. Inference was withheld; "
-                                 "no null repetitions were discarded.")
+                raise ValueError(
+                    "A permutation repetition produced an undefined primary metric. Inference was withheld; "
+                    "no null repetitions were discarded."
+                )
             for name, group in perm_repeats.groupby("model"):
-                permutation_rows.append({"permutation": iteration, "model": name, "score": group[primary_metric].mean()})
+                permutation_rows.append(
+                    {"permutation": iteration, "model": name, "score": group[primary_metric].mean()}
+                )
         permutation_table = pd.DataFrame(permutation_rows)
         infer_rows = []
         for name in aligned_blocks:
             null = permutation_table.loc[permutation_table.model == name, "score"].to_numpy()
             score = float(summary.loc[summary.model == name, primary_metric].iloc[0])
             if not np.isfinite(null).all():
-                raise ValueError("A permutation produced an undefined score; inference was withheld rather than discarding null runs.")
+                raise ValueError(
+                    "A permutation produced an undefined score; inference was withheld rather than discarding null runs."
+                )
             exceed = null <= score if primary_metric in LOWER_IS_BETTER else null >= score
-            infer_rows.append({"model": name, "metric": primary_metric, "observed": score,
-                               "p_value": (1 + exceed.sum()) / (1 + n_permutations), "permutations": n_permutations,
-                               "scheme": permutation_scheme, "family": correction_family})
+            infer_rows.append(
+                {
+                    "model": name,
+                    "metric": primary_metric,
+                    "observed": score,
+                    "p_value": (1 + exceed.sum()) / (1 + n_permutations),
+                    "permutations": n_permutations,
+                    "scheme": permutation_scheme,
+                    "family": correction_family,
+                }
+            )
         inference = pd.DataFrame(infer_rows)
         if correction not in {None, "none", "bonferroni", "holm", "fdr_bh"}:
-            raise ValueError("Correction must be none, Bonferroni, Holm, or Benjamini-Hochberg FDR.")
-        inference["p_adjusted"] = inference.p_value if correction in {None, "none"} else multipletests(inference.p_value, method=correction)[1]
+            raise ValueError(
+                "Correction must be none, Bonferroni, Holm, or Benjamini-Hochberg FDR."
+            )
+        inference["p_adjusted"] = (
+            inference.p_value
+            if correction in {None, "none"}
+            else multipletests(inference.p_value, method=correction)[1]
+        )
         inference["correction"] = correction or "none"
-        inference["hypothesis"] = "no out-of-sample predictive association under the declared label-exchangeability null"
+        inference["hypothesis"] = (
+            "no out-of-sample predictive association under the declared label-exchangeability null"
+        )
         inference["hypothesis_family"] = "overall_prediction"
         inference_parts.append(inference)
         tables["permutation_scores"] = permutation_table
-        diagnostics.append(Diagnostic("exchangeability", PERMUTATION_ASSUMPTIONS[permutation_scheme]))
+        diagnostics.append(
+            Diagnostic("exchangeability", PERMUTATION_ASSUMPTIONS[permutation_scheme])
+        )
     if inference_parts:
         tables["inference"] = pd.concat(inference_parts, ignore_index=True, sort=False)
     aggregate = _aggregate_predictions(predictions, task, len(classes))
     for name, (predicted, probabilities) in aggregate.items():
         if task == "classification":
-            tables[f"confusion::{name}"] = pd.DataFrame(confusion_matrix(y, predicted, labels=np.arange(len(classes))), index=classes, columns=classes)
+            tables[f"confusion::{name}"] = pd.DataFrame(
+                confusion_matrix(y, predicted, labels=np.arange(len(classes))),
+                index=classes,
+                columns=classes,
+            )
             if probabilities is not None:
                 tables[f"calibration::{name}"] = calibration_table(y, probabilities)
                 if len(classes) == 2:
                     tables[f"thresholds::{name}"] = threshold_table(y, probabilities)
-    settings = {"task": task, "cv": cv.to_dict(), "model": asdict(model), "primary_metric": primary_metric,
-                "positive_class": classes[1] if len(classes) == 2 else None, "classes": classes,
-                "n_permutations": n_permutations, "permutation_scheme": permutation_scheme,
-                "exchangeability_confirmed": exchangeability_confirmed, "bootstrap_iterations": bootstrap_iterations,
-                "confidence": confidence, "correction": correction, "correction_family": correction_family,
-                "primary_comparison": list(primary_comparison) if primary_comparison else None}
-    settings["resolved_search_space"] = (model.parameter_grid or _default_grid(task, model)) if cv.tune else {}
-    settings["resolved_tuning_metric"] = (model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy")) if cv.tune else None
-    split_records = [{**s, "train": raw_y.index[s["train"]].tolist(), "test": raw_y.index[s["test"]].tolist()} for s in splits]
-    return AnalysisResult("prediction", settings=settings, results={"n_observations": len(y), "n_excluded": int((~observed).sum()),
-                         "classes": classes, "row_ids": raw_y.index.tolist(), "elapsed_seconds": time.perf_counter() - started},
-                         diagnostics=diagnostics, provenance={"software_versions": software_versions(), "splits": split_records,
-                         "predictor_hashes": {name: dataframe_hash(X) for name, X in aligned_blocks.items()},
-                         "outcome_hash": dataframe_hash(outcome.to_frame()), "seed": cv.seed,
-                         "aggregation": "Metrics pooled across held-out observations within each repeat, then averaged across repeats."}, tables=tables)
+    settings = {
+        "task": task,
+        "cv": cv.to_dict(),
+        "model": asdict(model),
+        "primary_metric": primary_metric,
+        "positive_class": classes[1] if len(classes) == 2 else None,
+        "classes": classes,
+        "n_permutations": n_permutations,
+        "permutation_scheme": permutation_scheme,
+        "exchangeability_confirmed": exchangeability_confirmed,
+        "bootstrap_iterations": bootstrap_iterations,
+        "confidence": confidence,
+        "correction": correction,
+        "correction_family": correction_family,
+        "primary_comparison": list(primary_comparison) if primary_comparison else None,
+    }
+    settings["resolved_search_space"] = (
+        (model.parameter_grid or _default_grid(task, model)) if cv.tune else {}
+    )
+    settings["resolved_tuning_metric"] = (
+        (model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy"))
+        if cv.tune
+        else None
+    )
+    split_records = [
+        {**s, "train": raw_y.index[s["train"]].tolist(), "test": raw_y.index[s["test"]].tolist()}
+        for s in splits
+    ]
+    return AnalysisResult(
+        "prediction",
+        settings=settings,
+        results={
+            "n_observations": len(y),
+            "n_excluded": int((~observed).sum()),
+            "classes": classes,
+            "row_ids": raw_y.index.tolist(),
+            "elapsed_seconds": time.perf_counter() - started,
+        },
+        diagnostics=diagnostics,
+        provenance={
+            "software_versions": software_versions(),
+            "splits": split_records,
+            "predictor_hashes": {name: dataframe_hash(X) for name, X in aligned_blocks.items()},
+            "outcome_hash": dataframe_hash(outcome.to_frame()),
+            "seed": cv.seed,
+            "aggregation": "Metrics pooled across held-out observations within each repeat, then averaged across repeats.",
+        },
+        tables=tables,
+    )
 
 
-def evaluate_prediction_holdout(blocks: dict[str, pd.DataFrame], outcome: pd.Series, *, task="auto",
-                                cv: CVConfig | None = None, model: ModelConfig | None = None,
-                                groups=None, test_fraction=.2, explicit_test=None,
-                                primary_metric=None, n_permutations=0,
-                                exchangeability_confirmed=False, interval_iterations=0,
-                                confidence=.95, test_reused=False, positive_class=None,
-                                primary_comparison=None) -> AnalysisResult:
+def evaluate_prediction_holdout(
+    blocks: dict[str, pd.DataFrame],
+    outcome: pd.Series,
+    *,
+    task="auto",
+    cv: CVConfig | None = None,
+    model: ModelConfig | None = None,
+    groups=None,
+    test_fraction=0.2,
+    explicit_test=None,
+    primary_metric=None,
+    n_permutations=0,
+    exchangeability_confirmed=False,
+    interval_iterations=0,
+    confidence=0.95,
+    test_reused=False,
+    positive_class=None,
+    primary_comparison=None,
+) -> AnalysisResult:
     """Develop exclusively on one partition, then evaluate a frozen model once.
 
     Permutations shuffle test labels against frozen predictions. Intervals, when
     requested, resample IID test cases with the fitted model held fixed.
     """
-    started = time.perf_counter(); cv, model = cv or CVConfig(), model or ModelConfig()
+    started = time.perf_counter()
+    cv, model = cv or CVConfig(), model or ModelConfig()
     if not blocks or any(not X.index.equals(outcome.index) for X in blocks.values()):
         raise ValueError("Every predictor set must exactly match the outcome identities and order.")
     observed = outcome.notna()
-    if pd.api.types.is_numeric_dtype(outcome): observed &= np.isfinite(outcome.astype(float))
-    raw = outcome.loc[observed]; detected, detection_note = detect_task(raw); task = detected if task == "auto" else task
+    if pd.api.types.is_numeric_dtype(outcome):
+        observed &= np.isfinite(outcome.astype(float))
+    raw = outcome.loc[observed]
+    detected, detection_note = detect_task(raw)
+    task = detected if task == "auto" else task
     if task == "regression":
-        if not pd.api.types.is_numeric_dtype(raw): raise ValueError("Regression requires a numeric outcome.")
-        y = raw.to_numpy(float); classes = []
+        if not pd.api.types.is_numeric_dtype(raw):
+            raise ValueError("Regression requires a numeric outcome.")
+        y = raw.to_numpy(float)
+        classes = []
     elif task == "classification":
-        labels = raw.map(str); classes = sorted(labels.unique())
+        labels = raw.map(str)
+        classes = sorted(labels.unique())
         if positive_class is not None:
-            if len(classes) != 2 or str(positive_class) not in classes: raise ValueError("Positive class must identify one binary class.")
-            classes = [value for value in classes if value != str(positive_class)] + [str(positive_class)]
+            if len(classes) != 2 or str(positive_class) not in classes:
+                raise ValueError("Positive class must identify one binary class.")
+            classes = [value for value in classes if value != str(positive_class)] + [
+                str(positive_class)
+            ]
         y = labels.map({value: index for index, value in enumerate(classes)}).to_numpy(int)
-    else: raise ValueError("Task must be auto, regression, or classification.")
+    else:
+        raise ValueError("Task must be auto, regression, or classification.")
     aligned = {str(name): _clean_X(X.loc[observed]) for name, X in blocks.items()}
+
     def aligned_values(values, label):
-        if values is None: return None
+        if values is None:
+            return None
         if isinstance(values, pd.Series):
-            if not values.index.equals(outcome.index): raise ValueError(f"{label} must match outcome identities.")
+            if not values.index.equals(outcome.index):
+                raise ValueError(f"{label} must match outcome identities.")
             result = values.loc[observed].to_numpy()
         else:
             values = np.asarray(values)
-            if len(values) != len(outcome): raise ValueError(f"{label} must align with the full outcome.")
+            if len(values) != len(outcome):
+                raise ValueError(f"{label} must align with the full outcome.")
             result = values[observed.to_numpy()]
-        if pd.isna(result).any(): raise ValueError(f"{label} contains missing values in the eligible cohort.")
+        if pd.isna(result).any():
+            raise ValueError(f"{label} contains missing values in the eligible cohort.")
         return result
+
     groups = aligned_values(groups, "Groups")
-    explicit_test = aligned_values(explicit_test, "Explicit test membership") if explicit_test is not None else None
+    explicit_test = (
+        aligned_values(explicit_test, "Explicit test membership")
+        if explicit_test is not None
+        else None
+    )
     primary_metric = primary_metric or ("mae" if task == "regression" else "accuracy")
-    probe = metric_values(task, y, y, np.eye(len(classes))[y] if classes else None, n_classes=len(classes) or None)
-    if primary_metric not in probe: raise ValueError("The primary metric is unavailable for this task.")
-    train, test = make_development_test_split(y, task=task, test_fraction=test_fraction, seed=cv.seed,
-                                              groups=groups, explicit_test=explicit_test)
+    probe = metric_values(
+        task, y, y, np.eye(len(classes))[y] if classes else None, n_classes=len(classes) or None
+    )
+    if primary_metric not in probe:
+        raise ValueError("The primary metric is unavailable for this task.")
+    train, test = make_development_test_split(
+        y,
+        task=task,
+        test_fraction=test_fraction,
+        seed=cv.seed,
+        groups=groups,
+        explicit_test=explicit_test,
+    )
     development_blocks = {name: X.iloc[train] for name, X in aligned.items()}
     development_outcome = raw.iloc[train]
     development_groups = groups[train] if groups is not None else None
-    development = evaluate_prediction(development_blocks, development_outcome, task=task,
-        cv=replace(cv, repeats=max(1, cv.repeats)), model=model, groups=development_groups,
-        primary_metric=primary_metric, positive_class=positive_class)
-    names = list(aligned) + (["Dummy: mean", "Dummy: median"] if task == "regression" else ["Dummy: majority", "Dummy: stratified"])
+    development = evaluate_prediction(
+        development_blocks,
+        development_outcome,
+        task=task,
+        cv=replace(cv, repeats=max(1, cv.repeats)),
+        model=model,
+        groups=development_groups,
+        primary_metric=primary_metric,
+        positive_class=positive_class,
+    )
+    names = list(aligned) + (
+        ["Dummy: mean", "Dummy: median"]
+        if task == "regression"
+        else ["Dummy: majority", "Dummy: stratified"]
+    )
     prediction_rows, metric_rows, tuning_rows = [], [], []
     frozen = {}
     for name in names:
         X = aligned[name] if name in aligned else next(iter(aligned.values()))
         if name.startswith("Dummy:"):
             strategy = name.split(": ")[1]
-            fitted = DummyRegressor(strategy=strategy) if task == "regression" else DummyClassifier(strategy="most_frequent" if strategy == "majority" else "stratified", random_state=cv.seed)
+            fitted = (
+                DummyRegressor(strategy=strategy)
+                if task == "regression"
+                else DummyClassifier(
+                    strategy="most_frequent" if strategy == "majority" else "stratified",
+                    random_state=cv.seed,
+                )
+            )
         else:
             fitted = _pipeline(X, task, model, cv.seed)
             if cv.tune:
-                inner = replace(cv, folds=cv.inner_folds, repeats=1, tune=False, seed=cv.seed + 1000)
+                inner = replace(
+                    cv, folds=cv.inner_folds, repeats=1, tune=False, seed=cv.seed + 1000
+                )
                 inner_splits = make_splits(y[train], inner, task=task, groups=development_groups)
-                fitted = GridSearchCV(fitted, model.parameter_grid or _default_grid(task, model),
-                    scoring=model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy"),
-                    cv=[(split["train"], split["test"]) for split in inner_splits], n_jobs=1, error_score="raise")
-        fitted.fit(X.iloc[train], y[train]); prediction = fitted.predict(X.iloc[test])
-        probabilities = fitted.predict_proba(X.iloc[test]) if hasattr(fitted, "predict_proba") else None
-        metrics = metric_values(task, y[test], prediction, probabilities, n_classes=len(classes) or None)
+                fitted = GridSearchCV(
+                    fitted,
+                    model.parameter_grid or _default_grid(task, model),
+                    scoring=model.tuning_metric
+                    or ("r2" if task == "regression" else "balanced_accuracy"),
+                    cv=[(split["train"], split["test"]) for split in inner_splits],
+                    n_jobs=1,
+                    error_score="raise",
+                )
+        fitted.fit(X.iloc[train], y[train])
+        prediction = fitted.predict(X.iloc[test])
+        probabilities = (
+            fitted.predict_proba(X.iloc[test]) if hasattr(fitted, "predict_proba") else None
+        )
+        metrics = metric_values(
+            task, y[test], prediction, probabilities, n_classes=len(classes) or None
+        )
         metric_rows.append({"model": name, **metrics})
         if isinstance(fitted, GridSearchCV):
-            tuning_rows.append({"model": name, "best_parameters": json_safe(fitted.best_params_), "inner_score": fitted.best_score_, "tuning_metric": fitted.scoring, "inner_folds": cv.inner_folds})
+            tuning_rows.append(
+                {
+                    "model": name,
+                    "best_parameters": json_safe(fitted.best_params_),
+                    "inner_score": fitted.best_score_,
+                    "tuning_metric": fitted.scoring,
+                    "inner_folds": cv.inner_folds,
+                }
+            )
         frozen[name] = (prediction, probabilities)
         for offset, position in enumerate(test):
-            row = {"model": name, "repeat": 0, "fold": 0, "split": "independent_test", "row_position": int(position),
-                   "row_id": raw.index[position], "observed": y[position], "prediction": prediction[offset]}
+            row = {
+                "model": name,
+                "repeat": 0,
+                "fold": 0,
+                "split": "independent_test",
+                "row_position": int(position),
+                "row_id": raw.index[position],
+                "observed": y[position],
+                "prediction": prediction[offset],
+            }
             if probabilities is not None:
-                row.update({f"probability_{label}": probabilities[offset, label] for label in range(len(classes))})
+                row.update(
+                    {
+                        f"probability_{label}": probabilities[offset, label]
+                        for label in range(len(classes))
+                    }
+                )
             prediction_rows.append(row)
-    metrics = pd.DataFrame(metric_rows); predictions = pd.DataFrame(prediction_rows)
+    metrics = pd.DataFrame(metric_rows)
+    predictions = pd.DataFrame(prediction_rows)
     selected_scores = metrics.loc[metrics.model.isin(aligned), primary_metric].to_numpy(float)
     if n_permutations and not np.isfinite(selected_scores).all():
-        raise ValueError("The selected primary metric is undefined on the protected test set; permutation inference was withheld.")
-    tables = {"metrics": metrics, "test_metrics": metrics.copy(), "predictions": predictions,
-              "development_metrics": development.tables["metrics"], "development_repeat_metrics": development.tables["repeat_metrics"],
-              "development_fold_metrics": development.tables["fold_metrics"], "tuning": pd.DataFrame(tuning_rows),
-              "split_summary": pd.DataFrame([{"split": "development", "n": len(train)}, {"split": "independent_test", "n": len(test)}])}
+        raise ValueError(
+            "The selected primary metric is undefined on the protected test set; permutation inference was withheld."
+        )
+    tables = {
+        "metrics": metrics,
+        "test_metrics": metrics.copy(),
+        "predictions": predictions,
+        "development_metrics": development.tables["metrics"],
+        "development_repeat_metrics": development.tables["repeat_metrics"],
+        "development_fold_metrics": development.tables["fold_metrics"],
+        "tuning": pd.DataFrame(tuning_rows),
+        "split_summary": pd.DataFrame(
+            [
+                {"split": "development", "n": len(train)},
+                {"split": "independent_test", "n": len(test)},
+            ]
+        ),
+    }
     pair_rows = []
     for reference, comparison in combinations(metrics.model, 2):
         left = predictions.loc[predictions.model == reference].set_index("row_position")
         right = predictions.loc[predictions.model == comparison].set_index("row_position")
         if task == "regression":
-            delta = np.abs(right.observed - right.prediction) - np.abs(left.observed - left.prediction)
-            pair_rows.append({"reference": reference, "comparison": comparison, "metric": "absolute_error", "mean_difference": delta.mean(), "n_paired": len(delta), "inference": "descriptive_only"})
+            delta = np.abs(right.observed - right.prediction) - np.abs(
+                left.observed - left.prediction
+            )
+            pair_rows.append(
+                {
+                    "reference": reference,
+                    "comparison": comparison,
+                    "metric": "absolute_error",
+                    "mean_difference": delta.mean(),
+                    "n_paired": len(delta),
+                    "inference": "descriptive_only",
+                }
+            )
     tables["paired_comparisons"] = pd.DataFrame(pair_rows)
-    diagnostics = [Diagnostic("task_detection", detection_note),
-        Diagnostic("protected_test", "Preprocessing, tuning, estimator fitting, and any selection use development observations only. The frozen model is evaluated once on the protected test partition.", "success"),
-        Diagnostic("internal_holdout", "This is a dataset-internal holdout, not external transportability evidence.", "warning")]
-    if test_reused: diagnostics.append(Diagnostic("test_reuse", "This protected test identity was evaluated previously in this project. Interpret this run as exploratory reuse, not renewed untouched confirmation.", "warning"))
+    diagnostics = [
+        Diagnostic("task_detection", detection_note),
+        Diagnostic(
+            "protected_test",
+            "Preprocessing, tuning, estimator fitting, and any selection use development observations only. The frozen model is evaluated once on the protected test partition.",
+            "success",
+        ),
+        Diagnostic(
+            "internal_holdout",
+            "This is a dataset-internal holdout, not external transportability evidence.",
+            "warning",
+        ),
+    ]
+    if test_reused:
+        diagnostics.append(
+            Diagnostic(
+                "test_reuse",
+                "This protected test identity was evaluated previously in this project. Interpret this run as exploratory reuse, not renewed untouched confirmation.",
+                "warning",
+            )
+        )
     inference_parts = []
     if n_permutations:
-        if groups is not None: raise ValueError("Independent-test permutation is disabled for grouped/repeated observations without a verified design-specific exchangeability routine.")
-        if not exchangeability_confirmed: raise ValueError("Confirm IID test-label exchangeability before independent-test permutation.")
-        rng = np.random.default_rng(cv.seed + 10000); rows, infer = [], []
+        if groups is not None:
+            raise ValueError(
+                "Independent-test permutation is disabled for grouped/repeated observations without a verified design-specific exchangeability routine."
+            )
+        if not exchangeability_confirmed:
+            raise ValueError(
+                "Confirm IID test-label exchangeability before independent-test permutation."
+            )
+        rng = np.random.default_rng(cv.seed + 10000)
+        rows, infer = [], []
         for name in aligned:
-            prediction, probabilities = frozen[name]; observed_score = float(metrics.loc[metrics.model == name, primary_metric].iloc[0]); null = []
+            prediction, probabilities = frozen[name]
+            observed_score = float(metrics.loc[metrics.model == name, primary_metric].iloc[0])
+            null = []
             for iteration in range(n_permutations):
                 permuted = y[test][rng.permutation(len(test))]
-                score = metric_values(task, permuted, prediction, probabilities, n_classes=len(classes) or None)[primary_metric]
-                if not np.isfinite(score): raise ValueError("A fixed-test permutation score was undefined; inference was withheld.")
-                null.append(score); rows.append({"permutation": iteration, "model": name, "score": score})
-            null = np.asarray(null); exceed = null <= observed_score if primary_metric in LOWER_IS_BETTER else null >= observed_score
-            infer.append({"model": name, "metric": primary_metric, "observed": observed_score, "p_value": (1 + int(exceed.sum())) / (n_permutations + 1), "permutations": n_permutations, "scheme": "fixed_prediction_test_label_shuffle", "tail": "lower" if primary_metric in LOWER_IS_BETTER else "upper"})
+                score = metric_values(
+                    task, permuted, prediction, probabilities, n_classes=len(classes) or None
+                )[primary_metric]
+                if not np.isfinite(score):
+                    raise ValueError(
+                        "A fixed-test permutation score was undefined; inference was withheld."
+                    )
+                null.append(score)
+                rows.append({"permutation": iteration, "model": name, "score": score})
+            null = np.asarray(null)
+            exceed = (
+                null <= observed_score
+                if primary_metric in LOWER_IS_BETTER
+                else null >= observed_score
+            )
+            infer.append(
+                {
+                    "model": name,
+                    "metric": primary_metric,
+                    "observed": observed_score,
+                    "p_value": (1 + int(exceed.sum())) / (n_permutations + 1),
+                    "permutations": n_permutations,
+                    "scheme": "fixed_prediction_test_label_shuffle",
+                    "tail": "lower" if primary_metric in LOWER_IS_BETTER else "upper",
+                }
+            )
         overall = pd.DataFrame(infer)
-        overall["hypothesis"] = "no predictive association for the frozen model under exchangeable test outcomes"
+        overall["hypothesis"] = (
+            "no predictive association for the frozen model under exchangeable test outcomes"
+        )
         overall["hypothesis_family"] = "overall_prediction"
         inference_parts.append(overall)
         tables["permutation_scores"] = pd.DataFrame(rows)
     if interval_iterations:
-        if groups is not None: raise ValueError("Independent-test intervals are disabled for grouped/repeated observations.")
-        if not 20 <= interval_iterations <= 5000 or not .5 < confidence < 1: raise ValueError("Use 20–5000 interval draws and confidence in (0.5,1).")
-        interval_rows = []; paired_interval_rows = []; rng = np.random.default_rng(cv.seed + 5000); alpha = 1 - confidence
+        if groups is not None:
+            raise ValueError(
+                "Independent-test intervals are disabled for grouped/repeated observations."
+            )
+        if not 20 <= interval_iterations <= 5000 or not 0.5 < confidence < 1:
+            raise ValueError("Use 20–5000 interval draws and confidence in (0.5,1).")
+        interval_rows = []
+        paired_interval_rows = []
+        rng = np.random.default_rng(cv.seed + 5000)
+        alpha = 1 - confidence
         samples = [rng.integers(0, len(test), len(test)) for _ in range(interval_iterations)]
-        supported_metrics = ({"r2", "mse", "rmse", "mae", "pearson", "spearman"} if task == "regression"
-                             else {"accuracy", "balanced_accuracy", "f1_macro", "f1_weighted"})
+        supported_metrics = (
+            {"r2", "mse", "rmse", "mae", "pearson", "spearman"}
+            if task == "regression"
+            else {"accuracy", "balanced_accuracy", "f1_macro", "f1_weighted"}
+        )
         for name in aligned:
-            prediction, probabilities = frozen[name]; estimate = float(metrics.loc[metrics.model == name, primary_metric].iloc[0])
+            prediction, probabilities = frozen[name]
+            estimate = float(metrics.loc[metrics.model == name, primary_metric].iloc[0])
             if not np.isfinite(estimate):
-                interval_rows.append({"model": name, "metric": primary_metric, "estimate": estimate,
-                    "supported": False, "reason": "The selected metric is undefined on the protected test observations."}); continue
+                interval_rows.append(
+                    {
+                        "model": name,
+                        "metric": primary_metric,
+                        "estimate": estimate,
+                        "supported": False,
+                        "reason": "The selected metric is undefined on the protected test observations.",
+                    }
+                )
+                continue
             if primary_metric not in supported_metrics:
-                interval_rows.append({"model": name, "metric": primary_metric, "estimate": estimate, "supported": False, "reason": "No validated independent-test interval is exposed for this metric/design."}); continue
+                interval_rows.append(
+                    {
+                        "model": name,
+                        "metric": primary_metric,
+                        "estimate": estimate,
+                        "supported": False,
+                        "reason": "No validated independent-test interval is exposed for this metric/design.",
+                    }
+                )
+                continue
             draws = []
             for sample in samples:
                 if task == "classification" and len(np.unique(y[test][sample])) < len(classes):
-                    draws.append(np.nan); continue
-                draws.append(metric_values(task, y[test][sample], prediction[sample],
-                    probabilities[sample] if probabilities is not None else None,
-                    n_classes=len(classes) or None).get(primary_metric, np.nan))
-            finite = np.asarray(draws, float); finite = finite[np.isfinite(finite)]
-            minimum_valid = max(20, int(np.ceil(.8 * interval_iterations)))
+                    draws.append(np.nan)
+                    continue
+                draws.append(
+                    metric_values(
+                        task,
+                        y[test][sample],
+                        prediction[sample],
+                        probabilities[sample] if probabilities is not None else None,
+                        n_classes=len(classes) or None,
+                    ).get(primary_metric, np.nan)
+                )
+            finite = np.asarray(draws, float)
+            finite = finite[np.isfinite(finite)]
+            minimum_valid = max(20, int(np.ceil(0.8 * interval_iterations)))
             if len(finite) < minimum_valid:
-                interval_rows.append({"model": name, "metric": primary_metric, "estimate": estimate,
-                    "supported": False, "valid_draws": len(finite), "requested_draws": interval_iterations,
-                    "reason": "Too many bootstrap samples produced an undefined metric."}); continue
+                interval_rows.append(
+                    {
+                        "model": name,
+                        "metric": primary_metric,
+                        "estimate": estimate,
+                        "supported": False,
+                        "valid_draws": len(finite),
+                        "requested_draws": interval_iterations,
+                        "reason": "Too many bootstrap samples produced an undefined metric.",
+                    }
+                )
+                continue
             lower, upper = np.quantile(finite, [alpha / 2, 1 - alpha / 2])
-            interval_rows.append({"model": name, "metric": primary_metric, "estimate": estimate,
-                "lower": float(lower), "upper": float(upper), "confidence": confidence,
-                "iterations": interval_iterations, "valid_draws": len(finite),
-                "method": "paired IID test-observation percentile bootstrap; frozen model",
-                "unit": "IID test observation", "supported": True})
+            interval_rows.append(
+                {
+                    "model": name,
+                    "metric": primary_metric,
+                    "estimate": estimate,
+                    "lower": float(lower),
+                    "upper": float(upper),
+                    "confidence": confidence,
+                    "iterations": interval_iterations,
+                    "valid_draws": len(finite),
+                    "method": "paired IID test-observation percentile bootstrap; frozen model",
+                    "unit": "IID test observation",
+                    "supported": True,
+                }
+            )
         tables["conditional_intervals"] = pd.DataFrame(interval_rows)
         if primary_comparison is not None:
             reference, comparison = primary_comparison
             if reference not in aligned or comparison not in aligned or reference == comparison:
-                raise ValueError("The primary comparison must name two distinct configured predictor sets.")
+                raise ValueError(
+                    "The primary comparison must name two distinct configured predictor sets."
+                )
             ref_prediction, ref_probabilities = frozen[reference]
             cmp_prediction, cmp_probabilities = frozen[comparison]
             ref_estimate = float(metrics.loc[metrics.model.eq(reference), primary_metric].iloc[0])
             cmp_estimate = float(metrics.loc[metrics.model.eq(comparison), primary_metric].iloc[0])
-            observed_difference = (ref_estimate - cmp_estimate if primary_metric in LOWER_IS_BETTER else cmp_estimate - ref_estimate)
+            observed_difference = (
+                ref_estimate - cmp_estimate
+                if primary_metric in LOWER_IS_BETTER
+                else cmp_estimate - ref_estimate
+            )
             draws = []
             for sample in samples:
                 if task == "classification" and len(np.unique(y[test][sample])) < len(classes):
-                    draws.append(np.nan); continue
-                ref_score = metric_values(task, y[test][sample], ref_prediction[sample],
+                    draws.append(np.nan)
+                    continue
+                ref_score = metric_values(
+                    task,
+                    y[test][sample],
+                    ref_prediction[sample],
                     ref_probabilities[sample] if ref_probabilities is not None else None,
-                    n_classes=len(classes) or None).get(primary_metric, np.nan)
-                cmp_score = metric_values(task, y[test][sample], cmp_prediction[sample],
+                    n_classes=len(classes) or None,
+                ).get(primary_metric, np.nan)
+                cmp_score = metric_values(
+                    task,
+                    y[test][sample],
+                    cmp_prediction[sample],
                     cmp_probabilities[sample] if cmp_probabilities is not None else None,
-                    n_classes=len(classes) or None).get(primary_metric, np.nan)
-                draws.append(ref_score - cmp_score if primary_metric in LOWER_IS_BETTER else cmp_score - ref_score)
-            finite = np.asarray(draws, float); finite = finite[np.isfinite(finite)]
-            minimum_valid = max(20, int(np.ceil(.8 * interval_iterations)))
-            record = {"reference": reference, "comparison": comparison, "metric": primary_metric,
-                "difference": observed_difference, "difference_direction": f"positive favors {comparison}",
-                "confidence": confidence, "requested_draws": interval_iterations, "valid_draws": len(finite),
+                    n_classes=len(classes) or None,
+                ).get(primary_metric, np.nan)
+                draws.append(
+                    ref_score - cmp_score
+                    if primary_metric in LOWER_IS_BETTER
+                    else cmp_score - ref_score
+                )
+            finite = np.asarray(draws, float)
+            finite = finite[np.isfinite(finite)]
+            minimum_valid = max(20, int(np.ceil(0.8 * interval_iterations)))
+            record = {
+                "reference": reference,
+                "comparison": comparison,
+                "metric": primary_metric,
+                "difference": observed_difference,
+                "difference_direction": f"positive favors {comparison}",
+                "confidence": confidence,
+                "requested_draws": interval_iterations,
+                "valid_draws": len(finite),
                 "method": "paired IID test-observation percentile bootstrap; frozen models",
-                "unit": "IID test observation", "supported": len(finite) >= minimum_valid}
+                "unit": "IID test observation",
+                "supported": len(finite) >= minimum_valid,
+            }
             if not np.isfinite(observed_difference):
                 record["supported"] = False
-                record["reason"] = "The observed paired metric difference is undefined on the protected test observations."
+                record["reason"] = (
+                    "The observed paired metric difference is undefined on the protected test observations."
+                )
             elif record["supported"]:
-                record["lower"], record["upper"] = [float(value) for value in np.quantile(finite, [alpha / 2, 1 - alpha / 2])]
+                record["lower"], record["upper"] = [
+                    float(value) for value in np.quantile(finite, [alpha / 2, 1 - alpha / 2])
+                ]
             else:
-                record["reason"] = "Too many paired bootstrap samples produced an undefined comparison."
+                record["reason"] = (
+                    "Too many paired bootstrap samples produced an undefined comparison."
+                )
             paired_interval_rows.append(record)
             tables["paired_conditional_intervals"] = pd.DataFrame(paired_interval_rows)
-        diagnostics.append(Diagnostic("test_bootstrap_scope",
-            "Percentile intervals resample paired independent test observations with fitted models held fixed. They are conditional on the completed development and model-selection procedure.", "warning"))
+        diagnostics.append(
+            Diagnostic(
+                "test_bootstrap_scope",
+                "Percentile intervals resample paired independent test observations with fitted models held fixed. They are conditional on the completed development and model-selection procedure.",
+                "warning",
+            )
+        )
     if primary_comparison is not None:
         reference, comparison = primary_comparison
         if reference not in aligned or comparison not in aligned or reference == comparison:
-            raise ValueError("The primary comparison must name two distinct configured predictor sets.")
-        reference_prediction = frozen[reference][0]; comparison_prediction = frozen[comparison][0]
+            raise ValueError(
+                "The primary comparison must name two distinct configured predictor sets."
+            )
+        reference_prediction = frozen[reference][0]
+        comparison_prediction = frozen[comparison][0]
         if groups is not None:
-            diagnostics.append(Diagnostic("paired_test_unsupported", "Observation-level paired incremental tests are unavailable for grouped/repeated test observations.", "warning"))
+            diagnostics.append(
+                Diagnostic(
+                    "paired_test_unsupported",
+                    "Observation-level paired incremental tests are unavailable for grouped/repeated test observations.",
+                    "warning",
+                )
+            )
         elif task == "regression":
             reference_loss = np.square(y[test] - reference_prediction)
             comparison_loss = np.square(y[test] - comparison_prediction)
             improvement = reference_loss - comparison_loss
-            if len(improvement) < 3 or not np.isfinite(improvement).all() or np.std(improvement, ddof=1) <= 0:
-                diagnostics.append(Diagnostic("paired_test_unsupported",
-                    "The paired squared-loss differences do not have enough finite variation for an ordinary paired loss test.", "warning"))
+            if (
+                len(improvement) < 3
+                or not np.isfinite(improvement).all()
+                or np.std(improvement, ddof=1) <= 0
+            ):
+                diagnostics.append(
+                    Diagnostic(
+                        "paired_test_unsupported",
+                        "The paired squared-loss differences do not have enough finite variation for an ordinary paired loss test.",
+                        "warning",
+                    )
+                )
             else:
                 test_result = ttest_1samp(improvement, 0, nan_policy="raise")
-                inference_parts.append(pd.DataFrame([{"model": f"{comparison} vs {reference}",
-                "reference": reference, "comparison": comparison, "metric": "mse",
-                "observed": float(np.mean(improvement)), "p_value": float(test_result.pvalue),
-                "statistic": float(test_result.statistic), "n_paired": len(improvement),
-                "scheme": "paired_test_observation_squared_loss_t_test",
-                "hypothesis": "equal expected squared prediction loss for the two frozen models",
-                "hypothesis_family": "incremental_performance",
-                "difference_direction": f"positive favors {comparison}"}]))
+                inference_parts.append(
+                    pd.DataFrame(
+                        [
+                            {
+                                "model": f"{comparison} vs {reference}",
+                                "reference": reference,
+                                "comparison": comparison,
+                                "metric": "mse",
+                                "observed": float(np.mean(improvement)),
+                                "p_value": float(test_result.pvalue),
+                                "statistic": float(test_result.statistic),
+                                "n_paired": len(improvement),
+                                "scheme": "paired_test_observation_squared_loss_t_test",
+                                "hypothesis": "equal expected squared prediction loss for the two frozen models",
+                                "hypothesis_family": "incremental_performance",
+                                "difference_direction": f"positive favors {comparison}",
+                            }
+                        ]
+                    )
+                )
         else:
-            ref_correct = reference_prediction == y[test]; cmp_correct = comparison_prediction == y[test]
-            ref_only = int(np.sum(ref_correct & ~cmp_correct)); cmp_only = int(np.sum(~ref_correct & cmp_correct))
+            ref_correct = reference_prediction == y[test]
+            cmp_correct = comparison_prediction == y[test]
+            ref_only = int(np.sum(ref_correct & ~cmp_correct))
+            cmp_only = int(np.sum(~ref_correct & cmp_correct))
             discordant = ref_only + cmp_only
-            p_value = float(binomtest(min(ref_only, cmp_only), discordant, .5, alternative="two-sided").pvalue) if discordant else 1.
-            inference_parts.append(pd.DataFrame([{"model": f"{comparison} vs {reference}",
-                "reference": reference, "comparison": comparison, "metric": "accuracy",
-                "observed": (cmp_correct.mean() - ref_correct.mean()), "p_value": p_value,
-                "reference_only_correct": ref_only, "comparison_only_correct": cmp_only,
-                "n_discordant": discordant, "n_paired": len(test), "scheme": "exact_mcnemar",
-                "hypothesis": "equal marginal accuracy for the two frozen classifiers",
-                "hypothesis_family": "incremental_performance",
-                "difference_direction": f"positive favors {comparison}"}]))
+            p_value = (
+                float(
+                    binomtest(
+                        min(ref_only, cmp_only), discordant, 0.5, alternative="two-sided"
+                    ).pvalue
+                )
+                if discordant
+                else 1.0
+            )
+            inference_parts.append(
+                pd.DataFrame(
+                    [
+                        {
+                            "model": f"{comparison} vs {reference}",
+                            "reference": reference,
+                            "comparison": comparison,
+                            "metric": "accuracy",
+                            "observed": (cmp_correct.mean() - ref_correct.mean()),
+                            "p_value": p_value,
+                            "reference_only_correct": ref_only,
+                            "comparison_only_correct": cmp_only,
+                            "n_discordant": discordant,
+                            "n_paired": len(test),
+                            "scheme": "exact_mcnemar",
+                            "hypothesis": "equal marginal accuracy for the two frozen classifiers",
+                            "hypothesis_family": "incremental_performance",
+                            "difference_direction": f"positive favors {comparison}",
+                        }
+                    ]
+                )
+            )
     if inference_parts:
         tables["inference"] = pd.concat(inference_parts, ignore_index=True, sort=False)
     for name, (prediction, probabilities) in frozen.items():
-        if task == "classification": tables[f"confusion::{name}"] = pd.DataFrame(confusion_matrix(y[test], prediction, labels=np.arange(len(classes))), index=classes, columns=classes)
-    settings = {"task": task, "evaluation_mode": "development_holdout", "cv": cv.to_dict(), "model": asdict(model), "primary_metric": primary_metric,
-                "test_fraction": test_fraction, "test_evaluated_before": test_reused, "n_permutations": n_permutations,
-                "permutation_scheme": "fixed_prediction_test_label_shuffle" if n_permutations else None,
-                "interval_iterations": interval_iterations, "confidence": confidence, "classes": classes,
-                "validation_scope": "development plus protected internal test",
-                "primary_comparison": list(primary_comparison) if primary_comparison else None}
-    settings["resolved_search_space"] = (model.parameter_grid or _default_grid(task, model)) if cv.tune else {}
-    settings["resolved_tuning_metric"] = (model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy")) if cv.tune else None
+        if task == "classification":
+            tables[f"confusion::{name}"] = pd.DataFrame(
+                confusion_matrix(y[test], prediction, labels=np.arange(len(classes))),
+                index=classes,
+                columns=classes,
+            )
+    settings = {
+        "task": task,
+        "evaluation_mode": "development_holdout",
+        "cv": cv.to_dict(),
+        "model": asdict(model),
+        "primary_metric": primary_metric,
+        "test_fraction": test_fraction,
+        "test_evaluated_before": test_reused,
+        "n_permutations": n_permutations,
+        "permutation_scheme": "fixed_prediction_test_label_shuffle" if n_permutations else None,
+        "interval_iterations": interval_iterations,
+        "confidence": confidence,
+        "classes": classes,
+        "validation_scope": "development plus protected internal test",
+        "primary_comparison": list(primary_comparison) if primary_comparison else None,
+    }
+    settings["resolved_search_space"] = (
+        (model.parameter_grid or _default_grid(task, model)) if cv.tune else {}
+    )
+    settings["resolved_tuning_metric"] = (
+        (model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy"))
+        if cv.tune
+        else None
+    )
     if n_permutations:
         import plotly.graph_objects as go
+
         null = tables["permutation_scores"]
         evidence = go.Figure()
         for name in aligned:
-            evidence.add_histogram(x=null.loc[null.model.eq(name), "score"], name=name, opacity=.58)
-            evidence.add_vline(x=float(metrics.loc[metrics.model.eq(name), primary_metric].iloc[0]),
-                               line_dash="dash", annotation_text=f"{name} observed")
-        evidence.update_layout(barmode="overlay", template="plotly_white", height=410,
-                               title={"text": "Fixed-prediction test-label permutation", "x": .02},
-                               xaxis_title=primary_metric, yaxis_title="Null count")
+            evidence.add_histogram(
+                x=null.loc[null.model.eq(name), "score"], name=name, opacity=0.58
+            )
+            evidence.add_vline(
+                x=float(metrics.loc[metrics.model.eq(name), primary_metric].iloc[0]),
+                line_dash="dash",
+                annotation_text=f"{name} observed",
+            )
+        evidence.update_layout(
+            barmode="overlay",
+            template="plotly_white",
+            height=410,
+            title={"text": "Fixed-prediction test-label permutation", "x": 0.02},
+            xaxis_title=primary_metric,
+            yaxis_title="Null count",
+        )
     else:
         evidence = None
-    return AnalysisResult("prediction", settings=settings, results={"n_observations": len(y), "n_excluded": int((~observed).sum()),
-        "n_development": len(train), "n_test": len(test), "row_ids": raw.index.tolist(), "development_ids": raw.index[train].tolist(),
-        "test_ids": raw.index[test].tolist(), "test_evaluated_before": test_reused,
-        "validation_scope": "development plus protected internal test", "elapsed_seconds": time.perf_counter() - started}, diagnostics=diagnostics,
-        provenance={"software_versions": software_versions(), "seed": cv.seed, "development_ids": raw.index[train].tolist(), "test_ids": raw.index[test].tolist(),
-                    "unit_of_independence": "group" if groups is not None else "observation", "predictor_hashes": {name: dataframe_hash(X) for name, X in aligned.items()},
-                    "outcome_hash": dataframe_hash(outcome.to_frame()), "aggregation": "One frozen-model score over the protected independent-test observations."},
-        tables=tables, figures={"permutation_null": evidence} if evidence is not None else {})
+    return AnalysisResult(
+        "prediction",
+        settings=settings,
+        results={
+            "n_observations": len(y),
+            "n_excluded": int((~observed).sum()),
+            "n_development": len(train),
+            "n_test": len(test),
+            "row_ids": raw.index.tolist(),
+            "development_ids": raw.index[train].tolist(),
+            "test_ids": raw.index[test].tolist(),
+            "test_evaluated_before": test_reused,
+            "validation_scope": "development plus protected internal test",
+            "elapsed_seconds": time.perf_counter() - started,
+        },
+        diagnostics=diagnostics,
+        provenance={
+            "software_versions": software_versions(),
+            "seed": cv.seed,
+            "development_ids": raw.index[train].tolist(),
+            "test_ids": raw.index[test].tolist(),
+            "unit_of_independence": "group" if groups is not None else "observation",
+            "predictor_hashes": {name: dataframe_hash(X) for name, X in aligned.items()},
+            "outcome_hash": dataframe_hash(outcome.to_frame()),
+            "aggregation": "One frozen-model score over the protected independent-test observations.",
+        },
+        tables=tables,
+        figures={"permutation_null": evidence} if evidence is not None else {},
+    )

@@ -14,7 +14,13 @@ def verbal_report_data():
     return pd.DataFrame(
         {
             "participant_id": ["p1", "p1", "p2", "p3", "p4"],
-            "report": ["Café isn't quiet. 雨です！", "Repeated words here.", "Repeated words here.", "  ", None],
+            "report": [
+                "Café isn't quiet. 雨です！",
+                "Repeated words here.",
+                "Repeated words here.",
+                "  ",
+                None,
+            ],
             "ITEM_1": [1, 2, 3, np.nan, 4],
             "ITEM_2": [2, 3, 4, 5, 1],
             "condition": ["a", "a", "a", "a", "b"],
@@ -23,13 +29,18 @@ def verbal_report_data():
     )
 
 
-def test_audit_reports_roles_families_missing_duplicates_and_repeated_participants(verbal_report_data):
+def test_audit_reports_roles_families_missing_duplicates_and_repeated_participants(
+    verbal_report_data,
+):
     audit = audit_dataset(verbal_report_data)
     assert audit.observations == 5
     assert audit.variables == 5
     assert audit.roles == {
-        "participant_id": "group", "report": "text", "ITEM_1": "categorical",
-        "ITEM_2": "categorical", "condition": "categorical",
+        "participant_id": "group",
+        "report": "text",
+        "ITEM_1": "categorical",
+        "ITEM_2": "categorical",
+        "condition": "categorical",
     }
     assert audit.item_families == {"ITEM": ["ITEM_1", "ITEM_2"]}
     row = audit.columns.set_index("variable").loc["report"]
@@ -41,7 +52,13 @@ def test_audit_reports_roles_families_missing_duplicates_and_repeated_participan
     assert row["word_count_max"] == 4
     assert row["language"] == "unknown"
     diagnostic_codes = {diagnostic.code for diagnostic in audit.diagnostics}
-    assert {"repeated_identifiers", "missing_values", "blank_text", "duplicate_text", "class_imbalance"} <= diagnostic_codes
+    assert {
+        "repeated_identifiers",
+        "missing_values",
+        "blank_text",
+        "duplicate_text",
+        "class_imbalance",
+    } <= diagnostic_codes
 
 
 def test_text_derivation_preserves_index_missingness_and_unicode_counts(verbal_report_data):
@@ -78,11 +95,17 @@ def test_audit_diagnoses_empty_constant_mixed_and_nonfinite_values():
     empty = audit_dataset(pd.DataFrame(columns=["report"]))
     assert empty.observations == 0
     assert empty.roles == {"report": "unknown"}
-    assert any(item.code == "empty_dataset" and item.severity == "error" for item in empty.diagnostics)
-    frame = pd.DataFrame({"constant": [7, 7, 7], "mixed": ["word", 1, None], "number": [np.inf, 0, np.nan]})
+    assert any(
+        item.code == "empty_dataset" and item.severity == "error" for item in empty.diagnostics
+    )
+    frame = pd.DataFrame(
+        {"constant": [7, 7, 7], "mixed": ["word", 1, None], "number": [np.inf, 0, np.nan]}
+    )
     audit = audit_dataset(frame)
     assert audit.roles["mixed"] == "unknown"
-    assert {"constant_variable", "mixed_values", "nonfinite_values"} <= {item.code for item in audit.diagnostics}
+    assert {"constant_variable", "mixed_values", "nonfinite_values"} <= {
+        item.code for item in audit.diagnostics
+    }
     with pytest.raises(ValueError, match="non-string observed"):
         derive_text_variables(frame, ["mixed"])
 
@@ -116,7 +139,9 @@ def test_text_derivation_rejects_overwrites_unknown_columns_and_duplicates():
 
 
 def test_duplicate_rows_and_identifiers_are_not_silently_removed():
-    frame = pd.DataFrame({"id": ["a", "b", "b"], "report": ["One sentence", "Another sentence", "Another sentence"]})
+    frame = pd.DataFrame(
+        {"id": ["a", "b", "b"], "report": ["One sentence", "Another sentence", "Another sentence"]}
+    )
     audit = audit_dataset(frame)
     assert audit.duplicate_rows == 1
     assert audit.observations == 3
@@ -125,7 +150,9 @@ def test_duplicate_rows_and_identifiers_are_not_silently_removed():
 
 
 def test_empty_selection_and_empty_text_keep_well_defined_outputs():
-    frame = pd.DataFrame({"report": ["", "!!!", "First line\nSecond line", pd.NA]}, index=["a", "b", "c", "d"])
+    frame = pd.DataFrame(
+        {"report": ["", "!!!", "First line\nSecond line", pd.NA]}, index=["a", "b", "c", "d"]
+    )
     none, definitions = derive_text_variables(frame, [])
     pd.testing.assert_index_equal(none.index, frame.index)
     assert none.shape == (4, 0)
@@ -139,7 +166,9 @@ def test_empty_selection_and_empty_text_keep_well_defined_outputs():
 
 
 def test_role_heuristics_do_not_claim_questionnaire_validity_or_language():
-    frame = pd.DataFrame({"age": range(30), "scale_10": range(30), "scale_2": range(30), "id": range(30)})
+    frame = pd.DataFrame(
+        {"age": range(30), "scale_10": range(30), "scale_2": range(30), "id": range(30)}
+    )
     audit = audit_dataset(frame)
     assert audit.roles["age"] == "continuous"
     assert audit.item_families["scale"] == ["scale_2", "scale_10"]
@@ -149,10 +178,16 @@ def test_role_heuristics_do_not_claim_questionnaire_validity_or_language():
 
 
 def test_item_family_candidates_handle_reverse_suffixes_strings_and_timepoint_penalties():
-    frame = pd.DataFrame({
-        "q01": ["1", "2", "3"], "q02": ["1", "2", "3"], "q03_rev": ["1", "2", "3"],
-        "time_1": [1, 2, 3], "time_2": [2, 3, 4], "participant_id": [1, 2, 3],
-    })
+    frame = pd.DataFrame(
+        {
+            "q01": ["1", "2", "3"],
+            "q02": ["1", "2", "3"],
+            "q03_rev": ["1", "2", "3"],
+            "time_1": [1, 2, 3],
+            "time_2": [2, 3, 4],
+            "participant_id": [1, 2, 3],
+        }
+    )
     audit = audit_dataset(frame)
     assert audit.item_families["q"] == ["q01", "q02", "q03_rev"]
     assert audit.item_family_candidates["q"].reverse_items == ("q03_rev",)

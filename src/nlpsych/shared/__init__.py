@@ -1,11 +1,12 @@
 """UI-independent result and diagnostic contracts used throughout NLPsych V2."""
+
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 from importlib import metadata
-import json
 from typing import Any
 from uuid import uuid4
 
@@ -45,14 +46,18 @@ def json_safe(value: Any) -> Any:
 
 
 def configuration_hash(value: Any) -> str:
-    return sha256(json.dumps(json_safe(value), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return sha256(
+        json.dumps(json_safe(value), sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
 
 
 def dataframe_hash(frame: pd.DataFrame) -> str:
     try:
         return _dataframe_hash(frame)
     except UnicodeError as error:
-        raise ValueError("Dataset text or labels contain an unpaired Unicode surrogate; provide valid Unicode before analysis.") from error
+        raise ValueError(
+            "Dataset text or labels contain an unpaired Unicode surrogate; provide valid Unicode before analysis."
+        ) from error
 
 
 def _dataframe_hash(frame: pd.DataFrame) -> str:
@@ -62,6 +67,7 @@ def _dataframe_hash(frame: pd.DataFrame) -> str:
     digest.update(str([(str(c), str(d)) for c, d in frame.dtypes.items()]).encode())
     digest.update(str(frame.index.names).encode())
     digest.update(str(frame.index.dtype).encode())
+
     # pandas object hashing can equate a numeric scalar with its string form.
     # Preserve semantic scalar kinds so a type-changing upload invalidates caches.
     def scalar_kind(value):
@@ -74,6 +80,7 @@ def _dataframe_hash(frame: pd.DataFrame) -> str:
         if isinstance(value, (int, float, complex, np.number)):
             return "number"
         return type(value).__name__
+
     for column in frame:
         if frame[column].dtype == object:
             kinds = frame[column].map(scalar_kind)
@@ -81,15 +88,31 @@ def _dataframe_hash(frame: pd.DataFrame) -> str:
         elif isinstance(frame[column].dtype, pd.CategoricalDtype):
             digest.update(repr(frame[column].dtype).encode())
     if frame.index.dtype == object:
-        digest.update(pd.util.hash_pandas_object(pd.Series(frame.index).map(scalar_kind), index=False).values.tobytes())
+        digest.update(
+            pd.util.hash_pandas_object(
+                pd.Series(frame.index).map(scalar_kind), index=False
+            ).values.tobytes()
+        )
     return digest.hexdigest()
 
 
 def software_versions() -> dict[str, str]:
     import platform
+
     versions = {"python": platform.python_version()}
-    for name in ("nlpsych", "numpy", "pandas", "scipy", "scikit-learn", "statsmodels",
-                 "sentence-transformers", "transformers", "umap-learn", "bertopic", "hdbscan"):
+    for name in (
+        "nlpsych",
+        "numpy",
+        "pandas",
+        "scipy",
+        "scikit-learn",
+        "statsmodels",
+        "sentence-transformers",
+        "transformers",
+        "umap-learn",
+        "bertopic",
+        "hdbscan",
+    ):
         try:
             versions[name] = metadata.version(name)
         except metadata.PackageNotFoundError:
@@ -139,9 +162,20 @@ class SavedAnalysis:
         return self.result.analysis_type
 
     def configuration(self) -> dict[str, Any]:
-        return json_safe({"id": self.id, "name": self.name, "analysis_type": self.analysis_type,
-                          "inputs": self.result.inputs, "settings": self.result.settings,
-                          "provenance": self.result.provenance, "data_hash": self.data_hash,
-                          "dependencies": self.dependencies, "created_at": self.created_at,
-                          "include_in_report": self.include_in_report, "stale": self.stale,
-                          "stale_reason": self.stale_reason, "researcher_note": self.researcher_note})
+        return json_safe(
+            {
+                "id": self.id,
+                "name": self.name,
+                "analysis_type": self.analysis_type,
+                "inputs": self.result.inputs,
+                "settings": self.result.settings,
+                "provenance": self.result.provenance,
+                "data_hash": self.data_hash,
+                "dependencies": self.dependencies,
+                "created_at": self.created_at,
+                "include_in_report": self.include_in_report,
+                "stale": self.stale,
+                "stale_reason": self.stale_reason,
+                "researcher_note": self.researcher_note,
+            }
+        )

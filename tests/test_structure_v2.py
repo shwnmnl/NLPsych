@@ -5,13 +5,21 @@ import pandas as pd
 import pytest
 from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silhouette_score
 
-from nlpsych.structure import (RerunSpec, cluster_diagnostics, collapse_resampled_labels,
-                               compare_structures, fit_structure, match_clusters, run_stability, topic_quality)
+from nlpsych.structure import (
+    RerunSpec,
+    cluster_diagnostics,
+    collapse_resampled_labels,
+    compare_structures,
+    fit_structure,
+    match_clusters,
+    run_stability,
+    topic_quality,
+)
 
 
 def fixture_data():
     rng = np.random.default_rng(55)
-    embeddings = np.r_[rng.normal([3, 1], .15, (10, 2)), rng.normal([-3, -1], .15, (10, 2))]
+    embeddings = np.r_[rng.normal([3, 1], 0.15, (10, 2)), rng.normal([-3, -1], 0.15, (10, 2))]
     texts = ["alpha beta shared text"] * 10 + ["gamma delta shared text"] * 10
     metadata = pd.DataFrame({"source_column": ["response"] * 20, "index": range(20)})
     return texts, embeddings, metadata
@@ -20,31 +28,45 @@ def fixture_data():
 class FakeTopicModel:
     def __init__(self, texts, labels):
         self.texts, self.labels = texts, labels
-        self.hdbscan_model = SimpleNamespace(labels_=1 - labels, cluster_persistence_=np.array([.7, .9]))
+        self.hdbscan_model = SimpleNamespace(
+            labels_=1 - labels, cluster_persistence_=np.array([0.7, 0.9])
+        )
 
     def get_topic(self, topic):
-        return [(word, .5) for word in (["alpha", "beta"] if topic == 0 else ["gamma", "delta"])]
+        return [(word, 0.5) for word in (["alpha", "beta"] if topic == 0 else ["gamma", "delta"])]
 
     def get_topic_info(self):
         topics, counts = np.unique(self.labels, return_counts=True)
         return pd.DataFrame({"Topic": topics, "Count": counts})
 
     def get_representative_docs(self):
-        return {int(topic): [text for text, label in zip(self.texts, self.labels) if label == topic][:2]
-                for topic in np.unique(self.labels)}
+        return {
+            int(topic): [text for text, label in zip(self.texts, self.labels) if label == topic][:2]
+            for topic in np.unique(self.labels)
+        }
 
 
 def fake_fitter(texts, embeddings, **settings):
     labels = (embeddings[:, 0] < 0).astype(int)
-    return FakeTopicModel(texts, labels), labels, np.ones(len(labels)) * .9
+    return FakeTopicModel(texts, labels), labels, np.ones(len(labels)) * 0.9
 
 
 def reference_result():
     texts, embeddings, metadata = fixture_data()
-    return fit_structure(texts, embeddings, metadata,
-                          settings={"cluster_reduce_method": "pca", "cluster_reduce_n_components": 2,
-                                    "hdbscan_min_cluster_size": 2, "top_n_words": 3},
-                          representation_id="representation_fixture", inputs=("response",), fitter=fake_fitter)
+    return fit_structure(
+        texts,
+        embeddings,
+        metadata,
+        settings={
+            "cluster_reduce_method": "pca",
+            "cluster_reduce_n_components": 2,
+            "hdbscan_min_cluster_size": 2,
+            "top_n_words": 3,
+        },
+        representation_id="representation_fixture",
+        inputs=("response",),
+        fitter=fake_fitter,
+    )
 
 
 def test_cluster_geometry_agrees_with_sklearn_and_excludes_noise():
@@ -52,27 +74,43 @@ def test_cluster_geometry_agrees_with_sklearn_and_excludes_noise():
     labels = np.r_[np.zeros(10, int), np.ones(9, int), -1]
     result = cluster_diagnostics(embeddings, labels)
     mask = labels != -1
-    assert result["metrics"]["noise_fraction"] == pytest.approx(.05)
-    assert result["metrics"]["silhouette_cosine_original"] == pytest.approx(silhouette_score(embeddings[mask], labels[mask], metric="cosine"))
-    assert result["metrics"]["davies_bouldin_euclidean_original"] == pytest.approx(davies_bouldin_score(embeddings[mask], labels[mask]))
-    assert result["metrics"]["calinski_harabasz_euclidean_original"] == pytest.approx(calinski_harabasz_score(embeddings[mask], labels[mask]))
+    assert result["metrics"]["noise_fraction"] == pytest.approx(0.05)
+    assert result["metrics"]["silhouette_cosine_original"] == pytest.approx(
+        silhouette_score(embeddings[mask], labels[mask], metric="cosine")
+    )
+    assert result["metrics"]["davies_bouldin_euclidean_original"] == pytest.approx(
+        davies_bouldin_score(embeddings[mask], labels[mask])
+    )
+    assert result["metrics"]["calinski_harabasz_euclidean_original"] == pytest.approx(
+        calinski_harabasz_score(embeddings[mask], labels[mask])
+    )
 
 
 def test_hdbscan_persistence_is_mapped_using_memberships_not_topic_number():
     result = reference_result()
     persistence = result.tables["cluster_diagnostics"].set_index("topic_id")["hdbscan_persistence"]
-    assert persistence[0] == .9
-    assert persistence[1] == .7
+    assert persistence[0] == 0.9
+    assert persistence[1] == 0.7
 
 
 def test_topic_document_map_wraps_complete_html_safe_hover_text():
     texts, embeddings, metadata = fixture_data()
-    texts[0] = "A deliberately long narrative that should wrap across several readable hover lines while retaining every word and the literal <context> marker."
+    texts[0] = (
+        "A deliberately long narrative that should wrap across several readable hover lines while retaining every word and the literal <context> marker."
+    )
     result = fit_structure(
-        texts, embeddings, metadata,
-        settings={"cluster_reduce_method": "pca", "cluster_reduce_n_components": 2,
-                  "hdbscan_min_cluster_size": 2, "top_n_words": 3},
-        representation_id="representation_fixture", inputs=("response",), fitter=fake_fitter,
+        texts,
+        embeddings,
+        metadata,
+        settings={
+            "cluster_reduce_method": "pca",
+            "cluster_reduce_n_components": 2,
+            "hdbscan_min_cluster_size": 2,
+            "top_n_words": 3,
+        },
+        representation_id="representation_fixture",
+        inputs=("response",),
+        fitter=fake_fitter,
     )
     customdata = [row for trace in result.figures["document_map"].data for row in trace.customdata]
     wrapped = next(str(row[3]) for row in customdata if str(row[2]) == "0")
@@ -86,7 +124,9 @@ def test_topic_document_map_wraps_complete_html_safe_hover_text():
 def test_degenerate_cluster_solutions_have_explicit_undefined_metrics(labels):
     result = cluster_diagnostics(np.eye(4), labels)
     assert np.isnan(result["metrics"]["silhouette_cosine_original"])
-    assert any(diagnostic.code == "cluster_geometry_undefined" for diagnostic in result["diagnostics"])
+    assert any(
+        diagnostic.code == "cluster_geometry_undefined" for diagnostic in result["diagnostics"]
+    )
 
 
 def test_label_permutations_match_perfectly_and_missing_support_is_explicit():
@@ -111,15 +151,25 @@ def test_saved_solution_comparison_uses_identity_not_raw_topic_numbers():
 
     def split_fitter(texts, embeddings, **settings):
         labels = np.where(embeddings[:, 0] >= 0, np.arange(len(texts)) % 2, 7)
-        return FakeTopicModel(texts, labels), labels, np.full(len(labels), .8)
+        return FakeTopicModel(texts, labels), labels, np.full(len(labels), 0.8)
 
     candidate = fit_structure(
-        texts, embeddings, metadata,
-        settings={"cluster_reduce_method": "pca", "cluster_reduce_n_components": 2,
-                  "hdbscan_min_cluster_size": 2, "top_n_words": 3},
-        representation_id="representation_fixture", inputs=("response",), fitter=split_fitter,
+        texts,
+        embeddings,
+        metadata,
+        settings={
+            "cluster_reduce_method": "pca",
+            "cluster_reduce_n_components": 2,
+            "hdbscan_min_cluster_size": 2,
+            "top_n_words": 3,
+        },
+        representation_id="representation_fixture",
+        inputs=("response",),
+        fitter=split_fitter,
     )
-    result = compare_structures(reference, candidate, reference_id="reference", candidate_id="candidate")
+    result = compare_structures(
+        reference, candidate, reference_id="reference", candidate_id="candidate"
+    )
     assert result.analysis_type == "structure_comparison"
     assert result.provenance["analysis_dependencies"] == ["reference", "candidate"]
     assert result.results["shared_unique_documents"] == 20
@@ -133,14 +183,20 @@ def test_resample_duplicates_are_collapsed_with_conflicts_and_ties_reported():
     result = collapse_resampled_labels(["a", "a", "b", "b", "b"], [0, 1, 2, 2, 3])
     assert result["document_ids"] == ["a", "b"]
     assert result["labels"].tolist() == [-1, 2]
-    assert result["duplicate_rows"] == 3 and result["conflicting_identities"] == 2 and result["tied_identities"] == 1
+    assert (
+        result["duplicate_rows"] == 3
+        and result["conflicting_identities"] == 2
+        and result["tied_identities"] == 1
+    )
     with pytest.raises(ValueError, match="unique"):
         match_clusters(["a"], [0], ["a", "a"], [0, 0])
 
 
 def test_document_npmi_has_hand_computable_scores_and_absent_term_accounting():
-    result = topic_quality(["alpha beta", "alpha beta", "gamma delta", "gamma delta"],
-                            {0: ["alpha", "beta"], 1: ["alpha", "gamma"], 2: ["absent", "gamma"]})
+    result = topic_quality(
+        ["alpha beta", "alpha beta", "gamma delta", "gamma delta"],
+        {0: ["alpha", "beta"], 1: ["alpha", "gamma"], 2: ["absent", "gamma"]},
+    )
     quality = result["topics"].set_index("topic_id")
     assert quality.loc[0, "document_npmi"] == pytest.approx(1)
     assert quality.loc[1, "document_npmi"] == pytest.approx(-1)
@@ -150,17 +206,25 @@ def test_document_npmi_has_hand_computable_scores_and_absent_term_accounting():
 
 
 def test_bootstrap_representatives_use_distinct_document_identities():
-    result = topic_quality(["alpha beta"] * 7, {0: ["alpha", "beta"]},
-                            embeddings=np.array([[1., 1.]] * 5 + [[1., .9], [1., .8]]),
-                            labels=np.zeros(7, int), document_ids=["a"] * 5 + ["b", "c"],
-                            representative_n=3)
+    result = topic_quality(
+        ["alpha beta"] * 7,
+        {0: ["alpha", "beta"]},
+        embeddings=np.array([[1.0, 1.0]] * 5 + [[1.0, 0.9], [1.0, 0.8]]),
+        labels=np.zeros(7, int),
+        document_ids=["a"] * 5 + ["b", "c"],
+        representative_n=3,
+    )
     assert len(result["representative_ids"][0]) == 3
     assert set(result["representative_ids"][0]) == {"a", "b", "c"}
 
 
 def test_bounded_reruns_preserve_separate_solutions_and_bootstrap_unique_coverage():
-    result = run_stability(reference_result(), [RerunSpec("seed", 15), RerunSpec("bootstrap", 16)],
-                            reference_id="reference_fixture", fitter=fake_fitter)
+    result = run_stability(
+        reference_result(),
+        [RerunSpec("seed", 15), RerunSpec("bootstrap", 16)],
+        reference_id="reference_fixture",
+        fitter=fake_fitter,
+    )
     assert result.results["completed"] == 2 and len(result.results["solutions"]) == 2
     reruns = result.tables["reruns"].set_index("kind")
     assert reruns.loc["seed", "weighted_reference_jaccard"] == pytest.approx(1)
@@ -175,8 +239,11 @@ def test_bounded_reruns_preserve_separate_solutions_and_bootstrap_unique_coverag
 
 
 def test_failed_reruns_are_retained_and_budget_limits_are_enforced():
-    result = run_stability(reference_result(), [RerunSpec("parameter", 12, {"hdbscan_min_cluster_size": 100}),
-                                                RerunSpec("seed", 13)], fitter=fake_fitter)
+    result = run_stability(
+        reference_result(),
+        [RerunSpec("parameter", 12, {"hdbscan_min_cluster_size": 100}), RerunSpec("seed", 13)],
+        fitter=fake_fitter,
+    )
     assert result.results["completed"] == 1
     assert result.tables["reruns"]["status"].tolist() == ["failed", "completed"]
     with pytest.raises(ValueError, match="twenty"):
@@ -193,19 +260,33 @@ def test_no_shared_documents_does_not_claim_stability():
 def test_embedding_memory_budget_rejects_batch_before_any_fits():
     def unexpected_fit(*args, **kwargs):
         pytest.fail("The memory budget must be checked before fitting.")
+
     with pytest.raises(ValueError, match="budget"):
-        run_stability(reference_result(), [RerunSpec("seed", 12)],
-                      max_embedding_bytes=1, fitter=unexpected_fit)
+        run_stability(
+            reference_result(),
+            [RerunSpec("seed", 12)],
+            max_embedding_bytes=1,
+            fitter=unexpected_fit,
+        )
 
 
 def test_resampling_and_parameter_perturbations_keep_fitting_seed_fixed():
     seen = []
+
     def capture(texts, embeddings, **settings):
         seen.append(settings.copy())
         return fake_fitter(texts, embeddings, **settings)
+
     reference = reference_result()
-    run_stability(reference, [RerunSpec("bootstrap", 171), RerunSpec("parameter", 172, {"hdbscan_min_cluster_size": 3}),
-                               RerunSpec("seed", 173)], fitter=capture)
+    run_stability(
+        reference,
+        [
+            RerunSpec("bootstrap", 171),
+            RerunSpec("parameter", 172, {"hdbscan_min_cluster_size": 3}),
+            RerunSpec("seed", 173),
+        ],
+        fitter=capture,
+    )
     assert [config["random_state"] for config in seen] == [42, 42, 173]
     assert seen[1]["hdbscan_min_cluster_size"] == 3
 
@@ -215,9 +296,13 @@ def test_bootstrap_saved_solution_replays_from_original_representation():
     validation = run_stability(reference, [RerunSpec("bootstrap", 81)], fitter=fake_fitter)
     saved = validation.results["solutions"][0]
     texts, embeddings, metadata = fixture_data()
-    replayed = fit_structure(texts, embeddings, metadata, settings=saved.settings,
-                              sample_positions=saved.provenance["sample_positions"], fitter=fake_fitter)
+    replayed = fit_structure(
+        texts,
+        embeddings,
+        metadata,
+        settings=saved.settings,
+        sample_positions=saved.provenance["sample_positions"],
+        fitter=fake_fitter,
+    )
     np.testing.assert_array_equal(replayed.results["labels"], saved.results["labels"])
     assert replayed.results["document_ids"] == saved.results["document_ids"]
-
-

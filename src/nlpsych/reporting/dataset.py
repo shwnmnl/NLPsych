@@ -1,8 +1,9 @@
 """Lossless scalar dataset exchange without pickle or arbitrary object loading."""
+
 from __future__ import annotations
 
-from datetime import date, datetime
 import json
+from datetime import date, datetime
 from pathlib import Path
 
 import numpy as np
@@ -49,12 +50,23 @@ def _decode(value):
 
 
 def serialize_dataset(frame):
-    values = {"format": "nlpsych-dataframe-v1", "columns": list(frame.columns),
-              "index": [_encode(v) for v in frame.index], "index_name": frame.index.name,
-              "index_dtype": str(frame.index.dtype), "data": [[_encode(v) for v in row] for row in frame.itertuples(index=False, name=None)],
-              "dtypes": {str(c): str(t) for c, t in frame.dtypes.items()},
-              "categories": {c: {"values": [_encode(v) for v in frame[c].cat.categories], "ordered": frame[c].cat.ordered}
-                             for c in frame if isinstance(frame[c].dtype, pd.CategoricalDtype)}}
+    values = {
+        "format": "nlpsych-dataframe-v1",
+        "columns": list(frame.columns),
+        "index": [_encode(v) for v in frame.index],
+        "index_name": frame.index.name,
+        "index_dtype": str(frame.index.dtype),
+        "data": [[_encode(v) for v in row] for row in frame.itertuples(index=False, name=None)],
+        "dtypes": {str(c): str(t) for c, t in frame.dtypes.items()},
+        "categories": {
+            c: {
+                "values": [_encode(v) for v in frame[c].cat.categories],
+                "ordered": frame[c].cat.ordered,
+            }
+            for c in frame
+            if isinstance(frame[c].dtype, pd.CategoricalDtype)
+        },
+    }
     return json.dumps(values, ensure_ascii=False, allow_nan=False)
 
 
@@ -63,14 +75,25 @@ def deserialize_dataset(value):
     record = json.loads(value) if isinstance(value, (str, bytes, bytearray)) else value
     if record.get("format") != "nlpsych-dataframe-v1":
         raise ValueError("Expected an NLPsych dataset JSON or the original CSV.")
-    index = pd.Index([_decode(v) for v in record["index"]], dtype=record["index_dtype"], name=record.get("index_name"))
+    index = pd.Index(
+        [_decode(v) for v in record["index"]],
+        dtype=record["index_dtype"],
+        name=record.get("index_name"),
+    )
     # Preserve object-column scalar types before applying the recorded dtype.
-    frame = pd.DataFrame({name: pd.Series([_decode(row[j]) for row in record["data"]], index=index, dtype=object)
-                          for j, name in enumerate(record["columns"])}, index=index)
+    frame = pd.DataFrame(
+        {
+            name: pd.Series([_decode(row[j]) for row in record["data"]], index=index, dtype=object)
+            for j, name in enumerate(record["columns"])
+        },
+        index=index,
+    )
     for name, dtype in record["dtypes"].items():
         if name in record.get("categories", {}):
             category = record["categories"][name]
-            dtype = pd.CategoricalDtype([_decode(v) for v in category["values"]], ordered=category["ordered"])
+            dtype = pd.CategoricalDtype(
+                [_decode(v) for v in category["values"]], ordered=category["ordered"]
+            )
         frame[name] = frame[name].astype(dtype)
     return frame
 

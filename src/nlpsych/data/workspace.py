@@ -7,18 +7,16 @@ the existing spaCy descriptive statistics API.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import re
+from dataclasses import dataclass
 from typing import Any, Iterable
 
 import numpy as np
 import pandas as pd
 from pandas.api.types import is_bool_dtype, is_numeric_dtype, is_scalar
 
-from nlpsych.shared import Diagnostic
-from nlpsych.shared import configuration_hash, dataframe_hash
-
+from nlpsych.shared import Diagnostic, configuration_hash, dataframe_hash
 
 WORD_PATTERN = re.compile(r"[^\W_]+(?:['’][^\W_]+)*", re.UNICODE)
 SENTENCE_BOUNDARY = re.compile(r"[.!?。！？]+|[\r\n]+")
@@ -43,26 +41,42 @@ TEXT_NAME_PATTERN = re.compile(
 # the middle item remains the compact method record saved in provenance.
 TEXT_COUNT_CATALOG: dict[str, tuple[str, str, str]] = {
     "word_count": (
-        "Word count", "Unicode letter/number tokens with internal apostrophes",
+        "Word count",
+        "Unicode letter/number tokens with internal apostrophes",
         "Number of word-like units made from letters or numbers. Apostrophes inside words are retained; blank text is 0 and missing text remains missing.",
     ),
     "log_word_count": (
-        "Log word count", "natural log1p(word_count)",
+        "Log word count",
+        "natural log1p(word_count)",
         "Natural logarithm of 1 plus the word count. This compresses large differences in response length while keeping a blank response at 0.",
     ),
     "character_count": (
-        "Character count", "Unicode code points, including whitespace",
+        "Character count",
+        "Unicode code points, including whitespace",
         "Number of characters in the response, including letters, numbers, punctuation, spaces, and line breaks. Missing text remains missing.",
     ),
     "sentence_count": (
-        "Sentence count", "word-containing segments separated by terminal punctuation or newlines",
+        "Sentence count",
+        "word-containing segments separated by terminal punctuation or newlines",
         "Number of word-containing segments separated by sentence-ending punctuation or line breaks. Blank text is 0 and missing text remains missing.",
     ),
 }
 COLUMN_FIELDS = [
-    "variable", "dtype", "detected_role", "non_missing", "missing", "missing_fraction",
-    "unique", "blank", "duplicate_texts", "word_count_mean", "word_count_median",
-    "word_count_min", "word_count_max", "character_count_mean", "largest_category_fraction",
+    "variable",
+    "dtype",
+    "detected_role",
+    "non_missing",
+    "missing",
+    "missing_fraction",
+    "unique",
+    "blank",
+    "duplicate_texts",
+    "word_count_mean",
+    "word_count_median",
+    "word_count_min",
+    "word_count_max",
+    "character_count_mean",
+    "largest_category_fraction",
     "language",
 ]
 
@@ -82,6 +96,7 @@ class DatasetAudit:
 @dataclass(frozen=True)
 class ItemFamilyCandidate:
     """A naming-and-coding suggestion that requires researcher confirmation."""
+
     name: str
     columns: tuple[str, ...]
     score: float
@@ -100,8 +115,14 @@ def audit_fingerprint(df: pd.DataFrame, diagnostic: Diagnostic) -> str:
     """Fingerprint the data relevant to a review so stale decisions are ignored."""
     variables = tuple(column for column in diagnostic.variables if column in df)
     data_hash = dataframe_hash(df[list(variables)]) if variables else dataframe_hash(df)
-    return configuration_hash({"code": diagnostic.code, "variables": variables, "data": data_hash,
-                               "message": diagnostic.message})
+    return configuration_hash(
+        {
+            "code": diagnostic.code,
+            "variables": variables,
+            "data": data_hash,
+            "message": diagnostic.message,
+        }
+    )
 
 
 def _validate_frame(df: pd.DataFrame) -> None:
@@ -112,12 +133,16 @@ def _validate_frame(df: pd.DataFrame) -> None:
     if any(not isinstance(c, str) or not c.strip() for c in df.columns):
         raise ValueError("dataset column names must be non-empty strings")
     if isinstance(df.index, pd.MultiIndex) or not df.index.is_unique:
-        raise ValueError("dataset requires a single, unique row index; assign stable row identifiers first")
+        raise ValueError(
+            "dataset requires a single, unique row index; assign stable row identifiers first"
+        )
     if df.index.hasnans:
         raise ValueError("dataset row identifiers must not be missing")
     for column in df.columns:
         if not all(is_scalar(value) for value in df[column]):
-            raise ValueError(f"column {column!r} contains non-scalar values; use a rectangular table")
+            raise ValueError(
+                f"column {column!r} contains non-scalar values; use a rectangular table"
+            )
 
 
 def _text_counts(text: str) -> tuple[int, int, int]:
@@ -157,7 +182,10 @@ def _candidate_family_details(df: pd.DataFrame) -> dict[str, ItemFamilyCandidate
         indices = [index for index, _, _ in items]
         columns = tuple(column for _, column, _ in items)
         level_sets = [_ordinal_values(df[column]) or set() for column in columns]
-        evidence = ["shared stem and numbered item suffixes", "numeric or numeric-like ordinal coding"]
+        evidence = [
+            "shared stem and numbered item suffixes",
+            "numeric or numeric-like ordinal coding",
+        ]
         score = 0.65
         compatible = all(levels == level_sets[0] for levels in level_sets[1:])
         overlapping = all(bool(levels & level_sets[0]) for levels in level_sets[1:])
@@ -178,7 +206,11 @@ def _candidate_family_details(df: pd.DataFrame) -> dict[str, ItemFamilyCandidate
         score = min(1.0, max(0.0, score))
         confidence = "High" if score >= 0.85 else "Medium" if score >= 0.65 else "Low"
         candidates[prefix] = ItemFamilyCandidate(
-            prefix, columns, score, confidence, tuple(evidence),
+            prefix,
+            columns,
+            score,
+            confidence,
+            tuple(evidence),
             tuple(column for _, column, reverse in items if reverse),
         )
     return candidates
@@ -186,7 +218,9 @@ def _candidate_family_details(df: pd.DataFrame) -> dict[str, ItemFamilyCandidate
 
 def _candidate_families(df: pd.DataFrame) -> dict[str, list[str]]:
     """Backward-compatible candidate mapping; candidates are not confirmed roles."""
-    return {name: list(candidate.columns) for name, candidate in _candidate_family_details(df).items()}
+    return {
+        name: list(candidate.columns) for name, candidate in _candidate_family_details(df).items()
+    }
 
 
 def _detect_role(column: str, values: pd.Series, item_columns: set[str] | None = None) -> str:
@@ -201,7 +235,11 @@ def _detect_role(column: str, values: pd.Series, item_columns: set[str] | None =
         return "categorical" if nonmissing.nunique() <= 10 else "continuous"
     if all(isinstance(value, str) for value in nonmissing):
         word_counts = nonmissing.map(lambda value: _text_counts(value)[0])
-        if TEXT_NAME_PATTERN.search(column) or word_counts.median() >= 4 or nonmissing.str.len().median() >= 40:
+        if (
+            TEXT_NAME_PATTERN.search(column)
+            or word_counts.median() >= 4
+            or nonmissing.str.len().median() >= 40
+        ):
             return "text"
         return "categorical"
     return "unknown"
@@ -220,20 +258,29 @@ def audit_dataset(df: pd.DataFrame) -> DatasetAudit:
     diagnostics: list[Diagnostic] = []
     n_rows = len(df)
     if df.empty:
-        diagnostics.append(Diagnostic("empty_dataset", "The dataset has no observations or no variables.", "error"))
+        diagnostics.append(
+            Diagnostic("empty_dataset", "The dataset has no observations or no variables.", "error")
+        )
     duplicate_rows = int(df.duplicated().sum()) if len(df.columns) else 0
     if duplicate_rows:
-        diagnostics.append(Diagnostic(
-            "duplicate_rows", f"{duplicate_rows} exact duplicate rows occur after their first occurrence. Review before excluding them.", "warning"
-        ))
+        diagnostics.append(
+            Diagnostic(
+                "duplicate_rows",
+                f"{duplicate_rows} exact duplicate rows occur after their first occurrence. Review before excluding them.",
+                "warning",
+            )
+        )
     candidate_details = _candidate_family_details(df)
     families = {name: list(candidate.columns) for name, candidate in candidate_details.items()}
     item_columns = {column for columns in families.values() for column in columns}
     if families:
-        diagnostics.append(Diagnostic(
-            "item_families", "Numeric columns with shared prefixes and numbered suffixes may form item families; confirm their meaning before scoring.",
-            variables=tuple(column for column in df.columns if column in item_columns),
-        ))
+        diagnostics.append(
+            Diagnostic(
+                "item_families",
+                "Numeric columns with shared prefixes and numbered suffixes may form item families; confirm their meaning before scoring.",
+                variables=tuple(column for column in df.columns if column in item_columns),
+            )
+        )
     rows: list[dict[str, Any]] = []
     roles: dict[str, str] = {}
     for column in df.columns:
@@ -245,77 +292,136 @@ def audit_dataset(df: pd.DataFrame) -> DatasetAudit:
         roles[column] = role
         row: dict[str, Any] = dict.fromkeys(COLUMN_FIELDS, np.nan)
         row.update(
-            variable=column, dtype=str(series.dtype), detected_role=role,
-            non_missing=len(nonmissing), missing=missing,
+            variable=column,
+            dtype=str(series.dtype),
+            detected_role=role,
+            non_missing=len(nonmissing),
+            missing=missing,
             missing_fraction=missing / n_rows if n_rows else 0.0,
-            unique=unique, blank=0, duplicate_texts=0, language="unknown",
+            unique=unique,
+            blank=0,
+            duplicate_texts=0,
+            language="unknown",
         )
         if missing:
-            diagnostics.append(Diagnostic(
-                "missing_values", f"{column}: {missing} of {n_rows} values are missing.", "warning", (column,)
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    "missing_values",
+                    f"{column}: {missing} of {n_rows} values are missing.",
+                    "warning",
+                    (column,),
+                )
+            )
         if not nonmissing.empty and unique == 1:
-            diagnostics.append(Diagnostic(
-                "constant_variable", f"{column} has only one observed value.", "warning", (column,)
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    "constant_variable",
+                    f"{column} has only one observed value.",
+                    "warning",
+                    (column,),
+                )
+            )
         if is_numeric_dtype(series):
             nonfinite = int(np.isinf(nonmissing.to_numpy(dtype=float)).sum())
             if nonfinite:
-                diagnostics.append(Diagnostic(
-                    "nonfinite_values", f"{column} contains {nonfinite} infinite numeric values.", "warning", (column,)
-                ))
+                diagnostics.append(
+                    Diagnostic(
+                        "nonfinite_values",
+                        f"{column} contains {nonfinite} infinite numeric values.",
+                        "warning",
+                        (column,),
+                    )
+                )
         if role == "group":
             repeats = len(nonmissing) - unique
-            diagnostics.append(Diagnostic(
-                "repeated_identifiers", f"{column} contains {unique} identifiers and {repeats} repeated occurrences. Confirm the unit of analysis and grouping for validation.",
-                "warning", (column,),
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    "repeated_identifiers",
+                    f"{column} contains {unique} identifiers and {repeats} repeated occurrences. Confirm the unit of analysis and grouping for validation.",
+                    "warning",
+                    (column,),
+                )
+            )
         elif role == "identifier":
-            diagnostics.append(Diagnostic(
-                "candidate_identifier", f"{column} may identify observations; confirm its role.", variables=(column,)
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    "candidate_identifier",
+                    f"{column} may identify observations; confirm its role.",
+                    variables=(column,),
+                )
+            )
         if role in {"categorical", "questionnaire_item", "group"} and len(nonmissing):
             largest_fraction = float(nonmissing.value_counts().max() / len(nonmissing))
             row["largest_category_fraction"] = largest_fraction
             if role == "categorical" and unique > 1 and largest_fraction >= 0.8:
-                diagnostics.append(Diagnostic(
-                    "class_imbalance", f"{column}: the largest observed category contains {largest_fraction:.1%} of non-missing values. This is a heuristic flag; relevance depends on the analysis.",
-                    "warning", (column,),
-                ))
+                diagnostics.append(
+                    Diagnostic(
+                        "class_imbalance",
+                        f"{column}: the largest observed category contains {largest_fraction:.1%} of non-missing values. This is a heuristic flag; relevance depends on the analysis.",
+                        "warning",
+                        (column,),
+                    )
+                )
         string_values = nonmissing[nonmissing.map(lambda value: isinstance(value, str))]
         if len(string_values):
             row["blank"] = int(string_values.map(lambda value: not value.strip()).sum())
             if row["blank"]:
-                diagnostics.append(Diagnostic(
-                    "blank_text", f"{column}: {row['blank']} blank strings are separate from missing values.", "warning", (column,)
-                ))
+                diagnostics.append(
+                    Diagnostic(
+                        "blank_text",
+                        f"{column}: {row['blank']} blank strings are separate from missing values.",
+                        "warning",
+                        (column,),
+                    )
+                )
         if len(nonmissing) and 0 < len(string_values) < len(nonmissing):
-            diagnostics.append(Diagnostic(
-                "mixed_values", f"{column} mixes text and non-text values. Confirm or clean its type before analysis.", "warning", (column,)
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    "mixed_values",
+                    f"{column} mixes text and non-text values. Confirm or clean its type before analysis.",
+                    "warning",
+                    (column,),
+                )
+            )
         if role == "text":
             nonblank = string_values[string_values.map(lambda value: bool(value.strip()))]
             row["duplicate_texts"] = int(nonblank.duplicated().sum())
             if row["duplicate_texts"]:
-                diagnostics.append(Diagnostic(
-                    "duplicate_text", f"{column}: {row['duplicate_texts']} non-blank text responses exactly repeat an earlier response.", "warning", (column,)
-                ))
+                diagnostics.append(
+                    Diagnostic(
+                        "duplicate_text",
+                        f"{column}: {row['duplicate_texts']} non-blank text responses exactly repeat an earlier response.",
+                        "warning",
+                        (column,),
+                    )
+                )
             counts = string_values.map(_text_counts)
             word_counts = counts.map(lambda value: value[0])
             if len(word_counts):
                 row.update(
                     word_count_mean=float(word_counts.mean()),
                     word_count_median=float(word_counts.median()),
-                    word_count_min=int(word_counts.min()), word_count_max=int(word_counts.max()),
+                    word_count_min=int(word_counts.min()),
+                    word_count_max=int(word_counts.max()),
                     character_count_mean=float(counts.map(lambda value: value[1]).mean()),
                 )
-            diagnostics.append(Diagnostic(
-                "language_unknown", f"{column}: language has not been inferred. Lightweight Unicode text counts do not establish language or linguistic validity.", variables=(column,)
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    "language_unknown",
+                    f"{column}: language has not been inferred. Lightweight Unicode text counts do not establish language or linguistic validity.",
+                    variables=(column,),
+                )
+            )
         rows.append(row)
     return DatasetAudit(
-        n_rows, len(df.columns), pd.DataFrame(rows, columns=COLUMN_FIELDS), roles,
-        families, candidate_details, diagnostics, duplicate_rows,
+        n_rows,
+        len(df.columns),
+        pd.DataFrame(rows, columns=COLUMN_FIELDS),
+        roles,
+        families,
+        candidate_details,
+        diagnostics,
+        duplicate_rows,
     )
 
 
@@ -351,20 +457,28 @@ def derive_text_variables(
         for metric in measures:
             name = f"{column}__{metric}"
             if name in df.columns:
-                raise ValueError(f"derived column {name!r} already exists; rename or remove the previous variable explicitly")
+                raise ValueError(
+                    f"derived column {name!r} already exists; rename or remove the previous variable explicitly"
+                )
         counts = [_text_counts(value) if isinstance(value, str) else None for value in df[column]]
         data = {
             "word_count": [value[0] if value is not None else pd.NA for value in counts],
-            "log_word_count": [math.log1p(value[0]) if value is not None else pd.NA for value in counts],
+            "log_word_count": [
+                math.log1p(value[0]) if value is not None else pd.NA for value in counts
+            ],
             "character_count": [value[1] if value is not None else pd.NA for value in counts],
             "sentence_count": [value[2] if value is not None else pd.NA for value in counts],
         }
         for metric, values in data.items():
             name = f"{column}__{metric}"
-            output[name] = pd.array(values, dtype="Float64" if metric == "log_word_count" else "Int64")
+            output[name] = pd.array(
+                values, dtype="Float64" if metric == "log_word_count" else "Int64"
+            )
             definitions[name] = {
-                "source_columns": [column], "operation": metric,
-                "method": measures[metric], "method_version": "unicode-counts-v1",
+                "source_columns": [column],
+                "operation": metric,
+                "method": measures[metric],
+                "method_version": "unicode-counts-v1",
                 "missingness": "Missing text remains missing; blank strings have zero words and sentences.",
                 "transform": "log1p" if metric == "log_word_count" else "identity",
             }

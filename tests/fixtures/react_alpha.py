@@ -4,11 +4,12 @@ The generator creates inputs, never precomputed scientific claims. Tests and
 application workflows must derive every score, embedding, model, and figure by
 calling NLPsych's Python implementation.
 """
+
 from __future__ import annotations
 
+import json
 from hashlib import sha256
 from io import BytesIO
-import json
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
@@ -45,8 +46,12 @@ def make_multitext_study(seed: int = 20261025, participants: int = 24) -> pd.Dat
         group = groups[participant % len(groups)]
         age = int(rng.integers(18, 66))
         for occasion in (1, 2):
-            anxiety = np.clip(np.rint(3.2 + 0.75 * latent + rng.normal(0, 0.75, 4)), 1, 5).astype(float)
-            wellbeing = np.clip(np.rint(3.4 - 0.55 * latent + rng.normal(0, 0.7, 4)), 1, 5).astype(float)
+            anxiety = np.clip(np.rint(3.2 + 0.75 * latent + rng.normal(0, 0.75, 4)), 1, 5).astype(
+                float
+            )
+            wellbeing = np.clip(np.rint(3.4 - 0.55 * latent + rng.normal(0, 0.7, 4)), 1, 5).astype(
+                float
+            )
             outcome = float(10 + 2.1 * latent + 0.45 * occasion + rng.normal(0, 1.25))
             rows.append(
                 {
@@ -88,11 +93,11 @@ def make_alpha_project(seed: int = 20261025) -> ProjectState:
     project.set_role("outcome_symptom", "outcome")
     project.set_role("narrative_primary", "text")
     project.set_role("narrative_followup", "text")
-    for column in [name for name in project.dataset.columns if name.startswith(("anxiety_", "wellbeing_"))]:
+    for column in [
+        name for name in project.dataset.columns if name.startswith(("anxiety_", "wellbeing_"))
+    ]:
         project.set_role(column, "questionnaire_item")
-    project.confirm_item_family(
-        "anxiety", ["anxiety_1", "anxiety_2", "anxiety_3r", "anxiety_4"]
-    )
+    project.confirm_item_family("anxiety", ["anxiety_1", "anxiety_2", "anxiety_3r", "anxiety_4"])
     project.confirm_item_family(
         "wellbeing", ["wellbeing_1", "wellbeing_2", "wellbeing_3", "wellbeing_4r"]
     )
@@ -180,4 +185,3 @@ def missing_model_request() -> dict[str, object]:
         "local_files_only": True,
         "expected_status": "blocked_missing_model",
     }
-

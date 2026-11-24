@@ -1,4 +1,5 @@
 """Construct-agnostic, explicit questionnaire scoring specifications."""
+
 from __future__ import annotations
 
 from copy import copy, deepcopy
@@ -43,15 +44,23 @@ class ScaleSpec:
         if not np.isfinite(self.max_missing_fraction) or not 0 <= self.max_missing_fraction < 1:
             raise ValueError("Allowable missing fraction must be at least 0 and less than 1.")
         if self.prorate and self.scoring != "sum":
-            raise ValueError("Prorating applies to sum scores; mean scores already average observed items.")
-        if not set(self.reverse_items).issubset(self.items) or not set(self.item_ranges).issubset(self.items):
-            raise ValueError("Reverse coding and item range overrides must refer to selected items.")
+            raise ValueError(
+                "Prorating applies to sum scores; mean scores already average observed items."
+            )
+        if not set(self.reverse_items).issubset(self.items) or not set(self.item_ranges).issubset(
+            self.items
+        ):
+            raise ValueError(
+                "Reverse coding and item range overrides must refer to selected items."
+            )
         for name, items in self.subscales.items():
             if not items or len(set(items)) != len(items) or not set(items).issubset(self.items):
                 raise ValueError(f"Subscale {name!r} must contain distinct selected items.")
         for low, high in [(self.minimum, self.maximum), *self.item_ranges.values()]:
             if not np.isfinite([low, high]).all() or low >= high:
-                raise ValueError("Every item minimum must be finite and strictly below its maximum.")
+                raise ValueError(
+                    "Every item minimum must be finite and strictly below its maximum."
+                )
         if not np.isfinite([self.multiplier, self.offset]).all() or self.multiplier == 0:
             raise ValueError("Score multiplier must be finite and nonzero; offset must be finite.")
 
@@ -79,7 +88,9 @@ def numeric_items(frame: pd.DataFrame, items: tuple[str, ...]) -> pd.DataFrame:
         raise ValueError("The dataset contains duplicate column names.")
     data = frame.loc[:, list(items)]
     if any(not pd.api.types.is_numeric_dtype(data[c]) for c in items):
-        raise ValueError("All selected items must be numeric; recode text categories explicitly first.")
+        raise ValueError(
+            "All selected items must be numeric; recode text categories explicitly first."
+        )
     data = data.astype(float)
     if np.isinf(data.to_numpy()).any():
         raise ValueError("Items contain infinite values; correct them before analysis.")
@@ -93,8 +104,10 @@ def prepare_items(frame: pd.DataFrame, spec: ScaleSpec) -> pd.DataFrame:
         low, high = spec.item_ranges.get(item, (spec.minimum, spec.maximum))
         invalid = data[item].notna() & ~data[item].between(low, high)
         if invalid.any():
-            raise ValueError(f"{item}: {int(invalid.sum())} responses outside [{low}, {high}]. "
-                             "Correct the data or declared range; values are never clipped.")
+            raise ValueError(
+                f"{item}: {int(invalid.sum())} responses outside [{low}, {high}]. "
+                "Correct the data or declared range; values are never clipped."
+            )
         if item in spec.reverse_items:
             data[item] = low + high - data[item]
     return data
@@ -119,26 +132,58 @@ def score_scale(frame: pd.DataFrame, spec: ScaleSpec) -> AnalysisResult:
         scores[name] = (score * spec.multiplier + spec.offset).where(valid)
         counts[name] = observed
     if data.isna().any().any():
-        diagnostics.append(Diagnostic("scale_missing", "Missingness is evaluated separately for each scale and "
-                                      "subscale; all-missing responses never receive a score."))
+        diagnostics.append(
+            Diagnostic(
+                "scale_missing",
+                "Missingness is evaluated separately for each scale and "
+                "subscale; all-missing responses never receive a score.",
+            )
+        )
     if spec.max_missing_fraction > 0 and spec.scoring == "sum" and not spec.prorate:
-        diagnostics.append(Diagnostic("unprorated_sum", "Partial sums can include different numbers of items. "
-                                      "Their ranges differ across respondents.", "warning"))
+        diagnostics.append(
+            Diagnostic(
+                "unprorated_sum",
+                "Partial sums can include different numbers of items. "
+                "Their ranges differ across respondents.",
+                "warning",
+            )
+        )
     if spec.prorate:
-        diagnostics.append(Diagnostic("prorating", "Prorating multiplies the observed item mean by the full "
-                                      "item count. This assumes observed responses represent missing responses."))
-    return AnalysisResult("scale_scoring", tuple(spec.items), spec.to_dict(),
-                          {"n_rows": len(frame), "n_scored": scores.notna().sum().to_dict()}, diagnostics,
-                          {"input_hash": dataframe_hash(frame[list(spec.items)]), "software_versions": software_versions()},
-                          tables={"scores": scores, "observed_items": counts, "prepared_items": data,
-                                  "score_distributions": scores.describe().T})
+        diagnostics.append(
+            Diagnostic(
+                "prorating",
+                "Prorating multiplies the observed item mean by the full "
+                "item count. This assumes observed responses represent missing responses.",
+            )
+        )
+    return AnalysisResult(
+        "scale_scoring",
+        tuple(spec.items),
+        spec.to_dict(),
+        {"n_rows": len(frame), "n_scored": scores.notna().sum().to_dict()},
+        diagnostics,
+        {
+            "input_hash": dataframe_hash(frame[list(spec.items)]),
+            "software_versions": software_versions(),
+        },
+        tables={
+            "scores": scores,
+            "observed_items": counts,
+            "prepared_items": data,
+            "score_distributions": scores.describe().T,
+        },
+    )
 
 
-def apply_scale(project: "ProjectState", spec: ScaleSpec, *, replace: bool = False) -> AnalysisResult:
+def apply_scale(
+    project: "ProjectState", spec: ScaleSpec, *, replace: bool = False
+) -> AnalysisResult:
     """Validate every output before atomically registering scale/subscale variables."""
     result = score_scale(project.frame, spec)
     if spec.name in project.scale_specs and not replace:
-        raise ValueError("A scoring specification with this name exists; explicitly edit it or choose another name.")
+        raise ValueError(
+            "A scoring specification with this name exists; explicitly edit it or choose another name."
+        )
     # A staged project makes multi-output application atomic, including dependency checks.
     # Copy the mutation containers, not potentially large saved embedding/model arrays.
     staged = copy(project)
@@ -156,10 +201,17 @@ def apply_scale(project: "ProjectState", spec: ScaleSpec, *, replace: bool = Fal
     for name in result.tables["scores"]:
         existing = staged.derived_variables.get(name)
         if existing and (not replace or existing.definition.get("scale_name") != spec.name):
-            raise ValueError(f"Output {name!r} already belongs to another variable. Choose another name.")
-        staged.add_derived(name, result.tables["scores"][name], inputs=tuple(spec.items),
-                           definition={"scale_name": spec.name, "scoring_spec": spec.to_dict(), "output": name},
-                           kind="scale", replace=replace)
+            raise ValueError(
+                f"Output {name!r} already belongs to another variable. Choose another name."
+            )
+        staged.add_derived(
+            name,
+            result.tables["scores"][name],
+            inputs=tuple(spec.items),
+            definition={"scale_name": spec.name, "scoring_spec": spec.to_dict(), "output": name},
+            kind="scale",
+            replace=replace,
+        )
     staged.scale_specs[spec.name] = spec.to_dict()
     for attribute in ("derived_variables", "roles", "analyses", "scale_specs", "revision"):
         setattr(project, attribute, getattr(staged, attribute))
