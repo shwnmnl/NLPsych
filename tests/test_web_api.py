@@ -367,7 +367,7 @@ def test_tsv_xlsx_and_archive_size_boundaries(monkeypatch):
     )
     assert response.status_code == 200
     before = response.json()["project"]["data_hash"]
-    monkeypatch.setattr("nlpsych_web.service.MAX_ARCHIVE_BYTES", 8)
+    monkeypatch.setattr("nlpsych_web.service.core.MAX_ARCHIVE_BYTES", 8)
     rejected = lifecycle.post(
         "/api/v1/projects/archive", params={"force": "true"}, content=b"012345678"
     )
