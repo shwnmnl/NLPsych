@@ -66,12 +66,30 @@ verify it the same way and add it here.
 
 ## Topics and clustering
 
+- Campello, R. J. G. B., Moulavi, D., & Sander, J. (2013). Density-based clustering based on
+  hierarchical density estimates. In *Lecture Notes in Computer Science* (pp. 160–172).
+  Springer. https://doi.org/10.1007/978-3-642-37456-2_14
+- Dieng, A. B., Ruiz, F. J. R., & Blei, D. M. (2020). Topic modeling in embedding spaces.
+  *Transactions of the Association for Computational Linguistics, 8*, 439–453.
+  https://doi.org/10.1162/tacl_a_00325
+- Grootendorst, M. (2022). BERTopic: Neural topic modeling with a class-based TF-IDF
+  procedure. *arXiv:2203.05794*. https://arxiv.org/abs/2203.05794
 - Hennig, C. (2007). Cluster-wise assessment of cluster stability. *Computational Statistics
   & Data Analysis, 52*(1), 258–271. https://doi.org/10.1016/j.csda.2006.11.025
+- Hoyle, A., Goel, P., Peskov, D., Hian-Cheong, A., Boyd-Graber, J., & Resnik, P. (2021).
+  Is automated topic model evaluation broken? The incoherence of coherence.
+  *arXiv:2107.02173*. https://arxiv.org/abs/2107.02173
+- Hubert, L., & Arabie, P. (1985). Comparing partitions. *Journal of Classification, 2*(1),
+  193–218. https://doi.org/10.1007/BF01908075
 - Lau, J. H., Newman, D., & Baldwin, T. (2014). Machine reading tea leaves: Automatically
   evaluating topic coherence and topic model quality. In *Proceedings of the 14th
   Conference of the European Chapter of the Association for Computational Linguistics*
   (pp. 530–539). https://doi.org/10.3115/v1/E14-1056
+- McInnes, L., Healy, J., & Astels, S. (2017). hdbscan: Hierarchical density based
+  clustering. *Journal of Open Source Software, 2*(11), 205. https://doi.org/10.21105/joss.00205
+- Moulavi, D., Jaskowiak, P. A., Campello, R. J. G. B., Zimek, A., & Sander, J. (2014).
+  Density-based clustering validation. In *Proceedings of the 2014 SIAM International
+  Conference on Data Mining* (pp. 839–847). https://doi.org/10.1137/1.9781611973440.96
 
 ## Reporting
 

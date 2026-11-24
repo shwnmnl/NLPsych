@@ -550,6 +550,15 @@ class StructureRunRequest(ContractModel):
     expected_revision: int = Field(ge=0)
 
 
+class StructureSearchRequest(StructureRunRequest):
+    """Compare candidate smallest-topic sizes across seeds (see nlpsych.structure.search)."""
+
+    name: str = Field(default="Topic solution search", min_length=1, max_length=120)
+    # None: about six sizes around the automatic default.
+    min_cluster_sizes: list[int] | None = Field(default=None, min_length=1, max_length=10)
+    seeds: list[int] = Field(default_factory=lambda: [42, 43, 44], min_length=2, max_length=5)
+
+
 class TopicMaterializeRequest(ContractModel):
     prefix: str = Field(min_length=1, max_length=100)
     include_details: bool = True

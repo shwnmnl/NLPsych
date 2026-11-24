@@ -19,6 +19,7 @@ SUPPORTED = {
     "representation_comparison",
     "structure",
     "structure_stability",
+    "structure_search",
     "prediction",
     "linguistic_descriptives",
 }
@@ -358,6 +359,21 @@ def replay_analysis(project, configuration: dict, *, allow_model_downloads=False
             inputs=inputs,
             sample_positions=positions,
             reference_id=provenance.get("reference_structure_analysis_id"),
+        )
+    elif kind == "structure_search":
+        from nlpsych.structure import search_solutions
+
+        parent = upstream(provenance.get("representation_analysis_id"), expected="representation")
+        source = parent.result.results
+        result = search_solutions(
+            source["texts"],
+            source["embeddings"],
+            source["metadata"],
+            settings=settings["base_settings"],
+            min_cluster_sizes=settings["min_cluster_sizes"],
+            seeds=settings["seeds"],
+            representation_id=parent.id,
+            inputs=inputs,
         )
     elif kind == "structure_stability":
         from nlpsych.structure import run_stability

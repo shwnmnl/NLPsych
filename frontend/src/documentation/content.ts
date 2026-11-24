@@ -607,7 +607,19 @@ export const documentationPages: DocumentationPage[] = [
     title: "Discover and inspect topic structure",
     summary:
       "Topic solutions are exploratory saved objects tied to a representation, reducer, clustering configuration, and aligned source documents.",
-    keywords: ["topic", "bertopic", "hdbscan", "umap", "pca", "cluster", "stability", "documents"],
+    keywords: [
+      "topic",
+      "bertopic",
+      "hdbscan",
+      "umap",
+      "pca",
+      "cluster",
+      "stability",
+      "documents",
+      "smallest topic",
+      "search",
+      "coherence",
+    ],
     minutes: "12 minute guide",
     tutorial: {
       title: "Explore patterns in open-ended responses",
@@ -615,8 +627,8 @@ export const documentationPages: DocumentationPage[] = [
         "You have 300 reviewed responses and a saved representation. You want to explore recurring themes, not claim a fixed population taxonomy.",
       steps: [
         "Open Structure and select the saved representation. Check the effective document count and any runtime limitation shown before fitting.",
-        "Set the smallest topic worth interpreting. A value of 15 says that groups smaller than 15 responses should not become ordinary topics under this configuration.",
-        "Use PCA for a transparent first pass or UMAP when its runtime is available and its nonlinear neighborhood objective is appropriate. NLPsych will not silently swap reducers.",
+        "Click Compare candidate sizes. NLPsych fits six smallest-topic sizes under three random seeds and shows, for each, the number of topics, the share of unassigned responses, topic coherence and agreement across seeds. Choose a shortlisted size with Use; nothing is fitted yet.",
+        "Keep UMAP (the default) for the reduction step unless you have a reason to prefer PCA. NLPsych will not silently swap reducers.",
         "Fit and save the topic solution. Begin with topic sizes, noise, representative terms, and representative documents—not the generated label alone.",
         "Click through the document map and topic browser. Write a cautious annotation only after checking both strong and borderline members.",
         "Use the figure selector to inspect term bars, relationships, heatmaps, hierarchy, ranks, and document views in the same Structure block.",
@@ -625,6 +637,17 @@ export const documentationPages: DocumentationPage[] = [
         "You have one reproducible exploratory solution. Save and compare plausible alternatives rather than repeatedly tuning until one picture looks persuasive.",
     },
     sections: [
+      {
+        title: "Defaults and the smallest topic size",
+        bullets: [
+          "The smallest topic size is the main decision: smaller values give more, narrower topics and more unassigned responses become topics; larger values merge them. By default it is 2% of the documents, kept between 5 and 50. That is a starting point, not an optimum.",
+          "Compare candidate sizes before fitting. Seed agreement (adjusted Rand index; Hubert & Arabie, 1985) near 1 means the same solution appears regardless of the random start; a range of topic counts means it depends on the seed.",
+          "Shortlisted sizes are those no other size clearly beats: better on one criterion (agreement, coherence, cluster validity, unassigned share) and no worse on any, beyond small tie margins. Choose among them by reading their topics.",
+          "Automatic coherence scores agree only loosely with human judgments (Hoyle et al., 2021), so no number replaces reading representative responses.",
+          "Topic words come from c-TF-IDF on one joined document per topic (Grootendorst, 2022). Every word is eligible, so a topic's distinctive words are kept; common English stop words are removed unless the text is in another language.",
+          "Clustering uses HDBSCAN (Campello, Moulavi, & Sander, 2013; McInnes, Healy, & Astels, 2017) on a UMAP reduction of the embeddings. Responses that fit no topic stay unassigned rather than being forced into one.",
+        ],
+      },
       {
         title: "Fit a topic solution",
         steps: [
@@ -658,6 +681,22 @@ export const documentationPages: DocumentationPage[] = [
       {
         label: "Lau, Newman, & Baldwin (2014): topic coherence",
         href: "https://aclanthology.org/E14-1056/",
+      },
+      {
+        label: "Grootendorst (2022): BERTopic",
+        href: "https://arxiv.org/abs/2203.05794",
+      },
+      {
+        label: "Campello, Moulavi, & Sander (2013): HDBSCAN",
+        href: "https://doi.org/10.1007/978-3-642-37456-2_14",
+      },
+      {
+        label: "Hoyle et al. (2021): limits of automated coherence",
+        href: "https://arxiv.org/abs/2107.02173",
+      },
+      {
+        label: "Moulavi et al. (2014): density-based cluster validity",
+        href: "https://doi.org/10.1137/1.9781611973440.96",
       },
     ],
   },

@@ -107,6 +107,7 @@ function fixtureSource(mode: "local" | "static" = "local"): DataSource {
     runRepresentationComparison: async () => null,
     structureRuntime: async () => null,
     runStructure: async () => null,
+    searchStructure: async () => null,
     buildStructureFigure: async () => null,
     annotateTopic: async () => null,
     materializeTopics: async () => null,

@@ -9,6 +9,7 @@ import type {
 import { useActivityDraft } from "../workspace/DraftStore";
 import { draftDefaults, type StructureDraft } from "../workspace/types";
 import { StructureResultViewer } from "./StructureResultViewer";
+import { TopicSolutionSearch } from "./TopicSolutionSearch";
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -438,6 +439,19 @@ export function StructureWorkspace({
                 </div>
               )}
             </section>
+            <TopicSolutionSearch
+              source={source}
+              spec={{
+                representation_id: values.representationId,
+                name: `Topics · ${representationDetail?.object.name ?? "representation"}`,
+                ...effectiveSettings,
+                ngram_range: [1, values.ngramMax],
+                expected_revision: project.revision,
+              }}
+              disabled={!values.representationId || !verified}
+              onUse={(size) => draft.update({ minClusterSize: size })}
+              onChanged={onChanged}
+            />
             <section className="card structure-section">
               <p className="overline">2 · Clustering geometry</p>
               <h3>Reducer & HDBSCAN</h3>

@@ -442,6 +442,10 @@ export interface StructureRuntimeResponse {
   blockers: string[];
   local_only: true;
 }
+export interface StructureSearchSpec extends StructureRunSpec {
+  min_cluster_sizes?: number[] | null;
+  seeds?: number[];
+}
 export interface StructureRunSpec {
   representation_id: string;
   name: string;

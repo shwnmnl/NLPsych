@@ -83,3 +83,92 @@ def test_stop_words_follow_the_text_language():
     assert _stop_words_for(project, ("response",)) is None
     project.text_languages["other"] = TextLanguage("English", confirmed=True)
     assert _stop_words_for(project, ("response", "other")) == "english"
+
+
+def search_inputs():
+    import pandas as pd
+
+    texts, embeddings = three_theme_corpus()
+    metadata = pd.DataFrame({"source_column": "response", "index": range(len(texts))})
+    return texts, embeddings, metadata
+
+
+def test_solution_search_finds_the_three_themes_at_every_size_and_seed():
+    from nlpsych.reporting.reproduce import replay_capability
+    from nlpsych.structure import search_solutions
+
+    texts, embeddings, metadata = search_inputs()
+    result = search_solutions(
+        texts,
+        embeddings,
+        metadata,
+        settings={"cluster_reduce_method": "pca", "cluster_reduce_n_components": 3},
+    )
+    summary = result.tables["summary"]
+    assert (summary.topics_min == 3).all() and (summary.topics_max == 3).all()
+    assert np.allclose(summary.seed_agreement, 1.0)
+    # Every size gives the same solution, so none dominates another: all are candidates.
+    assert summary.pareto_candidate.all()
+    assert len(result.tables["solutions"]) == len(summary) * 3  # three default seeds
+    assert replay_capability(result)["status"] == "supported"
+
+
+def test_search_shortlist_excludes_a_size_that_is_worse_on_every_criterion():
+    import pandas as pd
+
+    from nlpsych.structure.search import _pareto
+
+    summary = pd.DataFrame(
+        {
+            "seed_agreement": [0.9, 0.5],
+            "coherence_npmi": [0.10, 0.05],
+            "cluster_validity": [0.40, 0.20],
+            "unassigned_fraction": [0.10, 0.30],
+        }
+    )
+    assert _pareto(summary).tolist() == [True, False]
+
+
+def test_search_endpoint_saves_a_replayable_result():
+    from fastapi.testclient import TestClient
+
+    from nlpsych.project import ProjectState
+    from nlpsych.shared import AnalysisResult
+    from nlpsych_web.api import create_app
+    from nlpsych_web.service import WebProjectService
+
+    texts, embeddings, metadata = search_inputs()
+    project = ProjectState("Search endpoint")
+    project.load_dataset(pd_frame(texts))
+    representation = project.save_analysis(
+        AnalysisResult(
+            "representation",
+            inputs=("response",),
+            results={"texts": texts, "embeddings": embeddings, "metadata": metadata},
+            provenance={"verification_status": "verified"},
+        ),
+        "Three themes",
+    )
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    response = client.post(
+        "/api/v1/structure/search",
+        json={
+            "representation_id": representation.id,
+            "cluster_reduce_method": "pca",
+            "cluster_reduce_n_components": 3,
+            "min_cluster_sizes": [5, 10],
+            "seeds": [1, 2],
+            "expected_revision": project.revision,
+        },
+    )
+    assert response.status_code == 200, response.text
+    saved = project.analyses[response.json()["analysis_id"]]
+    assert saved.analysis_type == "structure_search"
+    assert saved.result.settings["min_cluster_sizes"] == [5, 10]
+    assert saved.result.provenance["analysis_dependencies"] == [representation.id]
+
+
+def pd_frame(texts):
+    import pandas as pd
+
+    return pd.DataFrame({"response": texts})

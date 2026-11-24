@@ -66,6 +66,7 @@ from .contracts import (
     StructurePlotRequest,
     StructureRunRequest,
     StructureRuntimeResponse,
+    StructureSearchRequest,
     StructureStabilityRequest,
     TextLanguageRequest,
     TopicAnnotationRequest,
@@ -363,6 +364,10 @@ def create_app(
     @app.post("/api/v1/structure/discover", response_model=AnalysisRunResponse)
     def run_structure(request: StructureRunRequest) -> AnalysisRunResponse:
         return service.run_structure(request)
+
+    @app.post("/api/v1/structure/search", response_model=AnalysisRunResponse)
+    def search_structure(request: StructureSearchRequest) -> AnalysisRunResponse:
+        return service.search_structure(request)
 
     @app.get("/api/v1/structure/runtime", response_model=StructureRuntimeResponse)
     def structure_runtime() -> StructureRuntimeResponse:

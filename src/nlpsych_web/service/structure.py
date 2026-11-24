@@ -13,6 +13,7 @@ from ..contracts import (
     StructurePlotRequest,
     StructureRunRequest,
     StructureRuntimeResponse,
+    StructureSearchRequest,
     StructureStabilityRequest,
     TopicAnnotationRequest,
     TopicMaterializeRequest,
@@ -33,6 +34,33 @@ def _stop_words_for(project, text_columns) -> str | None:
     return None if known and "English" not in known else "english"
 
 
+def _clustering_input(project, representation_id):
+    """The saved, verified representation that topic discovery may cluster."""
+    representation = project.analyses.get(representation_id)
+    if (
+        representation is None
+        or representation.analysis_type != "representation"
+        or representation.stale
+    ):
+        raise WebServiceError("representation_required", "Choose a current saved representation.")
+    if representation.result.provenance.get("verification_status") != "verified":
+        raise WebServiceError(
+            "representation_unverified",
+            "Topic discovery requires an explicitly verified saved representation; provisional previews and prepared display fixtures are not clustering input.",
+        )
+    return representation
+
+
+def _topic_settings(project, representation, request):
+    """fit_topic_model settings from a request, with 'auto' stop words resolved."""
+    settings = request.model_dump(
+        exclude={"representation_id", "name", "expected_revision", "min_cluster_sizes", "seeds"}
+    )
+    if settings["vectorizer_stop_words"] == "auto":
+        settings["vectorizer_stop_words"] = _stop_words_for(project, representation.result.inputs)
+    return settings
+
+
 class StructureMixin:
     """Topic discovery, topic figures, annotations, comparison and stability. Mixed into WebProjectService."""
 
@@ -40,25 +68,8 @@ class StructureMixin:
         from nlpsych.structure import fit_structure
 
         project = self._ensure_revision(request.expected_revision)
-        representation = project.analyses.get(request.representation_id)
-        if (
-            representation is None
-            or representation.analysis_type != "representation"
-            or representation.stale
-        ):
-            raise WebServiceError(
-                "representation_required", "Choose a current saved representation."
-            )
-        if representation.result.provenance.get("verification_status") != "verified":
-            raise WebServiceError(
-                "representation_unverified",
-                "Topic discovery requires an explicitly verified saved representation; provisional previews and prepared display fixtures are not clustering input.",
-            )
-        settings = request.model_dump(exclude={"representation_id", "name", "expected_revision"})
-        if settings["vectorizer_stop_words"] == "auto":
-            settings["vectorizer_stop_words"] = _stop_words_for(
-                project, representation.result.inputs
-            )
+        representation = _clustering_input(project, request.representation_id)
+        settings = _topic_settings(project, representation, request)
         try:
             result = fit_structure(
                 representation.result.results["texts"],
@@ -77,6 +88,32 @@ class StructureMixin:
             ValueError,
             np.linalg.LinAlgError,
         ) as error:
+            raise WebServiceError(
+                "structure_invalid", str(error), field_errors={"structure": str(error)}
+            ) from error
+        with self._lock:
+            self._dirty = True
+        return self._analysis_response(result, analysis_id=saved.id)
+
+    def search_structure(self, request: StructureSearchRequest) -> AnalysisRunResponse:
+        from nlpsych.structure import search_solutions
+
+        project = self._ensure_revision(request.expected_revision)
+        representation = _clustering_input(project, request.representation_id)
+        settings = _topic_settings(project, representation, request)
+        try:
+            result = search_solutions(
+                representation.result.results["texts"],
+                representation.result.results["embeddings"],
+                representation.result.results["metadata"],
+                settings=settings,
+                min_cluster_sizes=request.min_cluster_sizes,
+                seeds=request.seeds,
+                representation_id=request.representation_id,
+                inputs=representation.result.inputs,
+            )
+            saved = project.save_analysis(result, request.name)
+        except (ImportError, KeyError, RuntimeError, TypeError, ValueError) as error:
             raise WebServiceError(
                 "structure_invalid", str(error), field_errors={"structure": str(error)}
             ) from error

@@ -24,6 +24,7 @@ import type {
   RepresentationComparisonSpec,
   StructureComparisonSpec,
   StructureRunSpec,
+  StructureSearchSpec,
   StructurePlotSpec,
   StructureRuntimeResponse,
   StructureStabilitySpec,
@@ -116,6 +117,7 @@ export interface DataSource {
   ): Promise<AnalysisRunResponse | null>;
   structureRuntime(): Promise<StructureRuntimeResponse | null>;
   runStructure(spec: StructureRunSpec): Promise<AnalysisRunResponse | null>;
+  searchStructure(spec: StructureSearchSpec): Promise<AnalysisRunResponse | null>;
   buildStructureFigure(
     analysisId: string,
     spec: StructurePlotSpec,
@@ -586,6 +588,16 @@ export class ApiDataSource implements DataSource {
   async runStructure(spec: StructureRunSpec): Promise<AnalysisRunResponse> {
     return responseJson(
       await fetch("/api/v1/structure/discover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(spec),
+      }),
+    );
+  }
+
+  async searchStructure(spec: StructureSearchSpec): Promise<AnalysisRunResponse> {
+    return responseJson(
+      await fetch("/api/v1/structure/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(spec),
@@ -1150,6 +1162,9 @@ export class StaticFixtureDataSource implements DataSource {
     return null;
   }
   async structureRuntime(): Promise<null> {
+    return null;
+  }
+  async searchStructure(): Promise<null> {
     return null;
   }
   async runStructure(): Promise<null> {
