@@ -12,7 +12,13 @@ export default defineConfig(({ mode }) => {
     publicDir: publicSite || publicDemo ? "public" : false,
     base: publicSite || staticMode ? env.NLPSYCH_BASE_PATH || "./" : "/",
     build: {
-      outDir: publicSite ? "dist-public" : publicDemo ? "dist-public/demo" : staticMode ? "dist-static" : resolve(import.meta.dirname, "../src/nlpsych_web/web_assets"),
+      outDir: publicSite
+        ? "dist-public"
+        : publicDemo
+          ? "dist-public/demo"
+          : staticMode
+            ? "dist-static"
+            : resolve(import.meta.dirname, "../src/nlpsych_web/web_assets"),
       emptyOutDir: !publicDemo,
       sourcemap: false,
     },

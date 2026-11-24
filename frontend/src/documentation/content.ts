@@ -31,39 +31,77 @@ export const documentationPages: DocumentationPage[] = [
     label: "Start here",
     group: "Begin",
     title: "New to NLPsych? Start here",
-    summary: "This guide starts with the research question—not the algorithm—and shows how NLPsych turns a dataset into inspectable, reusable scientific objects.",
+    summary:
+      "This guide starts with the research question—not the algorithm—and shows how NLPsych turns a dataset into inspectable, reusable scientific objects.",
     keywords: ["overview", "workflow", "demo", "local", "research question"],
     minutes: "5 minute orientation",
     tutorial: {
       title: "Choose your own route",
-      scenario: "Suppose you have survey responses, a participant ID, a written response, and one or more psychological scores. You do not need to use every area of NLPsych.",
+      scenario:
+        "Suppose you have survey responses, a participant ID, a written response, and one or more psychological scores. You do not need to use every area of NLPsych.",
       steps: [
         "If you first need to understand the file, continue to Open & review data.",
         "If you are unsure what embeddings or semantic maps mean, read How text analysis works before changing settings.",
         "If you already have a reviewed project, jump to Represent language, Discover topics, Score questionnaires, or Predict outcomes.",
         "When you have results worth communicating, use Figure Studio and Reports; neither recomputes the underlying analysis.",
       ],
-      result: "You should leave this page knowing which single next action matches your research question. There is no required end-to-end pipeline.",
+      result:
+        "You should leave this page knowing which single next action matches your research question. There is no required end-to-end pipeline.",
     },
     sections: [
       {
         title: "Start with the question, not the menu",
         terms: [
-          { term: "Understand a new file", definition: "Begin in Working Data and Dataset review. Confirm what one row represents, which fields contain text or outcomes, and whether repeated rows belong to the same participant." },
-          { term: "Represent language", definition: "Use Language when you need reusable embeddings or want to compare how different language models represent the same texts." },
-          { term: "Explore recurring themes", definition: "Use Structure for exploratory topic discovery after you have a reviewed text representation." },
-          { term: "Build or inspect a measure", definition: "Use Measures to score questionnaire items, examine internal consistency, or explore a factor model." },
-          { term: "Predict an outcome", definition: "Use Modeling when the question concerns held-out predictive performance, predictor blocks, or model layers." },
-          { term: "Communicate results", definition: "Use Figure Studio and Reports after a scientific result has been saved. They refine presentation without rerunning the analysis." },
+          {
+            term: "Understand a new file",
+            definition:
+              "Begin in Working Data and Dataset review. Confirm what one row represents, which fields contain text or outcomes, and whether repeated rows belong to the same participant.",
+          },
+          {
+            term: "Represent language",
+            definition:
+              "Use Language when you need reusable embeddings or want to compare how different language models represent the same texts.",
+          },
+          {
+            term: "Explore recurring themes",
+            definition:
+              "Use Structure for exploratory topic discovery after you have a reviewed text representation.",
+          },
+          {
+            term: "Build or inspect a measure",
+            definition:
+              "Use Measures to score questionnaire items, examine internal consistency, or explore a factor model.",
+          },
+          {
+            term: "Predict an outcome",
+            definition:
+              "Use Modeling when the question concerns held-out predictive performance, predictor blocks, or model layers.",
+          },
+          {
+            term: "Communicate results",
+            definition:
+              "Use Figure Studio and Reports after a scientific result has been saved. They refine presentation without rerunning the analysis.",
+          },
         ],
       },
       {
         title: "Choose the right environment",
         terms: [
-          { term: "Local Python", definition: "The complete application. It can open your files, download a model only after confirmation, run Python analyses, and export portable projects." },
-          { term: "Prepared demo", definition: "A read-only synthetic project. It uses the same React viewers but makes no API calls and cannot upload data or fit a new analysis." },
+          {
+            term: "Local Python",
+            definition:
+              "The complete application. It can open your files, download a model only after confirmation, run Python analyses, and export portable projects.",
+          },
+          {
+            term: "Prepared demo",
+            definition:
+              "A read-only synthetic project. It uses the same React viewers but makes no API calls and cannot upload data or fit a new analysis.",
+          },
         ],
-        note: { label: "How to tell", body: "The mode badge in the application header always says Local Python or Static prepared demo." },
+        note: {
+          label: "How to tell",
+          body: "The mode badge in the application header always says Local Python or Static prepared demo.",
+        },
       },
       {
         title: "A practical first session",
@@ -77,7 +115,9 @@ export const documentationPages: DocumentationPage[] = [
       },
       {
         title: "The areas are connected, not mandatory",
-        paragraphs: ["Working Data, Language, Structure, Measures, Modeling, Figures, and Reports are independent research areas. Use only the parts justified by your question and design. A topic model is not a required precursor to prediction, and a semantic map is not evidence of a psychological construct."],
+        paragraphs: [
+          "Working Data, Language, Structure, Measures, Modeling, Figures, and Reports are independent research areas. Use only the parts justified by your question and design. A topic model is not a required precursor to prediction, and a semantic map is not evidence of a psychological construct.",
+        ],
       },
       {
         title: "Four questions to write down before clicking Run",
@@ -87,7 +127,10 @@ export const documentationPages: DocumentationPage[] = [
           "Which observations must stay together—for example, repeated responses from one participant?",
           "What result would change your interpretation, and what would merely be an attractive visualization?",
         ],
-        note: { label: "Why begin here", body: "These answers determine data roles, validation splits, and the meaning of a result more than most model settings do." },
+        note: {
+          label: "Why begin here",
+          body: "These answers determine data roles, validation splits, and the meaning of a result more than most model settings do.",
+        },
       },
     ],
     references: [
@@ -100,12 +143,24 @@ export const documentationPages: DocumentationPage[] = [
     label: "How text analysis works",
     group: "Begin",
     title: "How NLPsych turns language into analyzable data",
-    summary: "Computers do not receive meaning directly. NLPsych uses a language model to turn each text into numbers, then uses those numbers for maps, topics, comparisons, and prediction.",
-    keywords: ["beginner", "embedding", "vector", "semantic", "similarity", "projection", "pca", "topic", "prediction"],
+    summary:
+      "Computers do not receive meaning directly. NLPsych uses a language model to turn each text into numbers, then uses those numbers for maps, topics, comparisons, and prediction.",
+    keywords: [
+      "beginner",
+      "embedding",
+      "vector",
+      "semantic",
+      "similarity",
+      "projection",
+      "pca",
+      "topic",
+      "prediction",
+    ],
     minutes: "10 minute primer",
     tutorial: {
       title: "A three-response example",
-      scenario: "Imagine three responses: “I felt supported by my friends,” “My family helped me,” and “I planned tomorrow’s schedule.” A suitable model may place the first two closer together because they share learned patterns about social support.",
+      scenario:
+        "Imagine three responses: “I felt supported by my friends,” “My family helped me,” and “I planned tomorrow’s schedule.” A suitable model may place the first two closer together because they share learned patterns about social support.",
       steps: [
         "The model converts each response into a long list of numbers called an embedding or representation.",
         "Distance between those lists provides one model-dependent notion of similarity.",
@@ -113,19 +168,25 @@ export const documentationPages: DocumentationPage[] = [
         "A topic model groups responses using the chosen representation and settings, then summarizes groups with words and example documents.",
         "A predictive model asks whether those numbers help predict a declared outcome for held-out observations.",
       ],
-      result: "Embedding, map, topic, and prediction are different objects answering different questions. One should never be interpreted as if it were another.",
+      result:
+        "Embedding, map, topic, and prediction are different objects answering different questions. One should never be interpreted as if it were another.",
     },
     sections: [
       {
         title: "From a response to a scientific result",
-        paragraphs: ["Imagine three responses: “I felt supported by my friends,” “My family helped me,” and “I planned tomorrow’s schedule.” A suitable language model may place the first two closer together because they share learned patterns about social support. That relationship is a property of this model's representation—not a direct measurement of the writers' psychology."],
+        paragraphs: [
+          "Imagine three responses: “I felt supported by my friends,” “My family helped me,” and “I planned tomorrow’s schedule.” A suitable language model may place the first two closer together because they share learned patterns about social support. That relationship is a property of this model's representation—not a direct measurement of the writers' psychology.",
+        ],
         steps: [
           "The model converts each response into a numerical embedding.",
           "A semantic map compresses those high-dimensional embeddings into two coordinates for inspection.",
           "A topic model groups documents using a chosen representation and clustering procedure.",
           "A predictive model asks whether declared inputs predict an outcome for observations excluded from fitting.",
         ],
-        note: { label: "Keep the objects distinct", body: "An embedding, projection, topic solution, and predictive experiment answer different questions. One should not be interpreted as if it were another." },
+        note: {
+          label: "Keep the objects distinct",
+          body: "An embedding, projection, topic solution, and predictive experiment answer different questions. One should not be interpreted as if it were another.",
+        },
       },
       {
         title: "1. What is a text embedding?",
@@ -135,27 +196,62 @@ export const documentationPages: DocumentationPage[] = [
         ],
         visual: "embedding-similarity",
         terms: [
-          { term: "Document", definition: "The unit of text being represented: for example, one open-ended response, note, or narrative." },
-          { term: "Embedding / representation", definition: "A vector—often hundreds of numbers—that summarizes the document according to a particular model and handling policy." },
-          { term: "Similarity", definition: "A mathematical comparison between vectors. It may reflect topic, wording, style, length, or other patterns learned by the model." },
+          {
+            term: "Document",
+            definition:
+              "The unit of text being represented: for example, one open-ended response, note, or narrative.",
+          },
+          {
+            term: "Embedding / representation",
+            definition:
+              "A vector—often hundreds of numbers—that summarizes the document according to a particular model and handling policy.",
+          },
+          {
+            term: "Similarity",
+            definition:
+              "A mathematical comparison between vectors. It may reflect topic, wording, style, length, or other patterns learned by the model.",
+          },
         ],
       },
       {
         title: "2. Why the model and text handling matter",
-        paragraphs: ["Different models were trained on different data and objectives, support different languages, and accept different amounts of text. The same responses can therefore have somewhat different relationships in different representation spaces. Comparing representations is a sensitivity analysis, not a contest with a universal winner."],
-        note: { label: "Token limits", body: "A model can only read a limited number of tokens at once. NLPsych makes you choose whether to retain long text through chunking or use only the beginning, and records that choice." },
+        paragraphs: [
+          "Different models were trained on different data and objectives, support different languages, and accept different amounts of text. The same responses can therefore have somewhat different relationships in different representation spaces. Comparing representations is a sensitivity analysis, not a contest with a universal winner.",
+        ],
+        note: {
+          label: "Token limits",
+          body: "A model can only read a limited number of tokens at once. NLPsych makes you choose whether to retain long text through chunking or use only the beginning, and records that choice.",
+        },
       },
       {
         title: "3. A map is a compressed view",
-        paragraphs: ["Embeddings usually have hundreds of dimensions; a screen has two. PCA, UMAP, and similar reducers create a two-dimensional view by preserving particular aspects of the original space. PCA preserves directions of variance through a linear transformation; neighborhood methods such as UMAP optimize a different, nonlinear objective. Nearby points can be informative, but apparent gaps or clusters may be created, exaggerated, or hidden by the projection."],
-        note: { label: "Good beginner question", body: "Ask “how much of the original geometry survives this view?” before asking “what does this cluster mean?”", tone: "warning" },
+        paragraphs: [
+          "Embeddings usually have hundreds of dimensions; a screen has two. PCA, UMAP, and similar reducers create a two-dimensional view by preserving particular aspects of the original space. PCA preserves directions of variance through a linear transformation; neighborhood methods such as UMAP optimize a different, nonlinear objective. Nearby points can be informative, but apparent gaps or clusters may be created, exaggerated, or hidden by the projection.",
+        ],
+        note: {
+          label: "Good beginner question",
+          body: "Ask “how much of the original geometry survives this view?” before asking “what does this cluster mean?”",
+          tone: "warning",
+        },
       },
       {
         title: "4. Topics and prediction answer different questions",
         terms: [
-          { term: "Topic discovery", definition: "Exploratory grouping: which responses form coherent neighborhoods under this representation and configuration?" },
-          { term: "Prediction", definition: "Generalization: can inputs predict a declared outcome for observations excluded from fitting?" },
-          { term: "Interpretation", definition: "The researcher's reasoned account of what a pattern may mean, constrained by design, diagnostics, alternatives, and domain knowledge." },
+          {
+            term: "Topic discovery",
+            definition:
+              "Exploratory grouping: which responses form coherent neighborhoods under this representation and configuration?",
+          },
+          {
+            term: "Prediction",
+            definition:
+              "Generalization: can inputs predict a declared outcome for observations excluded from fitting?",
+          },
+          {
+            term: "Interpretation",
+            definition:
+              "The researcher's reasoned account of what a pattern may mean, constrained by design, diagnostics, alternatives, and domain knowledge.",
+          },
         ],
       },
       {
@@ -179,19 +275,22 @@ export const documentationPages: DocumentationPage[] = [
     label: "Save & share projects",
     group: "Communicate",
     title: "Save your work without losing its history",
-    summary: "A project holds source data, derived variables, scientific objects, provenance, and portable workspace metadata. Closing a block does not delete its saved result.",
+    summary:
+      "A project holds source data, derived variables, scientific objects, provenance, and portable workspace metadata. Closing a block does not delete its saved result.",
     keywords: ["archive", "nlpsych", "privacy", "draft", "stack", "project", "delete", "rename"],
     minutes: "7 minute guide",
     tutorial: {
       title: "Pause today and continue tomorrow",
-      scenario: "You have reviewed a dataset, created a representation, and started configuring a predictive model—but the model has not been run yet.",
+      scenario:
+        "You have reviewed a dataset, created a representation, and started configuring a predictive model—but the model has not been run yet.",
       steps: [
         "Leave the unfinished Modeling block in its Stack; the typed draft is part of the portable workspace snapshot.",
         "Use Export project in the local header and save the resulting .nlpsych file somewhere appropriate for the data's sensitivity.",
         "Next time, choose Open NLPsych project and select that archive.",
         "Confirm that the Stack, draft settings, selected objects, saved analyses, and pinned report/figure revisions reopen before deleting the older copy.",
       ],
-      result: "Reopening restores the configuration without rerunning a computation. Interrupted running drafts return as resumable, nonrunning drafts.",
+      result:
+        "Reopening restores the configuration without rerunning a computation. Interrupted running drafts return as resumable, nonrunning drafts.",
     },
     sections: [
       {
@@ -202,20 +301,42 @@ export const documentationPages: DocumentationPage[] = [
           "Per-area Stack layouts, block names and states, active selections, and compatible unfinished drafts.",
           "Stable project identity so two projects made from the same dataset do not share browser drafts.",
         ],
-        note: { label: "Privacy", body: ".nlpsych archives may contain source text and row-level outputs. They are portable project files, not encrypted privacy containers.", tone: "warning" },
+        note: {
+          label: "Privacy",
+          body: ".nlpsych archives may contain source text and row-level outputs. They are portable project files, not encrypted privacy containers.",
+          tone: "warning",
+        },
       },
       {
         title: "Close, archive, and delete mean different things",
         terms: [
-          { term: "Close block", definition: "Removes a viewer or draft surface from the current Stack. It does not change the scientific object." },
-          { term: "Archive", definition: "Hides a supported saved object while retaining it and its dependencies. It can be restored later and survives export/import." },
-          { term: "Delete", definition: "A guarded permanent mutation. NLPsych inspects the scientific dependency graph, rechecks it at execution, and refuses unsupported or referenced deletions." },
-          { term: "Rename", definition: "Changes an eligible saved object's scientific name. A Stack block title is only a workspace label." },
+          {
+            term: "Close block",
+            definition:
+              "Removes a viewer or draft surface from the current Stack. It does not change the scientific object.",
+          },
+          {
+            term: "Archive",
+            definition:
+              "Hides a supported saved object while retaining it and its dependencies. It can be restored later and survives export/import.",
+          },
+          {
+            term: "Delete",
+            definition:
+              "A guarded permanent mutation. NLPsych inspects the scientific dependency graph, rechecks it at execution, and refuses unsupported or referenced deletions.",
+          },
+          {
+            term: "Rename",
+            definition:
+              "Changes an eligible saved object's scientific name. A Stack block title is only a workspace label.",
+          },
         ],
       },
       {
         title: "Static demonstration boundary",
-        paragraphs: ["GitHub Pages can serve the landing page and prepared synthetic workspace because both are static assets. Reading local files, running Python, fitting models, changing saved objects, and exporting a live project require the local FastAPI application."],
+        paragraphs: [
+          "GitHub Pages can serve the landing page and prepared synthetic workspace because both are static assets. Reading local files, running Python, fitting models, changing saved objects, and exporting a live project require the local FastAPI application.",
+        ],
       },
     ],
   },
@@ -224,12 +345,25 @@ export const documentationPages: DocumentationPage[] = [
     label: "Open & review data",
     group: "Begin",
     title: "Understand the data before analyzing it",
-    summary: "Working Data supports Table, Map, and Split exploration. Dataset review confirms the meanings that file parsing and heuristics cannot know.",
-    keywords: ["upload", "csv", "xlsx", "review", "table", "map", "split", "roles", "language", "participant"],
+    summary:
+      "Working Data supports Table, Map, and Split exploration. Dataset review confirms the meanings that file parsing and heuristics cannot know.",
+    keywords: [
+      "upload",
+      "csv",
+      "xlsx",
+      "review",
+      "table",
+      "map",
+      "split",
+      "roles",
+      "language",
+      "participant",
+    ],
     minutes: "10 minute guide",
     tutorial: {
       title: "Follow along with a survey file",
-      scenario: "Your CSV has participant_id, response, age, condition, and wellbeing_score. Some participants contributed more than one response.",
+      scenario:
+        "Your CSV has participant_id, response, age, condition, and wellbeing_score. Some participants contributed more than one response.",
       steps: [
         "Choose New project from file and open the CSV. NLPsych moves directly to Working Data.",
         "In Table view, check that columns and missing values look plausible. In Split view, click several map points and confirm that the corresponding text is focused in the table.",
@@ -237,12 +371,15 @@ export const documentationPages: DocumentationPage[] = [
         "Click Start review. Confirm response as text, participant_id as the grouping/identifier variable, wellbeing_score as an outcome if that matches your design, and the language of response.",
         "Resolve genuine warnings, then Finish review. NLPsych collapses Review and returns to Working Data.",
       ],
-      result: "You now have reviewed column meanings and, when requested, a first reusable text representation. No topic or predictive result has been inferred yet.",
+      result:
+        "You now have reviewed column meanings and, when requested, a first reusable text representation. No topic or predictive result has been inferred yet.",
     },
     sections: [
       {
         title: "After a new upload",
-        paragraphs: ["The local application opens Working Data immediately. If a text field and a compatible local model are available, it prepares a provisional PCA map asynchronously while the participant/text table remains usable."],
+        paragraphs: [
+          "The local application opens Working Data immediately. If a text field and a compatible local model are available, it prepares a provisional PCA map asynchronously while the participant/text table remains usable.",
+        ],
         bullets: [
           "Table shows loaded records; the full-data table retains every column.",
           "Map shows an existing saved projection when one exists, otherwise an explicitly preliminary unsaved preview.",
@@ -258,16 +395,27 @@ export const documentationPages: DocumentationPage[] = [
           "Duplicate rows, repeated participant identities, missingness, item-family suggestions, and other diagnostics requiring judgment.",
           "The first reusable text representation when its model and length-handling choices are ready.",
         ],
-        note: { label: "No artificial checklist", body: "If no finding needs a decision, review should say so. Completing review collapses the Review block and returns focus to Working Data." },
+        note: {
+          label: "No artificial checklist",
+          body: "If no finding needs a decision, review should say so. Completing review collapses the Review block and returns focus to Working Data.",
+        },
       },
       {
         title: "Check the unit, missingness, and coding",
-        paragraphs: ["Before creating a representation or model, decide what one row means. If participants contribute several texts, the participant identifier may need to define groups in later validation. Inspect blanks, impossible values, category spellings, and outcome coding rather than assuming that a successfully parsed column is scientifically ready."],
-        note: { label: "Repeated observations", body: "Rows from the same participant are not independent merely because they appear on separate lines. Record the grouping variable during review so later analyses can preserve the intended boundary.", tone: "warning" },
+        paragraphs: [
+          "Before creating a representation or model, decide what one row means. If participants contribute several texts, the participant identifier may need to define groups in later validation. Inspect blanks, impossible values, category spellings, and outcome coding rather than assuming that a successfully parsed column is scientifically ready.",
+        ],
+        note: {
+          label: "Repeated observations",
+          body: "Rows from the same participant are not independent merely because they appear on separate lines. Record the grouping variable during review so later analyses can preserve the intended boundary.",
+          tone: "warning",
+        },
       },
       {
         title: "Observation identity matters",
-        paragraphs: ["Row numbers are not treated as scientific identity. Linking among maps, tables, predictions, and saved objects uses canonical observation IDs, which protects selection when views are sorted, filtered, paged, or reopened."],
+        paragraphs: [
+          "Row numbers are not treated as scientific identity. Linking among maps, tables, predictions, and saved objects uses canonical observation IDs, which protects selection when views are sorted, filtered, paged, or reopened.",
+        ],
       },
     ],
   },
@@ -276,12 +424,24 @@ export const documentationPages: DocumentationPage[] = [
     label: "Represent language",
     group: "Analyze",
     title: "Create and compare reusable text representations",
-    summary: "A representation records source text, model identity, token coverage, length handling, normalization, row alignment, and provenance—not just an embedding matrix.",
-    keywords: ["embedding", "representation", "hugging face", "token", "truncation", "chunk", "normalize", "compare", "sentence transformer"],
+    summary:
+      "A representation records source text, model identity, token coverage, length handling, normalization, row alignment, and provenance—not just an embedding matrix.",
+    keywords: [
+      "embedding",
+      "representation",
+      "hugging face",
+      "token",
+      "truncation",
+      "chunk",
+      "normalize",
+      "compare",
+      "sentence transformer",
+    ],
     minutes: "12 minute guide",
     tutorial: {
       title: "Create your first reusable representation",
-      scenario: "You have one reviewed English response column. Most responses are short, but several are much longer than the others.",
+      scenario:
+        "You have one reviewed English response column. Most responses are short, but several are much longer than the others.",
       steps: [
         "Open Language and confirm the source text column shown in Create a text representation.",
         "Choose an installed model whose description covers English and your general use. If it is not installed, review the stated size before explicitly downloading it.",
@@ -290,25 +450,64 @@ export const documentationPages: DocumentationPage[] = [
         "Create and save the representation. Inspect its coverage and provenance before using it in Structure or Modeling.",
         "Under Compare with another model, choose an alternate. NLPsych carries over the source and length policy, aligns documents, saves the alternate, and opens the comparison.",
       ],
-      result: "You should have two source-aligned representations and a comparison describing where their global geometry, neighborhoods, or individual documents differ.",
+      result:
+        "You should have two source-aligned representations and a comparison describing where their global geometry, neighborhoods, or individual documents differ.",
     },
     sections: [
       {
         title: "Choose text and a compatible encoder",
-        paragraphs: ["The model catalog describes supported SentenceTransformer encoders, language coverage, context limit, output dimension, license, local installation state, and approximate download size. NLPsych never silently downloads or switches a model. A custom Hugging Face identifier must already be installed locally and remains the researcher's responsibility to verify."],
+        paragraphs: [
+          "The model catalog describes supported SentenceTransformer encoders, language coverage, context limit, output dimension, license, local installation state, and approximate download size. NLPsych never silently downloads or switches a model. A custom Hugging Face identifier must already be installed locally and remains the researcher's responsibility to verify.",
+        ],
       },
       {
         title: "Curated model comparison",
         terms: [
-          { term: "MiniLM L6 · English", definition: "256-token context · 384 dimensions · about 91 MB · Apache-2.0. NLPsych's fast default for ordinary English responses." },
-          { term: "MPNet · English", definition: "384-token context · 768 dimensions · about 438 MB · Apache-2.0. A larger English sensitivity comparison, with higher CPU and memory cost." },
-          { term: "Granite small English R2", definition: "8,192-token context · 384 dimensions · about 95 MB · Apache-2.0. The most accessible curated option for substantially longer English responses." },
-          { term: "Nomic Embed v1.5 · deferred", definition: "8,192-token context · 768 dimensions · about 547 MB · Apache-2.0. It currently requires remote model code under NLPsych's pinned runtime, so it is documented but not downloadable in the app." },
-          { term: "Multilingual MiniLM", definition: "128-token context · 384 dimensions · about 471 MB · Apache-2.0. Compact inference across 50 languages, but a short context window." },
-          { term: "Multilingual E5 small", definition: "512-token context · 384 dimensions · about 471 MB · MIT. Supports roughly 100 languages; NLPsych uses its documented symmetric-task query prefix." },
-          { term: "Granite 97M multilingual R2", definition: "32,768-token context · 384 dimensions · about 195 MB · Apache-2.0. The compute-conscious long-context multilingual choice, with enhanced training support for 52 languages." },
-          { term: "Granite 311M multilingual R2", definition: "32,768-token context · 768 dimensions · about 623 MB · Apache-2.0. A larger multilingual alternative when local compute and memory permit." },
-          { term: "Qwen3 Embedding 0.6B", definition: "32,768-token context · 1,024 dimensions · about 1.2 GB · Apache-2.0. Broad multilingual coverage with the highest CPU and memory cost in this curated list." },
+          {
+            term: "MiniLM L6 · English",
+            definition:
+              "256-token context · 384 dimensions · about 91 MB · Apache-2.0. NLPsych's fast default for ordinary English responses.",
+          },
+          {
+            term: "MPNet · English",
+            definition:
+              "384-token context · 768 dimensions · about 438 MB · Apache-2.0. A larger English sensitivity comparison, with higher CPU and memory cost.",
+          },
+          {
+            term: "Granite small English R2",
+            definition:
+              "8,192-token context · 384 dimensions · about 95 MB · Apache-2.0. The most accessible curated option for substantially longer English responses.",
+          },
+          {
+            term: "Nomic Embed v1.5 · deferred",
+            definition:
+              "8,192-token context · 768 dimensions · about 547 MB · Apache-2.0. It currently requires remote model code under NLPsych's pinned runtime, so it is documented but not downloadable in the app.",
+          },
+          {
+            term: "Multilingual MiniLM",
+            definition:
+              "128-token context · 384 dimensions · about 471 MB · Apache-2.0. Compact inference across 50 languages, but a short context window.",
+          },
+          {
+            term: "Multilingual E5 small",
+            definition:
+              "512-token context · 384 dimensions · about 471 MB · MIT. Supports roughly 100 languages; NLPsych uses its documented symmetric-task query prefix.",
+          },
+          {
+            term: "Granite 97M multilingual R2",
+            definition:
+              "32,768-token context · 384 dimensions · about 195 MB · Apache-2.0. The compute-conscious long-context multilingual choice, with enhanced training support for 52 languages.",
+          },
+          {
+            term: "Granite 311M multilingual R2",
+            definition:
+              "32,768-token context · 768 dimensions · about 623 MB · Apache-2.0. A larger multilingual alternative when local compute and memory permit.",
+          },
+          {
+            term: "Qwen3 Embedding 0.6B",
+            definition:
+              "32,768-token context · 1,024 dimensions · about 1.2 GB · Apache-2.0. Broad multilingual coverage with the highest CPU and memory cost in this curated list.",
+          },
         ],
       },
       {
@@ -320,21 +519,46 @@ export const documentationPages: DocumentationPage[] = [
           "Granite 97M multilingual R2 is the accessible long-context multilingual starting point. The 311M Granite and Qwen options require more memory and CPU time.",
           "Treat a second model as a sensitivity analysis. Do not select a model solely because it is larger or has a longer context window.",
         ],
-        note: { label: "Context is a capacity, not a promise", body: "A larger context window prevents forced truncation, but it does not guarantee that very long responses are represented better, remove length effects, or establish validity for a psychological construct.", tone: "warning" },
+        note: {
+          label: "Context is a capacity, not a promise",
+          body: "A larger context window prevents forced truncation, but it does not guarantee that very long responses are represented better, remove length effects, or establish validity for a psychological construct.",
+          tone: "warning",
+        },
       },
       {
         title: "Length handling is separate from length variability",
         terms: [
-          { term: "Automatic", definition: "Uses ordinary encoding when text fits; over-limit text uses token-weighted chunks so content is retained." },
-          { term: "Preserve full text", definition: "Uses token-weighted chunk aggregation for over-limit documents." },
-          { term: "Beginning only", definition: "Uses the initial token window and records estimated information loss. Explicit acknowledgement is required when content is dropped." },
-          { term: "Equal-weight sections", definition: "A more specialized policy in which each chunk contributes equally, including a shorter final chunk." },
+          {
+            term: "Automatic",
+            definition:
+              "Uses ordinary encoding when text fits; over-limit text uses token-weighted chunks so content is retained.",
+          },
+          {
+            term: "Preserve full text",
+            definition: "Uses token-weighted chunk aggregation for over-limit documents.",
+          },
+          {
+            term: "Beginning only",
+            definition:
+              "Uses the initial token window and records estimated information loss. Explicit acknowledgement is required when content is dropped.",
+          },
+          {
+            term: "Equal-weight sections",
+            definition:
+              "A more specialized policy in which each chunk contributes equally, including a shorter final chunk.",
+          },
         ],
-        note: { label: "Interpret carefully", body: "Chunking addresses model token limits. It does not by itself remove associations between document length and semantic content. Unit-vector normalization changes vector magnitude, not how much text was represented.", tone: "warning" },
+        note: {
+          label: "Interpret carefully",
+          body: "Chunking addresses model token limits. It does not by itself remove associations between document length and semantic content. Unit-vector normalization changes vector magnitude, not how much text was represented.",
+          tone: "warning",
+        },
       },
       {
         title: "Compare aligned representations",
-        paragraphs: ["Choose a saved baseline and either another saved representation or another installed model. NLPsych carries forward source text and length settings, creates the alternate when necessary, aligns shared observations, and focuses the saved comparison."],
+        paragraphs: [
+          "Choose a saved baseline and either another saved representation or another installed model. NLPsych carries forward source text and length settings, creates the alternate when necessary, aligns shared observations, and focuses the saved comparison.",
+        ],
         bullets: [
           "Global geometry summarizes whether pairwise relationships are broadly preserved.",
           "Nearest-neighbor overlap summarizes local agreement.",
@@ -354,12 +578,30 @@ export const documentationPages: DocumentationPage[] = [
     ],
     references: [
       { label: "Language methods and diagnostics", href: `${repository}/language.md` },
-      { label: "SentenceTransformers model and embedding documentation", href: "https://www.sbert.net/docs/" },
-      { label: "MiniLM model card", href: "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" },
-      { label: "MPNet model card", href: "https://huggingface.co/sentence-transformers/all-mpnet-base-v2" },
-      { label: "IBM Granite embedding model cards", href: "https://huggingface.co/collections/ibm-granite/granite-embedding-models" },
-      { label: "Multilingual E5 model card", href: "https://huggingface.co/intfloat/multilingual-e5-small" },
-      { label: "Qwen3 Embedding model card", href: "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B" },
+      {
+        label: "SentenceTransformers model and embedding documentation",
+        href: "https://www.sbert.net/docs/",
+      },
+      {
+        label: "MiniLM model card",
+        href: "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      },
+      {
+        label: "MPNet model card",
+        href: "https://huggingface.co/sentence-transformers/all-mpnet-base-v2",
+      },
+      {
+        label: "IBM Granite embedding model cards",
+        href: "https://huggingface.co/collections/ibm-granite/granite-embedding-models",
+      },
+      {
+        label: "Multilingual E5 model card",
+        href: "https://huggingface.co/intfloat/multilingual-e5-small",
+      },
+      {
+        label: "Qwen3 Embedding model card",
+        href: "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
+      },
     ],
   },
   {
@@ -367,12 +609,14 @@ export const documentationPages: DocumentationPage[] = [
     label: "Discover topics",
     group: "Analyze",
     title: "Discover and inspect topic structure",
-    summary: "Topic solutions are exploratory saved objects tied to a representation, reducer, clustering configuration, and aligned source documents.",
+    summary:
+      "Topic solutions are exploratory saved objects tied to a representation, reducer, clustering configuration, and aligned source documents.",
     keywords: ["topic", "bertopic", "hdbscan", "umap", "pca", "cluster", "stability", "documents"],
     minutes: "12 minute guide",
     tutorial: {
       title: "Explore patterns in open-ended responses",
-      scenario: "You have 300 reviewed responses and a saved representation. You want to explore recurring themes, not claim a fixed population taxonomy.",
+      scenario:
+        "You have 300 reviewed responses and a saved representation. You want to explore recurring themes, not claim a fixed population taxonomy.",
       steps: [
         "Open Structure and select the saved representation. Check the effective document count and any runtime limitation shown before fitting.",
         "Set the smallest topic worth interpreting. A value of 15 says that groups smaller than 15 responses should not become ordinary topics under this configuration.",
@@ -381,7 +625,8 @@ export const documentationPages: DocumentationPage[] = [
         "Click through the document map and topic browser. Write a cautious annotation only after checking both strong and borderline members.",
         "Use the figure selector to inspect term bars, relationships, heatmaps, hierarchy, ranks, and document views in the same Structure block.",
       ],
-      result: "You have one reproducible exploratory solution. Save and compare plausible alternatives rather than repeatedly tuning until one picture looks persuasive.",
+      result:
+        "You have one reproducible exploratory solution. Save and compare plausible alternatives rather than repeatedly tuning until one picture looks persuasive.",
     },
     sections: [
       {
@@ -395,18 +640,29 @@ export const documentationPages: DocumentationPage[] = [
       },
       {
         title: "Compare and validate alternatives",
-        paragraphs: ["Saved topic solutions can be compared regardless of when they were fitted. Bounded seed, bootstrap, and parameter variations distinguish rerun failure, incomplete coverage, unmatched topics, membership agreement, and global stability. Coherence, silhouette, persistence, and lexical diversity describe different properties; none is a single test of topic validity (Lau, Newman, & Baldwin, 2014)."],
-        note: { label: "Exploratory boundary", body: "A coherent or stable topic is not automatically a psychological construct. Topic labels remain researcher annotations, and a stable subset does not imply that the entire solution is stable.", tone: "warning" },
+        paragraphs: [
+          "Saved topic solutions can be compared regardless of when they were fitted. Bounded seed, bootstrap, and parameter variations distinguish rerun failure, incomplete coverage, unmatched topics, membership agreement, and global stability. Coherence, silhouette, persistence, and lexical diversity describe different properties; none is a single test of topic validity (Lau, Newman, & Baldwin, 2014).",
+        ],
+        note: {
+          label: "Exploratory boundary",
+          body: "A coherent or stable topic is not automatically a psychological construct. Topic labels remain researcher annotations, and a stable subset does not imply that the entire solution is stable.",
+          tone: "warning",
+        },
       },
       {
         title: "Archive behavior",
         advanced: true,
-        paragraphs: ["Saved figures and assignments remain available after project restoration. Some model-dependent new plots require the in-memory fitted BERTopic object and therefore cannot be regenerated after an archive reopen; the viewer reports this limitation rather than fabricating a substitute."],
+        paragraphs: [
+          "Saved figures and assignments remain available after project restoration. Some model-dependent new plots require the in-memory fitted BERTopic object and therefore cannot be regenerated after an archive reopen; the viewer reports this limitation rather than fabricating a substitute.",
+        ],
       },
     ],
     references: [
       { label: "Structure discovery and validation", href: `${repository}/structure.md` },
-      { label: "Lau, Newman, & Baldwin (2014): topic coherence", href: "https://aclanthology.org/E14-1056/" },
+      {
+        label: "Lau, Newman, & Baldwin (2014): topic coherence",
+        href: "https://aclanthology.org/E14-1056/",
+      },
     ],
   },
   {
@@ -414,12 +670,24 @@ export const documentationPages: DocumentationPage[] = [
     label: "Score questionnaires",
     group: "Analyze",
     title: "Score questionnaires and inspect measurement",
-    summary: "Measures supports explicit score definitions, contextual internal-consistency checks, and exploratory factor analysis while keeping assumptions visible.",
-    keywords: ["questionnaire", "score", "reverse", "missing", "alpha", "omega", "reliability", "factor", "efa"],
+    summary:
+      "Measures supports explicit score definitions, contextual internal-consistency checks, and exploratory factor analysis while keeping assumptions visible.",
+    keywords: [
+      "questionnaire",
+      "score",
+      "reverse",
+      "missing",
+      "alpha",
+      "omega",
+      "reliability",
+      "factor",
+      "efa",
+    ],
     minutes: "12 minute guide",
     tutorial: {
       title: "Score a six-item questionnaire",
-      scenario: "Your file contains items_1 through items_6, scored from 1 to 5. The published key says items_2 and items_5 are reversed, and a mean may be computed when at least five items are observed.",
+      scenario:
+        "Your file contains items_1 through items_6, scored from 1 to 5. The published key says items_2 and items_5 are reversed, and a mean may be computed when at least five items are observed.",
       steps: [
         "Open Measures → Score questionnaire and select the six items. A detected family is only a convenience; verify it against the actual instrument key.",
         "Set the minimum and maximum to 1 and 5, reverse items_2 and items_5, choose Observed-item mean, and set the permitted missing fraction to match the rule.",
@@ -427,7 +695,8 @@ export const documentationPages: DocumentationPage[] = [
         "Save the derived score with a meaningful name. It becomes an ordinary project variable with lineage back to the items and scoring rule.",
         "Use Internal consistency as a contextual diagnostic, not a pass/fail validity test. Use Explore factors only when the sample and research question support an exploratory latent-variable analysis.",
       ],
-      result: "You have a reproducible score definition and derived variable. NLPsych has not established that the instrument is valid in this sample.",
+      result:
+        "You have a reproducible score definition and derived variable. NLPsych has not established that the instrument is valid in this sample.",
     },
     sections: [
       {
@@ -441,17 +710,28 @@ export const documentationPages: DocumentationPage[] = [
       },
       {
         title: "Internal consistency",
-        paragraphs: ["Alpha, corrected item-total correlations, alpha-if-deleted, and an optional one-factor Gaussian omega are contextual checks computed on a stated cohort. They do not establish dimensionality, construct validity, temporal stability, or measurement invariance. Interpret them in relation to the instrument, sample, dimensionality, and assumptions—not a universal cutoff (Flora, 2020)."],
+        paragraphs: [
+          "Alpha, corrected item-total correlations, alpha-if-deleted, and an optional one-factor Gaussian omega are contextual checks computed on a stated cohort. They do not establish dimensionality, construct validity, temporal stability, or measurement invariance. Interpret them in relation to the instrument, sample, dimensionality, and assumptions—not a universal cutoff (Flora, 2020).",
+        ],
       },
       {
         title: "Exploratory factors",
-        paragraphs: ["Factors are inferred from a statistical model; they are not directly observed psychological traits. Choose correlation, estimator, factor count, rotation, and score method explicitly. Use factorability, scree, parallel analysis, loadings, and residual fit as evidence rather than allowing one diagnostic to decide the interpretation. PCA summarizes total variance and is not interchangeable with common-factor analysis."],
-        note: { label: "Prediction boundary", body: "A factor score fitted on the full dataset must not be treated as independently known inside predictive validation. Use a supported training-fold procedure when factor estimation is part of a predictive pipeline.", tone: "warning" },
+        paragraphs: [
+          "Factors are inferred from a statistical model; they are not directly observed psychological traits. Choose correlation, estimator, factor count, rotation, and score method explicitly. Use factorability, scree, parallel analysis, loadings, and residual fit as evidence rather than allowing one diagnostic to decide the interpretation. PCA summarizes total variance and is not interchangeable with common-factor analysis.",
+        ],
+        note: {
+          label: "Prediction boundary",
+          body: "A factor score fitted on the full dataset must not be treated as independently known inside predictive validation. Use a supported training-fold procedure when factor estimation is part of a predictive pipeline.",
+          tone: "warning",
+        },
       },
     ],
     references: [
       { label: "Measures guide and methods", href: `${repository}/measures.md` },
-      { label: "Flora (2020): coefficient alpha and omega", href: "https://doi.org/10.1177/2515245920951747" },
+      {
+        label: "Flora (2020): coefficient alpha and omega",
+        href: "https://doi.org/10.1177/2515245920951747",
+      },
     ],
   },
   {
@@ -459,12 +739,25 @@ export const documentationPages: DocumentationPage[] = [
     label: "Predict outcomes",
     group: "Analyze",
     title: "Declare the generalization question before fitting",
-    summary: "Modeling supports direct prediction, descriptive layerwise profiling, and matched predictor-block comparisons under all-data cross-validation or a protected independent test design.",
-    keywords: ["prediction", "cross validation", "adcv", "independent test", "its", "layer", "block", "permutation", "confidence interval", "nested"],
+    summary:
+      "Modeling supports direct prediction, descriptive layerwise profiling, and matched predictor-block comparisons under all-data cross-validation or a protected independent test design.",
+    keywords: [
+      "prediction",
+      "cross validation",
+      "adcv",
+      "independent test",
+      "its",
+      "layer",
+      "block",
+      "permutation",
+      "confidence interval",
+      "nested",
+    ],
     minutes: "15 minute guide",
     tutorial: {
       title: "Ask whether language adds predictive information",
-      scenario: "You want to predict wellbeing_score. Age and condition are established covariates, and you have one saved text representation. Some participants contributed two responses.",
+      scenario:
+        "You want to predict wellbeing_score. Age and condition are established covariates, and you have one saved text representation. Some participants contributed two responses.",
       steps: [
         "Choose Compare predictor blocks. Select wellbeing_score as the outcome, age and condition as covariates, and the saved representation as the embedding block.",
         "Because participants repeat, choose grouped validation and participant_id as the unit/group column. Otherwise one participant's language could appear in both training and evaluation data.",
@@ -473,24 +766,49 @@ export const documentationPages: DocumentationPage[] = [
         "Run the experiment and first inspect eligible N, baselines, folds, and predictions. Then compare covariates, embeddings, and combined models on their matched observations and folds.",
         "Treat incremental evidence as evidence about this declared comparison—not as causality or proof that the language features measure a construct.",
       ],
-      result: "The saved experiment should let another reviewer reconstruct who was evaluated, which folds were used, what was tuned, and whether embeddings improved held-out prediction beyond covariates.",
+      result:
+        "The saved experiment should let another reviewer reconstruct who was evaluated, which folds were used, what was tuned, and whether embeddings improved held-out prediction beyond covariates.",
     },
     sections: [
       {
         title: "Three analysis families",
         terms: [
-          { term: "Direct prediction", definition: "Predict one or more outcomes from selected variables, a saved representation, or one manually carried-forward fixed model layer." },
-          { term: "Layerwise profiling", definition: "Apply the same matched linear probe to supported hidden states from an encoder. The highest observed layer is descriptive and selection-biased, not an independent superiority claim." },
-          { term: "Predictor-block comparison", definition: "Evaluate covariates, embeddings, and their combination on the same eligible observations and validation assignments, including a predeclared combined-versus-covariates comparison." },
+          {
+            term: "Direct prediction",
+            definition:
+              "Predict one or more outcomes from selected variables, a saved representation, or one manually carried-forward fixed model layer.",
+          },
+          {
+            term: "Layerwise profiling",
+            definition:
+              "Apply the same matched linear probe to supported hidden states from an encoder. The highest observed layer is descriptive and selection-biased, not an independent superiority claim.",
+          },
+          {
+            term: "Predictor-block comparison",
+            definition:
+              "Evaluate covariates, embeddings, and their combination on the same eligible observations and validation assignments, including a predeclared combined-versus-covariates comparison.",
+          },
         ],
       },
       {
         title: "Two evaluation boundaries",
         terms: [
-          { term: "All-data cross-validation", definition: "Every eligible observation receives held-out predictions. It estimates cross-validated generalization but leaves no final untouched test set." },
-          { term: "Development + protected test", definition: "Reserves stable test membership before outcome exclusions. Preprocessing, selection, and tuning use development observations only; the protected test is evaluated deliberately." },
+          {
+            term: "All-data cross-validation",
+            definition:
+              "Every eligible observation receives held-out predictions. It estimates cross-validated generalization but leaves no final untouched test set.",
+          },
+          {
+            term: "Development + protected test",
+            definition:
+              "Reserves stable test membership before outcome exclusions. Preprocessing, selection, and tuning use development observations only; the protected test is evaluated deliberately.",
+          },
         ],
-        note: { label: "Repeated observations", body: "Use grouped validation when observations share a participant or other unit. IID permutation and sampling-interval options are disabled when no validated grouped procedure is available.", tone: "warning" },
+        note: {
+          label: "Repeated observations",
+          body: "Use grouped validation when observations share a participant or other unit. IID permutation and sampling-interval options are disabled when no validated grouped procedure is available.",
+          tone: "warning",
+        },
         visual: "validation-boundary",
       },
       {
@@ -503,12 +821,21 @@ export const documentationPages: DocumentationPage[] = [
           "Refit the selected pipeline on the complete outer-training partition, predict the held-out rows once, and retain identities, predictions, settings, and scores.",
           "Rotate the outer fold for all-data CV. Repeats create new partitions and describe split sensitivity, but their scores remain statistically dependent.",
         ],
-        note: { label: "Information leakage", body: "If evaluation rows influence imputation, scaling, PCA, feature selection, tuning, or the choice of a reported model, held-out performance can be optimistically biased (Kapoor & Narayanan, 2023).", tone: "warning" },
+        note: {
+          label: "Information leakage",
+          body: "If evaluation rows influence imputation, scaling, PCA, feature selection, tuning, or the choice of a reported model, held-out performance can be optimistically biased (Kapoor & Narayanan, 2023).",
+          tone: "warning",
+        },
       },
       {
         title: "Choose the metric before reading the result",
-        paragraphs: ["For regression, MAE expresses average error in the outcome's units, while RMSE emphasizes larger errors and out-of-sample R² compares squared error with a reference. A negative held-out R² is possible. For classification, accuracy can conceal class imbalance; balanced accuracy, precision, recall, F1, ROC AUC, average precision, log loss, and calibration answer different questions."],
-        note: { label: "Primary metric", body: "Choose the main metric before looking for the most favorable result. Secondary metrics can add context, but should not silently replace the declared one." },
+        paragraphs: [
+          "For regression, MAE expresses average error in the outcome's units, while RMSE emphasizes larger errors and out-of-sample R² compares squared error with a reference. A negative held-out R² is possible. For classification, accuracy can conceal class imbalance; balanced accuracy, precision, recall, F1, ROC AUC, average precision, log loss, and calibration answer different questions.",
+        ],
+        note: {
+          label: "Primary metric",
+          body: "Choose the main metric before looking for the most favorable result. Secondary metrics can add context, but should not silently replace the declared one.",
+        },
       },
       {
         title: "Training and evidence",
@@ -533,27 +860,66 @@ export const documentationPages: DocumentationPage[] = [
           "Intervals based on already generated out-of-fold predictions are conditional on those predictions and omit training and selection uncertainty.",
           "Testing many outcomes, metrics, predictor sets, or saved runs creates a broader multiplicity problem than the rows visible in one result.",
         ],
-        note: { label: "Interval boundary", body: "Ordinary cross-validation errors are dependent because training sets overlap. Resampling already-generated out-of-fold predictions is therefore conditional and is not a generally calibrated confidence interval for the entire learning procedure (Bengio & Grandvalet, 2004; Bates, Hastie, & Tibshirani, 2024).", tone: "warning" },
+        note: {
+          label: "Interval boundary",
+          body: "Ordinary cross-validation errors are dependent because training sets overlap. Resampling already-generated out-of-fold predictions is therefore conditional and is not a generally calibrated confidence interval for the entire learning procedure (Bengio & Grandvalet, 2004; Bates, Hastie, & Tibshirani, 2024).",
+          tone: "warning",
+        },
       },
       {
         title: "What is saved",
         advanced: true,
-        paragraphs: ["Experiments retain outcome and predictor definitions, eligible identities, fold assignments, preprocessing and tuning history, fold-level scores, predictions, baselines, requested statistical evidence, figures, diagnostics, and provenance needed for later inspection."],
+        paragraphs: [
+          "Experiments retain outcome and predictor definitions, eligible identities, fold assignments, preprocessing and tuning history, fold-level scores, predictions, baselines, requested statistical evidence, figures, diagnostics, and provenance needed for later inspection.",
+        ],
       },
     ],
     references: [
       { label: "Modeling methods and validation", href: `${repository}/modeling_v2.md` },
-      { label: "Poldrack, Huckins, & Varoquaux (2020): evidence for prediction", href: "https://doi.org/10.1001/jamapsychiatry.2019.3671" },
-      { label: "Pargent, Schoedel, & Stachl (2023): ML for psychologists", href: "https://doi.org/10.1177/25152459231162559" },
-      { label: "Cawley & Talbot (2010): tuning and selection bias", href: "https://www.jmlr.org/papers/v11/cawley10a.html" },
-      { label: "Kapoor & Narayanan (2023): information leakage", href: "https://doi.org/10.1016/j.patter.2023.100804" },
-      { label: "Ojala & Garriga (2010): predictive permutation tests", href: "https://www.jmlr.org/papers/v11/ojala10a.html" },
-      { label: "Winkler et al. (2014): restricted exchangeability", href: "https://doi.org/10.1016/j.neuroimage.2014.01.060" },
-      { label: "Bengio & Grandvalet (2004): CV variance", href: "https://www.jmlr.org/papers/v5/grandvalet04a.html" },
-      { label: "Bates, Hastie, & Tibshirani (2024): what CV estimates", href: "https://doi.org/10.1080/01621459.2023.2197686" },
-      { label: "Hawinkel, Waegeman, & Maere (2024): out-of-sample R²", href: "https://doi.org/10.1080/00031305.2023.2216252" },
-      { label: "Phipson & Smyth (2010): permutation p values", href: "https://doi.org/10.2202/1544-6115.1585" },
-      { label: "Benjamini & Hochberg (1995): false discovery rate", href: "https://doi.org/10.1111/j.2517-6161.1995.tb02031.x" },
+      {
+        label: "Poldrack, Huckins, & Varoquaux (2020): evidence for prediction",
+        href: "https://doi.org/10.1001/jamapsychiatry.2019.3671",
+      },
+      {
+        label: "Pargent, Schoedel, & Stachl (2023): ML for psychologists",
+        href: "https://doi.org/10.1177/25152459231162559",
+      },
+      {
+        label: "Cawley & Talbot (2010): tuning and selection bias",
+        href: "https://www.jmlr.org/papers/v11/cawley10a.html",
+      },
+      {
+        label: "Kapoor & Narayanan (2023): information leakage",
+        href: "https://doi.org/10.1016/j.patter.2023.100804",
+      },
+      {
+        label: "Ojala & Garriga (2010): predictive permutation tests",
+        href: "https://www.jmlr.org/papers/v11/ojala10a.html",
+      },
+      {
+        label: "Winkler et al. (2014): restricted exchangeability",
+        href: "https://doi.org/10.1016/j.neuroimage.2014.01.060",
+      },
+      {
+        label: "Bengio & Grandvalet (2004): CV variance",
+        href: "https://www.jmlr.org/papers/v5/grandvalet04a.html",
+      },
+      {
+        label: "Bates, Hastie, & Tibshirani (2024): what CV estimates",
+        href: "https://doi.org/10.1080/01621459.2023.2197686",
+      },
+      {
+        label: "Hawinkel, Waegeman, & Maere (2024): out-of-sample R²",
+        href: "https://doi.org/10.1080/00031305.2023.2216252",
+      },
+      {
+        label: "Phipson & Smyth (2010): permutation p values",
+        href: "https://doi.org/10.2202/1544-6115.1585",
+      },
+      {
+        label: "Benjamini & Hochberg (1995): false discovery rate",
+        href: "https://doi.org/10.1111/j.2517-6161.1995.tb02031.x",
+      },
     ],
   },
   {
@@ -561,12 +927,14 @@ export const documentationPages: DocumentationPage[] = [
     label: "Make a figure",
     group: "Communicate",
     title: "Refine source-linked scientific figures",
-    summary: "Figure Studio edits presentation without silently changing the underlying analysis and saves immutable revisions for reports and export.",
+    summary:
+      "Figure Studio edits presentation without silently changing the underlying analysis and saves immutable revisions for reports and export.",
     keywords: ["figure", "plotly", "multipanel", "export", "svg", "png", "html", "revision"],
     minutes: "8 minute guide",
     tutorial: {
       title: "Turn a result plot into a report-ready figure",
-      scenario: "A saved predictive experiment has one observed-versus-predicted plot per outcome. You want a two-panel figure with clearer labels and consistent typography.",
+      scenario:
+        "A saved predictive experiment has one observed-versus-predicted plot per outcome. You want a two-panel figure with clearer labels and consistent typography.",
       steps: [
         "Open the saved experiment and choose its figure. Use Edit figure to enter Figure Studio with the scientific source already linked.",
         "Change the title, labels, dimensions, typography, legend, and theme. Preview the exact visible Plotly specification.",
@@ -574,7 +942,8 @@ export const documentationPages: DocumentationPage[] = [
         "Create a multipanel composition, choose the two source figures, arrange them, and verify panel letters and spacing at the intended export size.",
         "Export the suitable format. Keep Plotly JSON or the Python reconstruction when exact reproducibility matters alongside an SVG or PNG for presentation.",
       ],
-      result: "You have a presentation-only revision with traceable scientific sources. No model was refitted and no result value changed.",
+      result:
+        "You have a presentation-only revision with traceable scientific sources. No model was refitted and no result value changed.",
     },
     sections: [
       {
@@ -588,8 +957,13 @@ export const documentationPages: DocumentationPage[] = [
       },
       {
         title: "Reproducible exports",
-        paragraphs: ["Available exports include Plotly JSON, interactive HTML, a source-pinned Python reconstruction, and browser-rendered SVG or PNG. Exact availability depends on figure type and browser/runtime support; unavailable formats are shown as unavailable rather than approximated."],
-        note: { label: "Presentation boundary", body: "Changing appearance does not recompute a model, topic solution, score, or statistical result." },
+        paragraphs: [
+          "Available exports include Plotly JSON, interactive HTML, a source-pinned Python reconstruction, and browser-rendered SVG or PNG. Exact availability depends on figure type and browser/runtime support; unavailable formats are shown as unavailable rather than approximated.",
+        ],
+        note: {
+          label: "Presentation boundary",
+          body: "Changing appearance does not recompute a model, topic solution, score, or statistical result.",
+        },
       },
     ],
   },
@@ -598,12 +972,23 @@ export const documentationPages: DocumentationPage[] = [
     label: "Build a report",
     group: "Communicate",
     title: "Compose reports from saved scientific objects",
-    summary: "Reports assemble generated factual summaries, selected analyses, pinned figure revisions, researcher context, and reproducibility disclosures.",
-    keywords: ["report", "reproducibility", "html", "markdown", "manifest", "pin", "revision", "export"],
+    summary:
+      "Reports assemble generated factual summaries, selected analyses, pinned figure revisions, researcher context, and reproducibility disclosures.",
+    keywords: [
+      "report",
+      "reproducibility",
+      "html",
+      "markdown",
+      "manifest",
+      "pin",
+      "revision",
+      "export",
+    ],
     minutes: "10 minute guide",
     tutorial: {
       title: "Assemble a short research report",
-      scenario: "Your project contains a reviewed representation, a topic solution, a questionnaire score, a predictive experiment, and a revised multipanel figure.",
+      scenario:
+        "Your project contains a reviewed representation, a topic solution, a questionnaire score, a predictive experiment, and a revised multipanel figure.",
       steps: [
         "Open Reports and choose only the saved objects needed for this report. More project objects do not automatically make a clearer report.",
         "Generate the initial report. Read the methods and result statements against the source viewers before editing the composition.",
@@ -612,7 +997,8 @@ export const documentationPages: DocumentationPage[] = [
         "Save a new report revision. If a figure later changes, decide explicitly whether this report should remain pinned or update to the newer revision.",
         "Before export, read the disclosure about source data and participant-level information in result artifacts.",
       ],
-      result: "The report is a reproducible composition of named saved objects—not a screenshot of the current screen and not an automatically validated scientific conclusion.",
+      result:
+        "The report is a reproducible composition of named saved objects—not a screenshot of the current screen and not an automatically validated scientific conclusion.",
     },
     sections: [
       {
@@ -626,7 +1012,9 @@ export const documentationPages: DocumentationPage[] = [
       },
       {
         title: "Pinned evidence",
-        paragraphs: ["A report records the exact source object and figure revision used. When a newer figure exists, the report remains pinned and offers an explicit update; missing sources are disclosed and never silently replaced."],
+        paragraphs: [
+          "A report records the exact source object and figure revision used. When a newer figure exists, the report remains pinned and offers an explicit update; missing sources are disclosed and never silently replaced.",
+        ],
       },
       {
         title: "Disclosure and replay",
@@ -639,7 +1027,10 @@ export const documentationPages: DocumentationPage[] = [
     ],
     references: [
       { label: "Reporting and reproducibility", href: `${repository}/reporting.md` },
-      { label: "REFORMS reporting recommendations", href: "https://doi.org/10.1126/sciadv.adk3452" },
+      {
+        label: "REFORMS reporting recommendations",
+        href: "https://doi.org/10.1126/sciadv.adk3452",
+      },
     ],
   },
   {
@@ -647,12 +1038,14 @@ export const documentationPages: DocumentationPage[] = [
     label: "Interpret results safely",
     group: "Reference",
     title: "What the evidence does—and does not—support",
-    summary: "NLPsych exposes diagnostics and provenance, but software cannot decide construct validity, causal interpretation, exchangeability, or the appropriateness of a research design.",
+    summary:
+      "NLPsych exposes diagnostics and provenance, but software cannot decide construct validity, causal interpretation, exchangeability, or the appropriateness of a research design.",
     keywords: ["limitations", "causal", "validity", "ethics", "bias", "inference", "exploratory"],
     minutes: "10 minute guide",
     tutorial: {
       title: "Before writing the Results section",
-      scenario: "You found visible groups on a map, interpretable topics, alpha above .80, and above-baseline cross-validated prediction. It is tempting to combine these into one strong story.",
+      scenario:
+        "You found visible groups on a map, interpretable topics, alpha above .80, and above-baseline cross-validated prediction. It is tempting to combine these into one strong story.",
       steps: [
         "Write one sentence stating exactly what each analysis measured. Do not use the topic model as validation of the questionnaire or the reliability coefficient as validation of the topics.",
         "List which choices were made before results were viewed and which were chosen after exploration.",
@@ -660,12 +1053,15 @@ export const documentationPages: DocumentationPage[] = [
         "Describe held-out predictive performance as prediction. Do not replace “predicted” with “caused,” “explained,” or “diagnosed.”",
         "State sample, language, model, missingness, dependence, and privacy limitations that affect transportability.",
       ],
-      result: "A cautious account may be less dramatic, but it tells readers which observations are robust, which are exploratory, and which claims the design cannot support.",
+      result:
+        "A cautious account may be less dramatic, but it tells readers which observations are robust, which are exploratory, and which claims the design cannot support.",
     },
     sections: [
       {
         title: "Representations are measurements with assumptions",
-        paragraphs: ["Embeddings compress patterns learned from a model's training data. Semantic proximity is not logical truth, causal structure, clinical equivalence, or proof that a construct has been measured. Language, domain, demographics, text length, and model training data can all affect the geometry."],
+        paragraphs: [
+          "Embeddings compress patterns learned from a model's training data. Semantic proximity is not logical truth, causal structure, clinical equivalence, or proof that a construct has been measured. Language, domain, demographics, text length, and model training data can all affect the geometry.",
+        ],
       },
       {
         title: "Exploration and confirmation",
@@ -679,14 +1075,23 @@ export const documentationPages: DocumentationPage[] = [
       },
       {
         title: "Privacy and responsibility",
-        paragraphs: ["Free text can contain direct identifiers and sensitive information even when ordinary ID columns have been removed. Review consent, governance, data minimization, model licenses, representation bias, and disclosure risks before analysis or sharing."],
-        note: { label: "Alpha software", body: "Verify important findings independently, retain source data and environment records, and inspect saved diagnostics before using results in consequential decisions.", tone: "warning" },
+        paragraphs: [
+          "Free text can contain direct identifiers and sensitive information even when ordinary ID columns have been removed. Review consent, governance, data minimization, model licenses, representation bias, and disclosure risks before analysis or sharing.",
+        ],
+        note: {
+          label: "Alpha software",
+          body: "Verify important findings independently, retain source data and environment records, and inspect saved diagnostics before using results in consequential decisions.",
+          tone: "warning",
+        },
       },
     ],
     references: [
       { label: "Concepts", href: `${repository}/concepts.md` },
       { label: "Methods reference", href: `${repository}/methods_reference.md` },
-      { label: "Poldrack, Huckins, & Varoquaux (2020): prediction evidence", href: "https://doi.org/10.1001/jamapsychiatry.2019.3671" },
+      {
+        label: "Poldrack, Huckins, & Varoquaux (2020): prediction evidence",
+        href: "https://doi.org/10.1001/jamapsychiatry.2019.3671",
+      },
     ],
   },
   {
@@ -694,7 +1099,8 @@ export const documentationPages: DocumentationPage[] = [
     label: "Install the local app",
     group: "Reference",
     title: "Run the current React workspace locally",
-    summary: "The React interface is served by the local FastAPI application, installed from a repository checkout.",
+    summary:
+      "The React interface is served by the local FastAPI application, installed from a repository checkout.",
     keywords: ["install", "launch", "command", "fastapi", "react", "python", "package"],
     minutes: "5 minute reference",
     tutorial: {
@@ -706,18 +1112,24 @@ export const documentationPages: DocumentationPage[] = [
         "Launch nlpsych-web on 127.0.0.1. The browser interface talks only to the local Python process unless a method explicitly requires and you approve a model download.",
         "Keep the terminal open while working. Stop the server when the session is finished, and store exported .nlpsych projects according to your data-governance requirements.",
       ],
-      result: "The mode badge should read Local Python before you attempt uploads or computations. Static prepared demo is intentionally read-only.",
+      result:
+        "The mode badge should read Local Python before you attempt uploads or computations. Static prepared demo is intentionally read-only.",
     },
     sections: [
       {
         title: "Source installation",
         code: `git clone https://github.com/shwnmnl/nlpsych.git\ncd nlpsych\npython -m venv .venv\nsource .venv/bin/activate\npython -m pip install -e .\ncd frontend && npm ci && npm run build:local && cd ..\nnlpsych-web`,
-        note: { label: "Windows", body: "Activate with .venv\\Scripts\\activate. Use a dedicated environment because the scientific dependency set is substantial." },
+        note: {
+          label: "Windows",
+          body: "Activate with .venv\\Scripts\\activate. Use a dedicated environment because the scientific dependency set is substantial.",
+        },
       },
       {
         title: "Prepared public build",
         code: `cd frontend\nnpm ci\nnpm run build:public`,
-        paragraphs: ["The generated public artifact contains the landing site and a nested read-only demo. It uses relative paths suitable for GitHub Pages and performs no scientific computation in the browser."],
+        paragraphs: [
+          "The generated public artifact contains the landing site and a nested read-only demo. It uses relative paths suitable for GitHub Pages and performs no scientific computation in the browser.",
+        ],
       },
     ],
     references: [
@@ -729,7 +1141,20 @@ export const documentationPages: DocumentationPage[] = [
 ];
 
 export const documentationGroups = ["Begin", "Analyze", "Communicate", "Reference"] as const;
-export const documentationSequence = ["start", "foundations", "data", "language", "structure", "measures", "modeling", "figures", "reports", "projects", "interpretation", "install"] as const;
+export const documentationSequence = [
+  "start",
+  "foundations",
+  "data",
+  "language",
+  "structure",
+  "measures",
+  "modeling",
+  "figures",
+  "reports",
+  "projects",
+  "interpretation",
+  "install",
+] as const;
 
 export function documentationSearchText(page: DocumentationPage) {
   return [
@@ -746,5 +1171,7 @@ export function documentationSearchText(page: DocumentationPage) {
       section.note?.label ?? "",
       section.note?.body ?? "",
     ]),
-  ].join(" ").toLowerCase();
+  ]
+    .join(" ")
+    .toLowerCase();
 }

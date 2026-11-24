@@ -1,15 +1,30 @@
 import type { PortableWorkspaceSnapshot } from "../workspace/types";
 
 export type Scalar = string | number | boolean | null;
-export type ObjectKind = "dataset" | "variable" | "text_field" | "scale_spec" | "derived_variable" | "representation" | "projection" | "structure" | "model_result" | "figure" | "report";
+export type ObjectKind =
+  | "dataset"
+  | "variable"
+  | "text_field"
+  | "scale_spec"
+  | "derived_variable"
+  | "representation"
+  | "projection"
+  | "structure"
+  | "model_result"
+  | "figure"
+  | "report";
 
-export interface TextField { id: string; label: string }
+export interface TextField {
+  id: string;
+  label: string;
+}
 export interface ProjectObject {
   id: string;
   kind: ObjectKind;
   name: string;
   description: string;
-  status: "source" | "derived" | "saved" | "stale" | "prepared_demo" | "runtime_limited" | "archived";
+  status:
+    "source" | "derived" | "saved" | "stale" | "prepared_demo" | "runtime_limited" | "archived";
   parent_id: string | null;
   parent_ids: string[];
   search_text: string;
@@ -18,12 +33,23 @@ export interface ProjectObject {
   computation_identity?: Record<string, unknown> | null;
 }
 export interface ObjectImpactReference {
-  id: string; name: string; kind: string; relationship: string; blocking: boolean;
+  id: string;
+  name: string;
+  kind: string;
+  relationship: string;
+  blocking: boolean;
 }
 export interface ObjectImpactResponse {
-  object: ProjectObject; archived: boolean; can_archive: boolean; can_rename: boolean; can_delete: boolean;
+  object: ProjectObject;
+  archived: boolean;
+  can_archive: boolean;
+  can_rename: boolean;
+  can_delete: boolean;
   delete_operation: "delete_result" | "remove_derived_variable" | "unsupported";
-  blockers: string[]; dependents: ObjectImpactReference[]; affected: ObjectImpactReference[]; integrity_note: string;
+  blockers: string[];
+  dependents: ObjectImpactReference[];
+  affected: ObjectImpactReference[];
+  integrity_note: string;
 }
 export interface ProjectResponse {
   id: string;
@@ -40,18 +66,47 @@ export interface ProjectResponse {
   dirty: boolean;
   workspace?: PortableWorkspaceSnapshot | null;
 }
-export interface SessionResponse { has_project: boolean; project: ProjectResponse | null }
+export interface SessionResponse {
+  has_project: boolean;
+  project: ProjectResponse | null;
+}
 export interface ObjectDetailResponse {
   object: ProjectObject;
   analysis_type: string;
   view: {
-    view_type: "dataset" | "variable" | "scale_spec" | "representation" | "projection" | "representation_comparison" | "prediction_experiment" | "prediction" | "layerwise_prediction" | "scale_scoring" | "reliability" | "factor_assessment" | "efa" | "structure" | "fallback";
+    view_type:
+      | "dataset"
+      | "variable"
+      | "scale_spec"
+      | "representation"
+      | "projection"
+      | "representation_comparison"
+      | "prediction_experiment"
+      | "prediction"
+      | "layerwise_prediction"
+      | "scale_scoring"
+      | "reliability"
+      | "factor_assessment"
+      | "efa"
+      | "structure"
+      | "fallback";
     purpose: string;
     metrics: Array<{ label: string; value: Scalar; note: string | null }>;
     sections: Array<{ title: string; description: string; items: string[] }>;
-    tables: Record<string, { rows: number; columns: string[]; truncated: boolean; records: Array<Record<string, Scalar>> }>;
+    tables: Record<
+      string,
+      {
+        rows: number;
+        columns: string[];
+        truncated: boolean;
+        records: Array<Record<string, Scalar>>;
+      }
+    >;
     figure: { data: Array<Record<string, unknown>>; layout: Record<string, unknown> } | null;
-    figures?: Record<string, { data: Array<Record<string, unknown>>; layout: Record<string, unknown> }>;
+    figures?: Record<
+      string,
+      { data: Array<Record<string, unknown>>; layout: Record<string, unknown> }
+    >;
     related: ProjectObject[];
     notices: string[];
   };
@@ -132,28 +187,111 @@ export interface DatasetReview {
   working_columns: number;
   duplicate_rows: number;
   source_immutable: true;
-  columns: Array<{ name: string; dtype: string; role: string; detected_role: string; role_status: string; non_missing: number; missing: number; unique: number; word_count_mean: number | null; language: string; language_confirmed: boolean; suggested_language: string }>;
-  diagnostics: Array<{ key: string; code: string; message: string; severity: string; variables: string[]; fingerprint: string; review_status: string; review_note: string }>;
-  item_families: Array<{ name: string; columns: string[]; status: string; confidence: string | null; evidence: string[]; reverse_items: string[] }>;
-  scale_specs: Array<{ name: string; items: string[]; reverse_items: string[]; [key: string]: unknown }>;
+  columns: Array<{
+    name: string;
+    dtype: string;
+    role: string;
+    detected_role: string;
+    role_status: string;
+    non_missing: number;
+    missing: number;
+    unique: number;
+    word_count_mean: number | null;
+    language: string;
+    language_confirmed: boolean;
+    suggested_language: string;
+  }>;
+  diagnostics: Array<{
+    key: string;
+    code: string;
+    message: string;
+    severity: string;
+    variables: string[];
+    fingerprint: string;
+    review_status: string;
+    review_note: string;
+  }>;
+  item_families: Array<{
+    name: string;
+    columns: string[];
+    status: string;
+    confidence: string | null;
+    evidence: string[];
+    reverse_items: string[];
+  }>;
+  scale_specs: Array<{
+    name: string;
+    items: string[];
+    reverse_items: string[];
+    [key: string]: unknown;
+  }>;
   numeric_summary: Array<Record<string, Scalar>>;
   categorical_summary: Array<Record<string, unknown>>;
-  text_descriptives?: Array<{ source: string; status: "computed" | "unavailable"; reason: string; metrics: Array<{ metric: string; category?: string; measure: string; available: boolean; unavailable_reason: string; n: number; mean: number | null; median: number | null; minimum: number | null; maximum: number | null; corpus_total: number | null }>; pipeline?: Record<string, unknown> }>;
-  derived_descriptives?: Array<{ variable: string; source: string; metric: string; category: string; full_name: string; explanation: string; method_version: string }>;
+  text_descriptives?: Array<{
+    source: string;
+    status: "computed" | "unavailable";
+    reason: string;
+    metrics: Array<{
+      metric: string;
+      category?: string;
+      measure: string;
+      available: boolean;
+      unavailable_reason: string;
+      n: number;
+      mean: number | null;
+      median: number | null;
+      minimum: number | null;
+      maximum: number | null;
+      corpus_total: number | null;
+    }>;
+    pipeline?: Record<string, unknown>;
+  }>;
+  derived_descriptives?: Array<{
+    variable: string;
+    source: string;
+    metric: string;
+    category: string;
+    full_name: string;
+    explanation: string;
+    method_version: string;
+  }>;
   review_status?: "open" | "complete";
   review_completed_at?: string;
 }
 export interface ObservationQuery {
-  offset?: number; limit?: number; search?: string; sort_by?: string; sort_direction?: "asc" | "desc";
+  offset?: number;
+  limit?: number;
+  search?: string;
+  sort_by?: string;
+  sort_direction?: "asc" | "desc";
   selected_field?: string;
-  group_column?: string; group_value?: string;
-  time_column?: string; time_value?: string;
-  eligibility_column?: string; eligibility_value?: string;
+  group_column?: string;
+  group_value?: string;
+  time_column?: string;
+  time_value?: string;
+  eligibility_column?: string;
+  eligibility_value?: string;
 }
 export interface QuickPlotSpec {
-  kind: "Histogram" | "Density" | "ECDF" | "Box" | "Violin" | "Count" | "Scatter" | "Correlation" | "POS composition";
-  x?: string; y?: string; group?: string; facet?: string; variables?: string[];
-  method?: "pearson" | "spearman"; bins?: number; regression?: boolean; confidence_interval?: boolean;
+  kind:
+    | "Histogram"
+    | "Density"
+    | "ECDF"
+    | "Box"
+    | "Violin"
+    | "Count"
+    | "Scatter"
+    | "Correlation"
+    | "POS composition";
+  x?: string;
+  y?: string;
+  group?: string;
+  facet?: string;
+  variables?: string[];
+  method?: "pearson" | "spearman";
+  bins?: number;
+  regression?: boolean;
+  confidence_interval?: boolean;
 }
 export interface QuickPlotResponse {
   figure: { data: Array<Record<string, unknown>>; layout: Record<string, unknown> };
@@ -170,140 +308,379 @@ export interface AnalysisRunResponse {
   analysis_type: string;
   results: Record<string, unknown>;
   diagnostics: Array<{ code: string; message: string; severity: string; variables: string[] }>;
-  tables: Record<string, { rows: number; columns: string[]; truncated: boolean; records: Array<Record<string, Scalar>> }>;
-  figures: Record<string, { data: Array<Record<string, unknown>>; layout: Record<string, unknown> }>;
+  tables: Record<
+    string,
+    { rows: number; columns: string[]; truncated: boolean; records: Array<Record<string, Scalar>> }
+  >;
+  figures: Record<
+    string,
+    { data: Array<Record<string, unknown>>; layout: Record<string, unknown> }
+  >;
   created_variables: string[];
 }
 export interface ScaleApplySpec {
-  name: string; items: string[]; minimum: number; maximum: number; reverse_items: string[];
+  name: string;
+  items: string[];
+  minimum: number;
+  maximum: number;
+  reverse_items: string[];
   item_ranges: Record<string, [number, number]>;
-  scoring: "sum" | "mean"; max_missing_fraction: number; prorate: boolean;
-  subscales: Record<string, string[]>; multiplier: number; offset: number; expected_revision: number;
+  scoring: "sum" | "mean";
+  max_missing_fraction: number;
+  prorate: boolean;
+  subscales: Record<string, string[]>;
+  multiplier: number;
+  offset: number;
+  expected_revision: number;
 }
 export interface FactorRunSpec {
-  name: string; items: string[]; operation: "assessment" | "fit";
+  name: string;
+  items: string[];
+  operation: "assessment" | "fit";
   correlation: "pearson" | "spearman" | "heterogeneous" | "auto";
-  n_factors: number; extraction: "pa" | "ml"; rotation: "none" | "varimax" | "quartimax" | "oblimin";
-  score_method: "regression" | "bartlett" | "none"; parallel_iterations: number; seed: number;
-  apply_scores: boolean; score_prefix: string; expected_revision: number;
+  n_factors: number;
+  extraction: "pa" | "ml";
+  rotation: "none" | "varimax" | "quartimax" | "oblimin";
+  score_method: "regression" | "bartlett" | "none";
+  parallel_iterations: number;
+  seed: number;
+  apply_scores: boolean;
+  score_prefix: string;
+  expected_revision: number;
 }
 export interface LanguagePreviewResponse {
-  project_id: string; project_revision: number; model: Record<string, unknown>; inputs: string[];
-  documents: number; excluded_text_cells: number; maximum_length: number; content_limit: number;
+  project_id: string;
+  project_revision: number;
+  model: Record<string, unknown>;
+  inputs: string[];
+  documents: number;
+  excluded_text_cells: number;
+  maximum_length: number;
+  content_limit: number;
   exceeding_fraction: number;
-  length_variability: { minimum: number; median: number; p90: number; maximum: number; coefficient_of_variation: number; high_variability: boolean };
-  long_context_suggestion: { model_id: string; label: string; context_limit: number; approx_download_mb: number; languages: string; installed: boolean; fit_fraction: number | null; fit_basis: "cached_tokenizer" | "registry_context_only" } | null;
-  token_table: { rows: number; columns: string[]; truncated: boolean; records: Array<Record<string, Scalar>> };
-  cached_representation_id: string | null; network_used: false;
-  provisional_figure: { data: Array<Record<string, unknown>>; layout: Record<string, unknown> } | null;
-  provisional_status: "ready" | "blocked"; provisional_message: string; provisional_strategy: string | null;
+  length_variability: {
+    minimum: number;
+    median: number;
+    p90: number;
+    maximum: number;
+    coefficient_of_variation: number;
+    high_variability: boolean;
+  };
+  long_context_suggestion: {
+    model_id: string;
+    label: string;
+    context_limit: number;
+    approx_download_mb: number;
+    languages: string;
+    installed: boolean;
+    fit_fraction: number | null;
+    fit_basis: "cached_tokenizer" | "registry_context_only";
+  } | null;
+  token_table: {
+    rows: number;
+    columns: string[];
+    truncated: boolean;
+    records: Array<Record<string, Scalar>>;
+  };
+  cached_representation_id: string | null;
+  network_used: false;
+  provisional_figure: {
+    data: Array<Record<string, unknown>>;
+    layout: Record<string, unknown>;
+  } | null;
+  provisional_status: "ready" | "blocked";
+  provisional_message: string;
+  provisional_strategy: string | null;
 }
 export interface LanguageModelInfo {
-  id: string; label: string; description: string; group: string; languages: string;
-  approx_download_mb: number; context_limit: number; embedding_dimension: number; license: string;
-  pooling: string; input_prefix: string; normalization: string; model_card_url: string;
-  dependency_notes: string; available: boolean; deferred_reason: string; installed: boolean;
+  id: string;
+  label: string;
+  description: string;
+  group: string;
+  languages: string;
+  approx_download_mb: number;
+  context_limit: number;
+  embedding_dimension: number;
+  license: string;
+  pooling: string;
+  input_prefix: string;
+  normalization: string;
+  model_card_url: string;
+  dependency_notes: string;
+  available: boolean;
+  deferred_reason: string;
+  installed: boolean;
 }
-export interface LanguageModelCatalogResponse { models: LanguageModelInfo[]; network_used: false }
+export interface LanguageModelCatalogResponse {
+  models: LanguageModelInfo[];
+  network_used: false;
+}
 export interface LayerFamilyInfo {
-  id: string; name: string; source_representation_id: string; source_representation_name: string;
-  model_id: string; revision: string; pooling: "mean" | "cls"; strategy: string; normalize: boolean;
-  layers: Array<{ state_index: number; kind: "embedding" | "transformer"; label: string; transformer_layer: number | null }>;
-  storage_dtype: string; uncompressed_bytes: number;
+  id: string;
+  name: string;
+  source_representation_id: string;
+  source_representation_name: string;
+  model_id: string;
+  revision: string;
+  pooling: "mean" | "cls";
+  strategy: string;
+  normalize: boolean;
+  layers: Array<{
+    state_index: number;
+    kind: "embedding" | "transformer";
+    label: string;
+    transformer_layer: number | null;
+  }>;
+  storage_dtype: string;
+  uncompressed_bytes: number;
 }
-export interface LayerFamilyCatalogResponse { families: LayerFamilyInfo[] }
+export interface LayerFamilyCatalogResponse {
+  families: LayerFamilyInfo[];
+}
 export interface LayerFamilyCreateSpec {
-  source_representation_id: string; name: string; pooling: "mean" | "cls"; batch_size: number; expected_revision: number;
+  source_representation_id: string;
+  name: string;
+  pooling: "mean" | "cls";
+  batch_size: number;
+  expected_revision: number;
 }
 export interface ProjectionRunSpec {
-  representation_id: string; name: string; method: "pca" | "umap" | "tsne"; dimensions: 2 | 3;
-  seed: number; parameters: Record<string, unknown>; n_neighbors: number;
-  diagnostic_metric: "cosine" | "euclidean"; expected_revision: number;
+  representation_id: string;
+  name: string;
+  method: "pca" | "umap" | "tsne";
+  dimensions: 2 | 3;
+  seed: number;
+  parameters: Record<string, unknown>;
+  n_neighbors: number;
+  diagnostic_metric: "cosine" | "euclidean";
+  expected_revision: number;
 }
 export interface RepresentationComparisonSpec {
-  representation_ids: string[]; name: string; n_neighbors: number; max_samples: number; seed: number; expected_revision: number;
+  representation_ids: string[];
+  name: string;
+  n_neighbors: number;
+  max_samples: number;
+  seed: number;
+  expected_revision: number;
 }
 export interface StructureRuntimeResponse {
-  bertopic_available: boolean; hdbscan_available: boolean; umap_available: boolean; pca_available: true;
-  versions: Record<string, string | null>; blockers: string[]; local_only: true;
+  bertopic_available: boolean;
+  hdbscan_available: boolean;
+  umap_available: boolean;
+  pca_available: true;
+  versions: Record<string, string | null>;
+  blockers: string[];
+  local_only: true;
 }
 export interface StructureRunSpec {
-  representation_id: string; name: string; cluster_reduce_method: "pca" | "umap";
-  cluster_reduce_n_components: number; umap_n_neighbors: number; umap_min_dist: number;
-  umap_metric: "cosine" | "euclidean"; hdbscan_min_cluster_size: number; hdbscan_min_samples: number | null;
-  top_n_words: number; ngram_range: [number, number]; vectorizer_stop_words: "english" | null;
-  vectorizer_min_df: number | null; vectorizer_max_df: number | null;
-  vectorizer_strip_accents: "unicode" | "ascii" | null; reduce_frequent_words: boolean;
-  calculate_probabilities: boolean; random_state: number; expected_revision: number;
+  representation_id: string;
+  name: string;
+  cluster_reduce_method: "pca" | "umap";
+  cluster_reduce_n_components: number;
+  umap_n_neighbors: number;
+  umap_min_dist: number;
+  umap_metric: "cosine" | "euclidean";
+  hdbscan_min_cluster_size: number;
+  hdbscan_min_samples: number | null;
+  top_n_words: number;
+  ngram_range: [number, number];
+  vectorizer_stop_words: "english" | null;
+  vectorizer_min_df: number | null;
+  vectorizer_max_df: number | null;
+  vectorizer_strip_accents: "unicode" | "ascii" | null;
+  reduce_frequent_words: boolean;
+  calculate_probabilities: boolean;
+  random_state: number;
+  expected_revision: number;
 }
 export interface StructurePlotSpec {
   plot_type: "barchart" | "intertopic_map" | "heatmap" | "hierarchy" | "term_rank" | "documents";
-  topics: number[]; top_n_topics: number | null; n_words: number; expected_revision: number;
+  topics: number[];
+  top_n_topics: number | null;
+  n_words: number;
+  expected_revision: number;
 }
-export interface StructureComparisonSpec { reference_id: string; candidate_id: string; name: string; minimum_jaccard: number; expected_revision: number }
-export interface StructureStabilitySpec { analysis_id: string; name: string; reruns: Array<{ kind: "seed" | "bootstrap" | "parameter"; random_state: number; parameters: Record<string, number> }>; max_embedding_bytes: number; expected_revision: number }
+export interface StructureComparisonSpec {
+  reference_id: string;
+  candidate_id: string;
+  name: string;
+  minimum_jaccard: number;
+  expected_revision: number;
+}
+export interface StructureStabilitySpec {
+  analysis_id: string;
+  name: string;
+  reruns: Array<{
+    kind: "seed" | "bootstrap" | "parameter";
+    random_state: number;
+    parameters: Record<string, number>;
+  }>;
+  max_embedding_bytes: number;
+  expected_revision: number;
+}
 export interface ModelingRunSpec {
-  name: string; submission_id: string; outcomes: string[];
-  predictor_sets: Array<{ name: string; variables: string[]; representations: string[]; sources?: Record<string, string[]> }>;
+  name: string;
+  submission_id: string;
+  outcomes: string[];
+  predictor_sets: Array<{
+    name: string;
+    variables: string[];
+    representations: string[];
+    sources?: Record<string, string[]>;
+  }>;
   task: "auto" | "regression" | "classification";
   evaluation_mode: "all_data_cv" | "development_holdout";
   estimator: "linear" | "lasso" | "forest" | "linear_svc";
   validation_scheme: "kfold" | "stratified" | "group" | "stratified_group";
-  folds: number; repeats: number; inner_folds: number; tune: boolean; group_column: string | null;
-  scale: boolean; pca_components: number | null; select_k: number | null; seed: number;
-  tuning_metric: "primary_metric" | "task_default" | "r2" | "mae" | "mse" | "balanced_accuracy" | "accuracy" | "f1_weighted";
-  regularization_values: number[]; forest_max_depth: Array<number | null>;
-  forest_min_samples_leaf: number[]; forest_n_estimators: number;
-  pca_component_values: number[]; select_k_values: number[];
+  folds: number;
+  repeats: number;
+  inner_folds: number;
+  tune: boolean;
+  group_column: string | null;
+  scale: boolean;
+  pca_components: number | null;
+  select_k: number | null;
+  seed: number;
+  tuning_metric:
+    | "primary_metric"
+    | "task_default"
+    | "r2"
+    | "mae"
+    | "mse"
+    | "balanced_accuracy"
+    | "accuracy"
+    | "f1_weighted";
+  regularization_values: number[];
+  forest_max_depth: Array<number | null>;
+  forest_min_samples_leaf: number[];
+  forest_n_estimators: number;
+  pca_component_values: number[];
+  select_k_values: number[];
   feature_selection_method: "f_test" | "mutual_information";
-  primary_metric: string | null; test_fraction: number; n_permutations: number;
-  test_membership_column: string | null; test_membership_value: string | null;
-  exchangeability_confirmed: boolean; interval_iterations: number; confidence: number;
-  correction: "none" | "holm" | "fdr_bh"; layer_representation_ids: string[];
-  layer_family_id: string | null; fixed_layer_index: number | null;
+  primary_metric: string | null;
+  test_fraction: number;
+  n_permutations: number;
+  test_membership_column: string | null;
+  test_membership_value: string | null;
+  exchangeability_confirmed: boolean;
+  interval_iterations: number;
+  confidence: number;
+  correction: "none" | "holm" | "fdr_bh";
+  layer_representation_ids: string[];
+  layer_family_id: string | null;
+  fixed_layer_index: number | null;
   layer_profile_scope: "development" | "test";
-  comparison_reference: string | null; comparison_candidate: string | null;
+  comparison_reference: string | null;
+  comparison_candidate: string | null;
   expected_revision: number;
 }
 export interface SavedFigureAppearance {
-  title: string; subtitle?: string; x_label: string | null; y_label: string | null;
-  x_range?: [number, number] | null; y_range?: [number, number] | null; x_tick_format?: string; y_tick_format?: string;
-  template: "plotly_white" | "plotly_dark" | "simple_white"; show_legend: boolean;
-  legend_position?: "top" | "right" | "bottom" | "none"; legend_title?: string;
-  width?: number | null; height: number; font_family: "Arial" | "Helvetica" | "Times New Roman" | "Courier New";
-  font_size: number; paper_bgcolor: string; plot_bgcolor: string; show_grid?: boolean;
-  margin_left?: number; margin_right?: number; margin_top?: number; margin_bottom?: number;
-  marker_size?: number; marker_opacity?: number; marker_symbol?: "circle" | "square" | "diamond" | "cross" | "triangle-up";
-  line_width?: number; categorical_palette?: "brand" | "plotly" | "safe" | "pastel";
+  title: string;
+  subtitle?: string;
+  x_label: string | null;
+  y_label: string | null;
+  x_range?: [number, number] | null;
+  y_range?: [number, number] | null;
+  x_tick_format?: string;
+  y_tick_format?: string;
+  template: "plotly_white" | "plotly_dark" | "simple_white";
+  show_legend: boolean;
+  legend_position?: "top" | "right" | "bottom" | "none";
+  legend_title?: string;
+  width?: number | null;
+  height: number;
+  font_family: "Arial" | "Helvetica" | "Times New Roman" | "Courier New";
+  font_size: number;
+  paper_bgcolor: string;
+  plot_bgcolor: string;
+  show_grid?: boolean;
+  margin_left?: number;
+  margin_right?: number;
+  margin_top?: number;
+  margin_bottom?: number;
+  marker_size?: number;
+  marker_opacity?: number;
+  marker_symbol?: "circle" | "square" | "diamond" | "cross" | "triangle-up";
+  line_width?: number;
+  categorical_palette?: "brand" | "plotly" | "safe" | "pastel";
   continuous_scale?: "Viridis" | "Cividis" | "Plasma" | "RdBu" | "Blues";
-  color_by?: string | null; show_labels?: boolean; annotation_text?: string; sanitize_hover?: boolean;
-  show_panel_letters: boolean; horizontal_spacing: number; vertical_spacing: number;
+  color_by?: string | null;
+  show_labels?: boolean;
+  annotation_text?: string;
+  sanitize_hover?: boolean;
+  show_panel_letters: boolean;
+  horizontal_spacing: number;
+  vertical_spacing: number;
 }
-export interface FigureSourceSpec { analysis_id: string; figure_name: string; label: string }
+export interface FigureSourceSpec {
+  analysis_id: string;
+  figure_name: string;
+  label: string;
+}
 export interface SavedFigureResponse {
-  object_id: string; analysis_id: string; figure_name: string; name: string;
+  object_id: string;
+  analysis_id: string;
+  figure_name: string;
+  name: string;
   figure: { data: Array<Record<string, unknown>>; layout: Record<string, unknown> };
-  appearance: SavedFigureAppearance; provenance: Record<string, unknown>; reproduction_code: string;
+  appearance: SavedFigureAppearance;
+  provenance: Record<string, unknown>;
+  reproduction_code: string;
 }
 export interface ReportBlock {
-  id: string; kind: "analysis" | "figure" | "table" | "appendix" | "researcher_text" | "technical_note" | "section"; source_id: string;
-  figure_name: string | null; placement: "main" | "appendix"; visible: boolean;
-  title: string; caption: string;
-  source_revision?: number | null; revision_root_id?: string | null; source_fingerprint?: string | null;
-  source_status?: "pinned" | "newer_revision_available" | "missing"; newer_source_id?: string | null;
+  id: string;
+  kind:
+    "analysis" | "figure" | "table" | "appendix" | "researcher_text" | "technical_note" | "section";
+  source_id: string;
+  figure_name: string | null;
+  placement: "main" | "appendix";
+  visible: boolean;
+  title: string;
+  caption: string;
+  source_revision?: number | null;
+  revision_root_id?: string | null;
+  source_fingerprint?: string | null;
+  source_status?: "pinned" | "newer_revision_available" | "missing";
+  newer_source_id?: string | null;
 }
 export interface ReportResponse {
-  report_id: string; name: string; report_revision: number; project_revision: number;
-  analysis_ids: string[]; blocks: ReportBlock[]; researcher_note: string;
-  html: string; markdown: string; disclosure: {
-    uploaded_dataset_included: boolean; row_level_result_artifacts_present: boolean;
+  report_id: string;
+  name: string;
+  report_revision: number;
+  project_revision: number;
+  analysis_ids: string[];
+  blocks: ReportBlock[];
+  researcher_note: string;
+  html: string;
+  markdown: string;
+  disclosure: {
+    uploaded_dataset_included: boolean;
+    row_level_result_artifacts_present: boolean;
     row_level_artifacts: Array<{ analysis_id: string; artifact: string; reason: string }>;
-    warning: string; project_archive_note: string; inventory_scope: string;
-    source_dataset_present?: boolean; authored_report_text_present?: boolean; activity_history_present?: boolean;
-    activity_history_note?: string; sensitive_artifacts_omitted?: string[]; privacy_filter_requested?: boolean;
+    warning: string;
+    project_archive_note: string;
+    inventory_scope: string;
+    source_dataset_present?: boolean;
+    authored_report_text_present?: boolean;
+    activity_history_present?: boolean;
+    activity_history_note?: string;
+    sensitive_artifacts_omitted?: string[];
+    privacy_filter_requested?: boolean;
   };
-  eligible_analyses: Array<{ id: string; name: string; analysis_type: string; figures: string[]; created_at: string }>;
+  eligible_analyses: Array<{
+    id: string;
+    name: string;
+    analysis_type: string;
+    figures: string[];
+    created_at: string;
+  }>;
 }
 export interface ApiErrorPayload {
-  error: { code: string; message: string; field_errors: Record<string, string>; retryable: boolean; details: Record<string, unknown> };
+  error: {
+    code: string;
+    message: string;
+    field_errors: Record<string, string>;
+    retryable: boolean;
+    details: Record<string, unknown>;
+  };
 }
