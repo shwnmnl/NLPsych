@@ -158,3 +158,12 @@ def test_structure_and_unknown_subtypes_are_truthful_fallbacks(prepared):
         for section in unknown_view.view.sections
         for item in section.items
     )
+
+
+def test_topic_solution_reports_the_share_of_responses_in_no_topic():
+    service = WebProjectService.prepared_demo()
+    structure = next(item for item in service.project().objects if item.kind == "structure")
+    metrics = {metric.label: metric for metric in service.object_detail(structure.id).view.metrics}
+    unassigned = metrics["Not in any topic"]
+    assert str(unassigned.value).endswith("%)")
+    assert "fit no topic" in unassigned.note

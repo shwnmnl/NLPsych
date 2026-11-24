@@ -1429,7 +1429,7 @@ describe("object workspace", () => {
             object: {
               id,
               kind: "representation",
-              name: "Prepared narrative representation",
+              name: "Prepared narrative representation (idealized)",
               description: "Saved representation",
               status: "saved",
               parent_id: "dataset-source",
@@ -1466,12 +1466,14 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Explore prepared narratives" });
     fireEvent.click(screen.getByRole("button", { name: /Project Library Search/ }));
     fireEvent.change(await screen.findByLabelText("Search project"), {
-      target: { value: "Prepared narrative representation" },
+      target: { value: "Prepared narrative representation (idealized)" },
     });
     fireEvent.click(
       screen.getByRole("button", { name: /^Open Prepared narrative representation/ }),
     );
-    await screen.findByRole("heading", { name: "Prepared narrative representation" });
+    await screen.findByRole("heading", {
+      name: "Prepared narrative representation (idealized)",
+    });
     expect(
       screen.getByText("deterministic-synthetic-feature-fixture", { selector: "strong" }),
     ).toBeInTheDocument();

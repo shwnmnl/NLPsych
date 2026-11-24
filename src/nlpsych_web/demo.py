@@ -329,10 +329,14 @@ def build_demo_project(*, include_topic_solution: bool = True) -> ProjectState:
     gad = frame["GAD_Total"].to_numpy(dtype=float)
     # Deliberately separated synthetic geometry makes the prepared projection
     # and topic workflow legible. These are not language-model embeddings.
+    # The outcome-related column is idealized but noisy (own seed, so nothing else
+    # changes): text predicts GAD_Total strongly (R² around 0.7) rather than exactly,
+    # which would look like leakage.
+    outcome_noise = np.random.default_rng(20261124).normal(0, 0.6, len(frame))
     embeddings = np.column_stack(
         [
             4 * group_code,
-            0.15 * (gad - gad.mean()) / gad.std(),
+            0.15 * ((gad - gad.mean()) / gad.std() + outcome_noise),
             0.15 * np.sin(row_number * 0.71),
             0.15 * np.cos(row_number * 0.43),
             0.15 * np.array([len(text.split()) for text in frame["reflection"]], dtype=float) / 20,
@@ -357,13 +361,13 @@ def build_demo_project(*, include_topic_solution: bool = True) -> ProjectState:
         },
         provenance={
             "synthetic": True,
-            "note": "Prepared numerical features for architecture testing; not a language model embedding.",
+            "note": "Idealized prepared features, not a language-model embedding: they show what NLPsych can deliver when text carries a strong, clean signal.",
             "verification_status": "verified",
             "verification_note": "Prepared synthetic representation reviewed for deterministic demonstration only.",
         },
     )
     saved_representation = project.save_analysis(
-        representation, "Prepared narrative representation"
+        representation, "Prepared narrative representation (idealized)"
     )
     _stable_analysis_id(project, saved_representation.id, REPRESENTATION_ID)
 

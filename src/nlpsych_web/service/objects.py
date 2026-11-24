@@ -1047,7 +1047,11 @@ class ObjectsMixin:
                 metrics = [
                     ObjectMetric(label="Eligible documents", value=len(assignments)),
                     ObjectMetric(label="Assigned", value=assigned),
-                    ObjectMetric(label="Noise", value=noise),
+                    ObjectMetric(
+                        label="Not in any topic",
+                        value=f"{noise} ({noise / len(assignments):.0%})" if len(assignments) else 0,
+                        note="Responses HDBSCAN left unassigned because they fit no topic.",
+                    ),
                     ObjectMetric(
                         label="Topics", value=len([topic for topic in topic_ids if topic != -1])
                     ),
@@ -1063,6 +1067,12 @@ class ObjectsMixin:
                         ],
                     )
                 )
+                if len(assignments) and noise / len(assignments) >= 0.2:
+                    notices.append(
+                        f"{noise / len(assignments):.0%} of responses are not in any topic. "
+                        "A smaller smallest-topic size usually assigns more of them; Compare "
+                        "candidate sizes shows the trade-off."
+                    )
                 if figures:
                     figure = figures.get("document_map", next(iter(figures.values())))
                 if runtime_limitation:

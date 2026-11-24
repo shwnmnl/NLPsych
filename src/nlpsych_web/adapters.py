@@ -175,8 +175,8 @@ def project_objects(source: ProjectionSource) -> list[dict[str, Any]]:
             {
                 "id": REPRESENTATION_ID,
                 "kind": "representation",
-                "name": "Prepared narrative representation",
-                "description": "Deterministic synthetic feature matrix",
+                "name": "Prepared narrative representation (idealized)",
+                "description": "Idealized synthetic features, not a language model",
                 "status": "prepared_demo",
                 "parent_id": f"text-field:{first_field}",
             },
