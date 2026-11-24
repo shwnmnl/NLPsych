@@ -87,7 +87,7 @@ class ObjectTablePreview(ContractModel):
 class ObjectViewPayload(ContractModel):
     view_type: Literal[
         "dataset", "variable", "scale_spec", "representation", "projection", "representation_comparison",
-        "prediction_experiment", "prediction", "layerwise_prediction", "scale_scoring", "reliability",
+        "prediction_experiment", "prediction", "scale_scoring", "reliability",
         "factor_assessment", "efa", "structure", "fallback",
     ]
     purpose: str
@@ -427,33 +427,6 @@ class LanguageModelDownloadResponse(ContractModel):
     installed: Literal[True] = True
 
 
-class LayerFamilyCreateRequest(ContractModel):
-    source_representation_id: str = Field(min_length=1, max_length=100)
-    name: str = Field(default="Layer family", min_length=1, max_length=120)
-    pooling: Literal["mean", "cls"] = "mean"
-    batch_size: int = Field(default=16, ge=1, le=128)
-    expected_revision: int = Field(ge=0)
-
-
-class LayerFamilyInfo(ContractModel):
-    id: str
-    name: str
-    source_representation_id: str
-    source_representation_name: str
-    model_id: str
-    revision: str
-    pooling: Literal["mean", "cls"]
-    strategy: str
-    normalize: bool
-    layers: list[dict[str, Any]]
-    storage_dtype: str
-    uncompressed_bytes: int
-
-
-class LayerFamilyCatalogResponse(ContractModel):
-    families: list[LayerFamilyInfo]
-
-
 class LanguagePreviewResponse(ContractModel):
     project_id: str
     project_revision: int
@@ -617,10 +590,6 @@ class ModelingRunRequest(ContractModel):
     interval_iterations: int = Field(default=0, ge=0, le=5000)
     confidence: float = Field(default=.95, gt=.5, lt=1)
     correction: Literal["none", "holm", "fdr_bh"] = "holm"
-    layer_representation_ids: list[str] = Field(default_factory=list, max_length=24)
-    layer_family_id: str | None = Field(default=None, max_length=100)
-    fixed_layer_index: int | None = Field(default=None, ge=0, le=256)
-    layer_profile_scope: Literal["development", "test"] = "development"
     comparison_reference: str | None = Field(default=None, max_length=80)
     comparison_candidate: str | None = Field(default=None, max_length=80)
     expected_revision: int = Field(ge=0)
@@ -881,7 +850,7 @@ class PortableStructureValues(ContractModel):
 
 
 class PortableModelingValues(ContractModel):
-    purpose: Literal["predict", "layers", "compare"] = "predict"
+    purpose: Literal["predict", "compare"] = "predict"
     outcomes: list[str] = Field(default_factory=list, max_length=100)
     predictors: list[str] = Field(default_factory=list, max_length=1000)
     representationId: str = Field(default="", max_length=100)
@@ -916,8 +885,16 @@ class PortableModelingValues(ContractModel):
     exchangeability: bool = False
     intervalIterations: int = Field(default=0, ge=0, le=5000)
     correction: Literal["none", "holm", "fdr_bh"] = "holm"
-    layerRepresentationIds: list[str] = Field(default_factory=list, max_length=24)
-    layerProfileScope: Literal["development", "test"] = "development"
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_removed_layer_fields(cls, data):
+        # Layer-wise profiling was removed in 2.0.0a1; older archives may still carry its draft fields.
+        if isinstance(data, dict):
+            data = {key: value for key, value in data.items() if key not in {"layerRepresentationIds", "layerProfileScope"}}
+            if data.get("purpose") == "layers":
+                data["purpose"] = "predict"
+        return data
 
 
 class PortableDraftBase(ContractModel):

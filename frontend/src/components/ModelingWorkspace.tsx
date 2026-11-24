@@ -5,7 +5,6 @@ import type { DataSource } from "../services/dataSource";
 import type {
   AnalysisRunResponse,
   DatasetReview,
-  LayerFamilyInfo,
   ModelingRunSpec,
   ProjectResponse,
   SavedFigureAppearance,
@@ -112,11 +111,6 @@ export function ModelingWorkspace({
     exchangeability,
     intervalIterations,
     correction,
-    layerFamilyId,
-    fixedLayerIndex,
-    layerSourceRepresentationId,
-    layerPooling,
-    layerProfileScope,
   } = values;
   const [outcomeQuery, setOutcomeQuery] = useState("");
   const [predictorQuery, setPredictorQuery] = useState("");
@@ -127,8 +121,6 @@ export function ModelingWorkspace({
   const [panelColumns, setPanelColumns] = useState(2);
   const [multipanel, setMultipanel] = useState<AnalysisRunResponse>();
   const [figureBusy, setFigureBusy] = useState(false);
-  const [layerBusy, setLayerBusy] = useState(false);
-  const [layerFamilies, setLayerFamilies] = useState<LayerFamilyInfo[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -136,10 +128,6 @@ export function ModelingWorkspace({
     void source
       .loadDatasetReview()
       .then(setReview)
-      .catch((reason) => setError(reason instanceof Error ? reason.message : String(reason)));
-    void source
-      .loadLayerFamilies()
-      .then((response) => setLayerFamilies(response?.families ?? []))
       .catch((reason) => setError(reason instanceof Error ? reason.message : String(reason)));
   }, [source]);
   const eligible = useMemo(
@@ -166,13 +154,8 @@ export function ModelingWorkspace({
       item.status === "saved",
   );
   const selectedRepresentation = representations.find((item) => item.id === representationId);
-  const selectedLayerFamily = layerFamilies.find((item) => item.id === layerFamilyId);
-  const selectedFixedLayer = selectedLayerFamily?.layers.find(
-    (item) => item.state_index === fixedLayerIndex,
-  );
   const groups = eligible.filter((item) => ["group", "categorical"].includes(item.role));
   const grouped = ["group", "stratified_group"].includes(scheme) || Boolean(groupColumn);
-  const layerMode = purpose === "layers";
   const compareMode = purpose === "compare";
   const selectedOutcomeColumns = outcomes
     .map((name) => eligible.find((item) => item.name === name))
@@ -219,7 +202,7 @@ export function ModelingWorkspace({
             ? "balanced_accuracy"
             : "r2")
       : tuningMetric;
-  const blockCount = layerMode ? (selectedLayerFamily?.layers.length ?? 0) : compareMode ? 3 : 1;
+  const blockCount = compareMode ? 3 : 1;
   const fitsPerOuterPartition =
     2 + blockCount * (tune ? Math.max(1, tuningCandidates) * innerFolds + 1 : 1);
   const estimatedFits =
@@ -247,9 +230,7 @@ export function ModelingWorkspace({
     task === "regression" && estimator === "linear_svc"
       ? "Linear SVC is a classification estimator; choose linear/ridge, lasso, or forest."
       : "",
-    tune && !layerMode && tuningCandidates < 1
-      ? "Enter at least one valid positive tuning candidate."
-      : "",
+    tune && tuningCandidates < 1 ? "Enter at least one valid positive tuning candidate." : "",
     tune && estimator !== "forest" && !validPositiveGrid(regularizationGrid)
       ? "Enter regularization candidates as comma-separated positive numbers."
       : "",
@@ -271,9 +252,7 @@ export function ModelingWorkspace({
     Math.max(...pcaValues) > Math.min(...selectKValues)
       ? "Every PCA dimension candidate must be no larger than every retained-feature candidate in the combined search."
       : "",
-    tune && !layerMode && tuningCandidates > 40
-      ? "Limit the tuning search to 40 candidate combinations."
-      : "",
+    tune && tuningCandidates > 40 ? "Limit the tuning search to 40 candidate combinations." : "",
     tune && tuningMetric === "primary_metric" && ["pearson", "spearman"].includes(primaryMetric)
       ? "Correlation can be reported, but it is not available as a tuning objective. Choose a supported tuning objective."
       : "",
@@ -294,9 +273,8 @@ export function ModelingWorkspace({
     permutations > 0 && !primaryMetric
       ? "Predeclare the primary metric before requesting permutation evidence."
       : "",
-    layerMode && !selectedLayerFamily ? "Prepare or select one verified layer family." : "",
-    !layerMode && !predictors.length && !representationId && !selectedFixedLayer
-      ? "Select variables, a saved representation, or a fixed saved layer as predictors."
+    !predictors.length && !representationId
+      ? "Select variables or a saved representation as predictors."
       : "",
     compareMode && (!predictors.length || !representationId)
       ? "A predictor-block comparison needs covariates and one saved representation."
@@ -321,11 +299,7 @@ export function ModelingWorkspace({
     );
   if (review === null || eligible.length < 2) return null;
 
-  const updatePurpose = (next: ModelingDraft["purpose"]) =>
-    draft.update({
-      purpose: next,
-      ...(next === "layers" ? { estimator: "linear" as const, tune: false } : {}),
-    });
+  const updatePurpose = (next: ModelingDraft["purpose"]) => draft.update({ purpose: next });
   const updateOutcomes = (next: string[]) => {
     const selected = next
       .map((name) => eligible.find((item) => item.name === name))
@@ -385,21 +359,19 @@ export function ModelingWorkspace({
     setResult(undefined);
     draft.mark("running");
     const representationList = representationId ? [representationId] : [];
-    const predictorSets = layerMode
-      ? [{ name: "Layer family", variables: [], representations: [] }]
-      : compareMode
-        ? [
-            { name: "Covariates", variables: predictors, representations: [] },
-            { name: "Embeddings", variables: [], representations: representationList },
-            { name: "Combined", variables: predictors, representations: representationList },
-          ]
-        : [
-            {
-              name: representationId && !predictors.length ? "Representation" : "Primary",
-              variables: predictors,
-              representations: representationList,
-            },
-          ];
+    const predictorSets = compareMode
+      ? [
+          { name: "Covariates", variables: predictors, representations: [] },
+          { name: "Embeddings", variables: [], representations: representationList },
+          { name: "Combined", variables: predictors, representations: representationList },
+        ]
+      : [
+          {
+            name: representationId && !predictors.length ? "Representation" : "Primary",
+            variables: predictors,
+            representations: representationList,
+          },
+        ];
     try {
       const response = await source.runModeling({
         name:
@@ -440,10 +412,6 @@ export function ModelingWorkspace({
         interval_iterations: intervalIterations,
         confidence: 0.95,
         correction,
-        layer_representation_ids: [],
-        layer_family_id: layerMode || selectedFixedLayer ? layerFamilyId || null : null,
-        fixed_layer_index: !layerMode && selectedFixedLayer ? selectedFixedLayer.state_index : null,
-        layer_profile_scope: layerProfileScope,
         comparison_reference: compareMode ? "Covariates" : null,
         comparison_candidate: compareMode ? "Combined" : null,
         expected_revision: review!.revision,
@@ -462,44 +430,6 @@ export function ModelingWorkspace({
     } finally {
       setBusy(false);
     }
-  }
-
-  async function createLayerFamily() {
-    if (!layerSourceRepresentationId) return;
-    setLayerBusy(true);
-    setError("");
-    try {
-      const sourceRepresentation = representations.find(
-        (item) => item.id === layerSourceRepresentationId,
-      );
-      const response = await source.createLayerFamily({
-        source_representation_id: layerSourceRepresentationId,
-        name: `${sourceRepresentation?.name ?? "Representation"} · ${layerPooling === "mean" ? "mean-pooled" : "CLS"} layers`,
-        pooling: layerPooling,
-        batch_size: 16,
-        expected_revision: project.revision,
-      });
-      await onChanged();
-      const catalog = await source.loadLayerFamilies();
-      setLayerFamilies(catalog?.families ?? []);
-      if (response?.analysis_id)
-        draft.update({ layerFamilyId: response.analysis_id, fixedLayerIndex: null });
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setLayerBusy(false);
-    }
-  }
-
-  function carryLayer(stateIndex: number) {
-    draft.update({
-      purpose: "predict",
-      layerFamilyId,
-      fixedLayerIndex: stateIndex,
-      representationId: "",
-    });
-    setResult(undefined);
-    globalThis.scrollTo?.({ top: 0, behavior: "smooth" });
   }
 
   async function buildMultipanel() {
@@ -545,10 +475,6 @@ export function ModelingWorkspace({
   }
 
   const outcomeRecords = result?.tables.outcomes?.records ?? [];
-  const profiledLayers = outcomeRecords
-    .filter((row) => /^Layer \d+$/.test(String(row.model)))
-    .map((row) => ({ ...row, stateIndex: Number(String(row.model).replace("Layer ", "")) }))
-    .sort((a, b) => a.stateIndex - b.stateIndex);
   const figure = selectedOutcome ? result?.figures[selectedOutcome] : undefined;
   return (
     <section className="modeling-workspace modeling-config" aria-labelledby="modeling-title">
@@ -588,15 +514,6 @@ export function ModelingWorkspace({
         >
           <strong>Predict outcome(s)</strong>
           <span>Fit one or more target-specific models</span>
-        </button>
-        <button
-          className={purpose === "layers" ? "active" : ""}
-          aria-pressed={purpose === "layers"}
-          disabled={!representations.length && !layerFamilies.length}
-          onClick={() => updatePurpose("layers")}
-        >
-          <strong>Profile layers</strong>
-          <span>Matched descriptive linear probes</span>
         </button>
         <button
           className={purpose === "compare" ? "active" : ""}
@@ -702,217 +619,83 @@ export function ModelingWorkspace({
                   task-specific models, metrics and baselines for each outcome.
                 </div>
               )}
-              {!layerMode && (
-                <>
-                  <div className="selected-inputs">
-                    <span>Predictors</span>
-                    <div>
-                      {predictors.map((name) => (
-                        <button
-                          key={name}
-                          className="selection-chip"
-                          aria-label={`Remove predictor ${name}`}
-                          onClick={() =>
-                            draft.update({ predictors: predictors.filter((item) => item !== name) })
-                          }
-                        >
-                          {name}
-                          <i>×</i>
-                        </button>
-                      ))}
-                      {selectedRepresentation && (
-                        <button
-                          className="selection-chip representation"
-                          onClick={() => draft.update({ representationId: "" })}
-                        >
-                          {selectedRepresentation.name}
-                          <i>×</i>
-                        </button>
-                      )}
-                      {selectedFixedLayer && (
-                        <button
-                          className="selection-chip representation"
-                          onClick={() => draft.update({ fixedLayerIndex: null })}
-                        >
-                          {selectedLayerFamily?.name} · {selectedFixedLayer.label}
-                          <i>×</i>
-                        </button>
-                      )}
-                      {!predictors.length && !selectedRepresentation && !selectedFixedLayer && (
-                        <em>None selected</em>
-                      )}
-                    </div>
-                  </div>
-                  <details className="model-picker">
-                    <summary>Choose predictor sources</summary>
-                    <div className="picker-toolbar">
-                      <label>
-                        Search variables
-                        <input
-                          value={predictorQuery}
-                          onChange={(event) => setPredictorQuery(event.target.value)}
-                          placeholder="Name or role…"
-                        />
-                      </label>
-                    </div>
-                    <div className="model-option-list compact">
-                      {predictorPool.map((column) => (
-                        <label key={column.name}>
-                          <input
-                            aria-label={`Predictor ${column.name}`}
-                            type="checkbox"
-                            checked={predictors.includes(column.name)}
-                            onChange={(event) =>
-                              draft.update({
-                                predictors: toggle(predictors, column.name, event.target.checked),
-                              })
-                            }
-                          />
-                          <span>
-                            <strong>{column.name}</strong>
-                            <small>{column.role}</small>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <label className="model-field">
-                      Saved text representation
-                      <select
-                        value={representationId}
-                        onChange={(event) =>
-                          draft.update({
-                            representationId: event.target.value,
-                            fixedLayerIndex: event.target.value ? null : fixedLayerIndex,
-                          })
+              <>
+                <div className="selected-inputs">
+                  <span>Predictors</span>
+                  <div>
+                    {predictors.map((name) => (
+                      <button
+                        key={name}
+                        className="selection-chip"
+                        aria-label={`Remove predictor ${name}`}
+                        onClick={() =>
+                          draft.update({ predictors: predictors.filter((item) => item !== name) })
                         }
                       >
-                        <option value="">None</option>
-                        {representations.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {!compareMode && layerFamilies.length > 0 && (
-                      <label className="model-field">
-                        Fixed layer from a saved family
-                        <select
-                          value={selectedFixedLayer ? `${layerFamilyId}:${fixedLayerIndex}` : ""}
-                          onChange={(event) => {
-                            const [familyId, layer] = event.target.value.split(":");
-                            draft.update({
-                              layerFamilyId: familyId || "",
-                              fixedLayerIndex: layer === undefined ? null : Number(layer),
-                              representationId: event.target.value ? "" : representationId,
-                            });
-                          }}
-                        >
-                          <option value="">None</option>
-                          {layerFamilies.flatMap((family) =>
-                            family.layers.map((layer) => (
-                              <option
-                                key={`${family.id}:${layer.state_index}`}
-                                value={`${family.id}:${layer.state_index}`}
-                              >
-                                {family.name} · {layer.label}
-                              </option>
-                            )),
-                          )}
-                        </select>
-                      </label>
+                        {name}
+                        <i>×</i>
+                      </button>
+                    ))}
+                    {selectedRepresentation && (
+                      <button
+                        className="selection-chip representation"
+                        onClick={() => draft.update({ representationId: "" })}
+                      >
+                        {selectedRepresentation.name}
+                        <i>×</i>
+                      </button>
                     )}
-                  </details>
-                </>
-              )}
-              {layerMode && (
-                <div className="layer-family">
-                  <div className="inline-note warning">
-                    <strong>Descriptive profiling.</strong> Every state uses the same observations,
-                    folds and linear probe. The highest observed score is selection-biased and is
-                    not a layer-superiority claim.
+                    {!predictors.length && !selectedRepresentation && <em>None selected</em>}
                   </div>
-                  {layerFamilies.length > 0 && (
-                    <div className="model-option-list compact">
-                      {layerFamilies.map((family) => (
-                        <label key={family.id}>
-                          <input
-                            type="radio"
-                            name="layer-family"
-                            checked={layerFamilyId === family.id}
-                            onChange={() =>
-                              draft.update({ layerFamilyId: family.id, fixedLayerIndex: null })
-                            }
-                          />
-                          <span>
-                            <strong>{family.name}</strong>
-                            <small>
-                              {family.layers.length} states · {family.pooling.toUpperCase()} pooling
-                              · {family.strategy} ·{" "}
-                              {(family.uncompressed_bytes / 1024 / 1024).toFixed(1)} MiB native
-                              tensor
-                            </small>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  <details
-                    className="model-picker layer-family-builder"
-                    open={!layerFamilies.length}
-                  >
-                    <summary>
-                      {layerFamilies.length
-                        ? "Prepare another layer family"
-                        : "Prepare a layer family from a saved representation"}
-                    </summary>
-                    <p className="small muted">
-                      NLPsych reloads the recorded local encoder, reproduces the source
-                      representation’s text-length handling, and stores one portable float32 family.
-                      Unsupported encoders are refused before saving.
-                    </p>
-                    <div className="model-fields">
-                      <label>
-                        Source representation
-                        <select
-                          value={layerSourceRepresentationId}
-                          onChange={(event) =>
-                            draft.update({ layerSourceRepresentationId: event.target.value })
-                          }
-                        >
-                          <option value="">Choose a saved representation</option>
-                          {representations.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Layer pooling
-                        <select
-                          value={layerPooling}
-                          onChange={(event) =>
-                            draft.update({ layerPooling: event.target.value as "mean" | "cls" })
-                          }
-                        >
-                          <option value="mean">Attention-mask mean</option>
-                          <option value="cls">CLS token</option>
-                        </select>
-                      </label>
-                    </div>
-                    <button
-                      className="button primary"
-                      disabled={layerBusy || !layerSourceRepresentationId}
-                      onClick={() => void createLayerFamily()}
-                    >
-                      {layerBusy
-                        ? "Extracting local hidden states…"
-                        : "Prepare reusable layer family"}
-                    </button>
-                  </details>
                 </div>
-              )}
+                <details className="model-picker">
+                  <summary>Choose predictor sources</summary>
+                  <div className="picker-toolbar">
+                    <label>
+                      Search variables
+                      <input
+                        value={predictorQuery}
+                        onChange={(event) => setPredictorQuery(event.target.value)}
+                        placeholder="Name or role…"
+                      />
+                    </label>
+                  </div>
+                  <div className="model-option-list compact">
+                    {predictorPool.map((column) => (
+                      <label key={column.name}>
+                        <input
+                          aria-label={`Predictor ${column.name}`}
+                          type="checkbox"
+                          checked={predictors.includes(column.name)}
+                          onChange={(event) =>
+                            draft.update({
+                              predictors: toggle(predictors, column.name, event.target.checked),
+                            })
+                          }
+                        />
+                        <span>
+                          <strong>{column.name}</strong>
+                          <small>{column.role}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <label className="model-field">
+                    Saved text representation
+                    <select
+                      value={representationId}
+                      onChange={(event) => draft.update({ representationId: event.target.value })}
+                    >
+                      <option value="">None</option>
+                      {representations.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </details>
+              </>
               {compareMode && (
                 <p className="model-context-note">
                   Covariates, embeddings and their combined model use the same eligible observations
@@ -1060,25 +843,6 @@ export function ModelingWorkspace({
                         />
                       </label>
                     )}
-                    {layerMode && (
-                      <label>
-                        Layer profile boundary
-                        <select
-                          aria-label="Layer profile boundary"
-                          value={layerProfileScope}
-                          onChange={(event) =>
-                            draft.update({
-                              layerProfileScope: event.target.value as "development" | "test",
-                            })
-                          }
-                        >
-                          <option value="development">
-                            Development only · keep test untouched
-                          </option>
-                          <option value="test">Evaluate predefined layers once on test</option>
-                        </select>
-                      </label>
-                    )}
                   </>
                 )}
               </div>
@@ -1122,7 +886,6 @@ export function ModelingWorkspace({
                   <select
                     aria-label="Estimator"
                     value={estimator}
-                    disabled={layerMode}
                     onChange={(event) =>
                       draft.update({
                         estimator: event.target.value as ModelingRunSpec["estimator"],
@@ -1179,244 +942,232 @@ export function ModelingWorkspace({
                     ? "Classification retains majority and stratified dummy baselines."
                     : "Each outcome receives its detected task’s metrics and matching dummy baselines."}
               </p>
-              {layerMode ? (
-                <div className="inline-note">
-                  <strong>Matched linear probes.</strong> Layer profiles intentionally keep the
-                  estimator and training recipe fixed across states; tuning controls are unavailable
-                  here. Carry a chosen layer into direct prediction to configure a separate model.
-                </div>
-              ) : (
-                <>
-                  <label className="check model-check">
-                    <input
-                      type="checkbox"
-                      checked={tune}
-                      onChange={(event) => draft.update({ tune: event.target.checked })}
-                    />
-                    <span>
-                      <strong>Nested hyperparameter tuning</strong>
-                      <small>
-                        {tune
-                          ? `${tuningCandidates || 0} candidate${tuningCandidates === 1 ? "" : "s"} selected independently inside each outer-training partition.`
-                          : "Off: the estimator uses its recorded fixed defaults. Turn on to compare a small grid inside each training partition."}
-                      </small>
-                    </span>
-                  </label>
-                  <details className="model-disclosure tuning-disclosure">
-                    <summary>Advanced training controls</summary>
-                    <div className="advanced-modeling-intro">
-                      <p>
-                        These controls change the estimator search and fold-local preprocessing.
-                        They do not expose arbitrary Python parameters, and they never fit
-                        preprocessing on held-out observations.
-                      </p>
-                      <button
-                        type="button"
-                        className="button subtle"
-                        onClick={() =>
-                          draft.update({
-                            innerFolds: 3,
-                            tuningMetric: "primary_metric",
-                            regularizationGrid: "0.1, 1, 10",
-                            forestDepthGrid: "none, 5",
-                            forestLeafGrid: "1, 5",
-                            forestTrees: 100,
-                            scale: true,
-                            pcaComponents: null,
-                            selectK: null,
-                            pcaGrid: "",
-                            selectKGrid: "",
-                            featureSelectionMethod: "f_test",
-                            seed: 42,
-                          })
-                        }
-                      >
-                        Reset recommended defaults
-                      </button>
-                    </div>
-                    {tune && (
-                      <div className="model-fields">
+              <>
+                <label className="check model-check">
+                  <input
+                    type="checkbox"
+                    checked={tune}
+                    onChange={(event) => draft.update({ tune: event.target.checked })}
+                  />
+                  <span>
+                    <strong>Nested hyperparameter tuning</strong>
+                    <small>
+                      {tune
+                        ? `${tuningCandidates || 0} candidate${tuningCandidates === 1 ? "" : "s"} selected independently inside each outer-training partition.`
+                        : "Off: the estimator uses its recorded fixed defaults. Turn on to compare a small grid inside each training partition."}
+                    </small>
+                  </span>
+                </label>
+                <details className="model-disclosure tuning-disclosure">
+                  <summary>Advanced training controls</summary>
+                  <div className="advanced-modeling-intro">
+                    <p>
+                      These controls change the estimator search and fold-local preprocessing. They
+                      do not expose arbitrary Python parameters, and they never fit preprocessing on
+                      held-out observations.
+                    </p>
+                    <button
+                      type="button"
+                      className="button subtle"
+                      onClick={() =>
+                        draft.update({
+                          innerFolds: 3,
+                          tuningMetric: "primary_metric",
+                          regularizationGrid: "0.1, 1, 10",
+                          forestDepthGrid: "none, 5",
+                          forestLeafGrid: "1, 5",
+                          forestTrees: 100,
+                          scale: true,
+                          pcaComponents: null,
+                          selectK: null,
+                          pcaGrid: "",
+                          selectKGrid: "",
+                          featureSelectionMethod: "f_test",
+                          seed: 42,
+                        })
+                      }
+                    >
+                      Reset recommended defaults
+                    </button>
+                  </div>
+                  {tune && (
+                    <div className="model-fields">
+                      <label>
+                        Inner tuning folds
+                        <input
+                          aria-label="Inner tuning folds"
+                          type="number"
+                          min="2"
+                          max="5"
+                          value={innerFolds}
+                          onChange={(event) =>
+                            draft.update({ innerFolds: Number(event.target.value) })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Tuning objective
+                        <select
+                          aria-label="Tuning objective"
+                          value={tuningMetric}
+                          onChange={(event) =>
+                            draft.update({
+                              tuningMetric: event.target.value as ModelingDraft["tuningMetric"],
+                            })
+                          }
+                        >
+                          <option value="primary_metric">Match primary metric · recommended</option>
+                          <option value="task_default">
+                            Task default · R² / balanced accuracy
+                          </option>
+                          {tuningObjectiveOptions.map((metric) => (
+                            <option key={metric} value={metric}>
+                              {titleFor(metric)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {estimator === "forest" ? (
+                        <>
+                          <label>
+                            Maximum depths
+                            <input
+                              aria-label="Forest maximum depths"
+                              value={forestDepthGrid}
+                              onChange={(event) =>
+                                draft.update({ forestDepthGrid: event.target.value })
+                              }
+                              placeholder="none, 5, 10"
+                            />
+                          </label>
+                          <label>
+                            Minimum leaf sizes
+                            <input
+                              aria-label="Forest minimum leaf sizes"
+                              value={forestLeafGrid}
+                              onChange={(event) =>
+                                draft.update({ forestLeafGrid: event.target.value })
+                              }
+                              placeholder="1, 5"
+                            />
+                          </label>
+                          <label>
+                            Trees per forest
+                            <input
+                              aria-label="Forest trees"
+                              type="number"
+                              min="10"
+                              max="2000"
+                              step="10"
+                              value={forestTrees}
+                              onChange={(event) =>
+                                draft.update({ forestTrees: Number(event.target.value) })
+                              }
+                            />
+                          </label>
+                        </>
+                      ) : (
                         <label>
-                          Inner tuning folds
+                          {task === "classification"
+                            ? "C candidates"
+                            : task === "regression"
+                              ? "Alpha candidates"
+                              : "Alpha / C candidates"}
                           <input
-                            aria-label="Inner tuning folds"
-                            type="number"
-                            min="2"
-                            max="5"
-                            value={innerFolds}
+                            aria-label="Regularization candidates"
+                            value={regularizationGrid}
                             onChange={(event) =>
-                              draft.update({ innerFolds: Number(event.target.value) })
+                              draft.update({ regularizationGrid: event.target.value })
                             }
+                            placeholder="0.1, 1, 10"
                           />
                         </label>
+                      )}
+                    </div>
+                  )}
+                  <div className="model-fields advanced-preprocessing">
+                    <div className="automatic-scaling-note">
+                      <strong>Automatic numeric scaling</strong>
+                      <small>
+                        Always fitted inside each training partition. It is important for
+                        regularized linear models, SVC and PCA, and does not change tree split
+                        ordering.
+                      </small>
+                    </div>
+                    {tune && (
+                      <>
                         <label>
-                          Tuning objective
+                          PCA dimension candidates
+                          <input
+                            aria-label="PCA dimension candidates"
+                            value={pcaGrid}
+                            onChange={(event) => draft.update({ pcaGrid: event.target.value })}
+                            placeholder="Off · or 10, 25, 50"
+                          />
+                          <small>
+                            Each candidate is evaluated inside nested CV; leave blank to skip PCA.
+                          </small>
+                        </label>
+                        <label>
+                          Retained-feature candidates
+                          <input
+                            aria-label="Retained feature candidates"
+                            value={selectKGrid}
+                            onChange={(event) => draft.update({ selectKGrid: event.target.value })}
+                            placeholder="Off · or 25, 50, 100"
+                          />
+                          <small>
+                            Outcome-guided selection is refitted inside every training partition.
+                          </small>
+                        </label>
+                        <label>
+                          Feature selection score
                           <select
-                            aria-label="Tuning objective"
-                            value={tuningMetric}
+                            aria-label="Feature selection score"
+                            value={featureSelectionMethod}
+                            disabled={!selectKGrid.trim()}
                             onChange={(event) =>
                               draft.update({
-                                tuningMetric: event.target.value as ModelingDraft["tuningMetric"],
+                                featureSelectionMethod: event.target
+                                  .value as ModelingDraft["featureSelectionMethod"],
                               })
                             }
                           >
-                            <option value="primary_metric">
-                              Match primary metric · recommended
-                            </option>
-                            <option value="task_default">
-                              Task default · R² / balanced accuracy
-                            </option>
-                            {tuningObjectiveOptions.map((metric) => (
-                              <option key={metric} value={metric}>
-                                {titleFor(metric)}
-                              </option>
-                            ))}
+                            <option value="f_test">Univariate F-test</option>
+                            <option value="mutual_information">Mutual information</option>
                           </select>
+                          <small>
+                            F1 is a classification evaluation metric, not a feature selector.
+                          </small>
                         </label>
-                        {estimator === "forest" ? (
-                          <>
-                            <label>
-                              Maximum depths
-                              <input
-                                aria-label="Forest maximum depths"
-                                value={forestDepthGrid}
-                                onChange={(event) =>
-                                  draft.update({ forestDepthGrid: event.target.value })
-                                }
-                                placeholder="none, 5, 10"
-                              />
-                            </label>
-                            <label>
-                              Minimum leaf sizes
-                              <input
-                                aria-label="Forest minimum leaf sizes"
-                                value={forestLeafGrid}
-                                onChange={(event) =>
-                                  draft.update({ forestLeafGrid: event.target.value })
-                                }
-                                placeholder="1, 5"
-                              />
-                            </label>
-                            <label>
-                              Trees per forest
-                              <input
-                                aria-label="Forest trees"
-                                type="number"
-                                min="10"
-                                max="2000"
-                                step="10"
-                                value={forestTrees}
-                                onChange={(event) =>
-                                  draft.update({ forestTrees: Number(event.target.value) })
-                                }
-                              />
-                            </label>
-                          </>
-                        ) : (
-                          <label>
-                            {task === "classification"
-                              ? "C candidates"
-                              : task === "regression"
-                                ? "Alpha candidates"
-                                : "Alpha / C candidates"}
-                            <input
-                              aria-label="Regularization candidates"
-                              value={regularizationGrid}
-                              onChange={(event) =>
-                                draft.update({ regularizationGrid: event.target.value })
-                              }
-                              placeholder="0.1, 1, 10"
-                            />
-                          </label>
-                        )}
-                      </div>
+                      </>
                     )}
-                    <div className="model-fields advanced-preprocessing">
-                      <div className="automatic-scaling-note">
-                        <strong>Automatic numeric scaling</strong>
-                        <small>
-                          Always fitted inside each training partition. It is important for
-                          regularized linear models, SVC and PCA, and does not change tree split
-                          ordering.
-                        </small>
-                      </div>
-                      {tune && (
-                        <>
-                          <label>
-                            PCA dimension candidates
-                            <input
-                              aria-label="PCA dimension candidates"
-                              value={pcaGrid}
-                              onChange={(event) => draft.update({ pcaGrid: event.target.value })}
-                              placeholder="Off · or 10, 25, 50"
-                            />
-                            <small>
-                              Each candidate is evaluated inside nested CV; leave blank to skip PCA.
-                            </small>
-                          </label>
-                          <label>
-                            Retained-feature candidates
-                            <input
-                              aria-label="Retained feature candidates"
-                              value={selectKGrid}
-                              onChange={(event) =>
-                                draft.update({ selectKGrid: event.target.value })
-                              }
-                              placeholder="Off · or 25, 50, 100"
-                            />
-                            <small>
-                              Outcome-guided selection is refitted inside every training partition.
-                            </small>
-                          </label>
-                          <label>
-                            Feature selection score
-                            <select
-                              aria-label="Feature selection score"
-                              value={featureSelectionMethod}
-                              disabled={!selectKGrid.trim()}
-                              onChange={(event) =>
-                                draft.update({
-                                  featureSelectionMethod: event.target
-                                    .value as ModelingDraft["featureSelectionMethod"],
-                                })
-                              }
-                            >
-                              <option value="f_test">Univariate F-test</option>
-                              <option value="mutual_information">Mutual information</option>
-                            </select>
-                            <small>
-                              F1 is a classification evaluation metric, not a feature selector.
-                            </small>
-                          </label>
-                        </>
-                      )}
-                      <label>
-                        Random seed
-                        <input
-                          aria-label="Modeling random seed"
-                          type="number"
-                          min="0"
-                          value={seed}
-                          onChange={(event) =>
-                            draft.update({ seed: Math.max(0, Number(event.target.value)) })
-                          }
-                        />
-                        <small>Controls fold reshuffling and stochastic estimators.</small>
-                      </label>
-                    </div>
-                    {tune && (
-                      <p className="model-context-note">
-                        <strong>
-                          {tuningCandidates} candidate{tuningCandidates === 1 ? "" : "s"}
-                        </strong>{" "}
-                        × {innerFolds} inner folds per outer-training split. Selection objective:{" "}
-                        <strong>{titleFor(selectedMetricForTuning)}</strong>. Fold-specific best
-                        parameters and inner scores are saved with the result.
-                      </p>
-                    )}
-                  </details>
-                </>
-              )}
+                    <label>
+                      Random seed
+                      <input
+                        aria-label="Modeling random seed"
+                        type="number"
+                        min="0"
+                        value={seed}
+                        onChange={(event) =>
+                          draft.update({ seed: Math.max(0, Number(event.target.value)) })
+                        }
+                      />
+                      <small>Controls fold reshuffling and stochastic estimators.</small>
+                    </label>
+                  </div>
+                  {tune && (
+                    <p className="model-context-note">
+                      <strong>
+                        {tuningCandidates} candidate{tuningCandidates === 1 ? "" : "s"}
+                      </strong>{" "}
+                      × {innerFolds} inner folds per outer-training split. Selection objective:{" "}
+                      <strong>{titleFor(selectedMetricForTuning)}</strong>. Fold-specific best
+                      parameters and inner scores are saved with the result.
+                    </p>
+                  )}
+                </details>
+              </>
               <div className="model-method-strip">
                 <span>Fold-local imputation</span>
                 <span>One-hot encoding inside folds</span>
@@ -1461,7 +1212,7 @@ export function ModelingWorkspace({
                     type="number"
                     min="0"
                     max="1000"
-                    disabled={grouped || layerMode}
+                    disabled={grouped}
                     value={permutations}
                     onChange={(event) => draft.update({ permutations: Number(event.target.value) })}
                   />
@@ -1533,13 +1284,7 @@ export function ModelingWorkspace({
           <dl>
             <div>
               <dt>Purpose</dt>
-              <dd>
-                {purpose === "predict"
-                  ? "Predict outcomes"
-                  : purpose === "layers"
-                    ? "Profile layers"
-                    : "Compare blocks"}
-              </dd>
+              <dd>{purpose === "predict" ? "Predict outcomes" : "Compare blocks"}</dd>
             </div>
             <div>
               <dt>Outcomes</dt>
@@ -1571,9 +1316,7 @@ export function ModelingWorkspace({
             <div>
               <dt>Sources</dt>
               <dd>
-                {layerMode
-                  ? `${selectedLayerFamily?.layers.length ?? 0} model states`
-                  : `${predictors.length} variables${selectedRepresentation ? " + representation" : selectedFixedLayer ? ` + ${selectedFixedLayer.label}` : ""}`}
+                {`${predictors.length} variables${selectedRepresentation ? " + representation" : ""}`}
               </dd>
             </div>
             <div>
@@ -1639,11 +1382,7 @@ export function ModelingWorkspace({
             disabled={busy || preflight.length > 0}
             onClick={() => void run()}
           >
-            {busy
-              ? "Running Python models…"
-              : layerMode
-                ? "Run descriptive layer profile"
-                : "Run experiment"}
+            {busy ? "Running Python models…" : "Run experiment"}
           </button>
           <p className="small muted">
             Creates an immutable saved experiment. Draft choices remain editable afterward.
@@ -1712,39 +1451,6 @@ export function ModelingWorkspace({
               />
             )}
           </div>
-          {layerMode && profiledLayers.length > 0 && (
-            <section className="layer-carry-forward">
-              <div>
-                <p className="overline">Manual carry-forward</p>
-                <h3>Choose a fixed layer for a new prediction</h3>
-                <p className="small muted">
-                  This records that the layer was selected after inspecting this outcome’s profile.
-                  The profile itself is not independent confirmation.
-                </p>
-              </div>
-              <div className="layer-choice-grid">
-                {profiledLayers.map((row) => {
-                  const record = selectedLayerFamily?.layers.find(
-                    (item) => item.state_index === row.stateIndex,
-                  );
-                  const scoreValue = primaryMetric
-                    ? (row as Record<string, unknown>)[primaryMetric]
-                    : undefined;
-                  const score = typeof scoreValue === "number" ? scoreValue.toFixed(3) : "";
-                  return (
-                    <button
-                      className="button"
-                      key={row.stateIndex}
-                      onClick={() => carryLayer(row.stateIndex)}
-                    >
-                      <strong>{record?.label ?? `State ${row.stateIndex}`}</strong>
-                      {score && <span>{score}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
           {outcomes.length > 1 && (
             <details className="model-disclosure">
               <summary>Build a source-linked outcome figure</summary>

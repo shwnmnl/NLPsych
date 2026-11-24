@@ -203,7 +203,7 @@ export interface LanguageDraft {
 }
 
 export interface ModelingDraft {
-  purpose: "predict" | "layers" | "compare";
+  purpose: "predict" | "compare";
   outcomes: string[];
   predictors: string[];
   representationId: string;
@@ -246,12 +246,6 @@ export interface ModelingDraft {
   exchangeability: boolean;
   intervalIterations: number;
   correction: "none" | "holm" | "fdr_bh";
-  layerRepresentationIds: string[];
-  layerFamilyId: string;
-  fixedLayerIndex: number | null;
-  layerSourceRepresentationId: string;
-  layerPooling: "mean" | "cls";
-  layerProfileScope: "development" | "test";
 }
 
 export interface StructureDraft {
@@ -362,11 +356,5 @@ export const draftDefaults = {
     exchangeability: false,
     intervalIterations: 0,
     correction: "holm",
-    layerRepresentationIds: [],
-    layerFamilyId: "",
-    fixedLayerIndex: null,
-    layerSourceRepresentationId: "",
-    layerPooling: "mean",
-    layerProfileScope: "development",
   } as ModelingDraft,
 };

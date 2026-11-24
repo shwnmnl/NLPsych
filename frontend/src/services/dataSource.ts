@@ -9,8 +9,6 @@ import type {
   FigureSpec,
   LanguagePreviewResponse,
   LanguageModelCatalogResponse,
-  LayerFamilyCatalogResponse,
-  LayerFamilyCreateSpec,
   ModelingRunSpec,
   FigureSourceSpec,
   SavedFigureAppearance,
@@ -116,8 +114,6 @@ export interface DataSource {
   runRepresentationComparison(
     spec: RepresentationComparisonSpec,
   ): Promise<AnalysisRunResponse | null>;
-  loadLayerFamilies(): Promise<LayerFamilyCatalogResponse | null>;
-  createLayerFamily(spec: LayerFamilyCreateSpec): Promise<AnalysisRunResponse | null>;
   structureRuntime(): Promise<StructureRuntimeResponse | null>;
   runStructure(spec: StructureRunSpec): Promise<AnalysisRunResponse | null>;
   buildStructureFigure(
@@ -576,20 +572,6 @@ export class ApiDataSource implements DataSource {
   ): Promise<AnalysisRunResponse> {
     return responseJson(
       await fetch("/api/v1/language/comparisons", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(spec),
-      }),
-    );
-  }
-
-  async loadLayerFamilies(): Promise<LayerFamilyCatalogResponse> {
-    return responseJson(await fetch("/api/v1/modeling/layer-families"));
-  }
-
-  async createLayerFamily(spec: LayerFamilyCreateSpec): Promise<AnalysisRunResponse> {
-    return responseJson(
-      await fetch("/api/v1/modeling/layer-families", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(spec),
@@ -1165,12 +1147,6 @@ export class StaticFixtureDataSource implements DataSource {
     return this.unavailable();
   }
   async runRepresentationComparison(): Promise<null> {
-    return null;
-  }
-  async loadLayerFamilies(): Promise<null> {
-    return null;
-  }
-  async createLayerFamily(): Promise<null> {
     return null;
   }
   async structureRuntime(): Promise<null> {

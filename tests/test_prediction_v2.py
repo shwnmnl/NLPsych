@@ -4,7 +4,6 @@ import pytest
 from sklearn.metrics import mean_squared_error, roc_auc_score, average_precision_score
 
 from nlpsych.prediction import (CVConfig, ModelConfig, corrected_repeated_cv_comparison,
-                                evaluate_layerwise_profile, evaluate_layerwise_holdout_profile,
                                 evaluate_prediction, evaluate_prediction_holdout,
                                 make_persistent_test_membership, make_splits,
                                 metric_values, permute_outcome)
@@ -157,20 +156,6 @@ def test_grouped_holdout_never_crosses_people_and_refuses_naive_inference():
                                     primary_metric="mae", n_permutations=9, exchangeability_confirmed=True)
 
 
-def test_layerwise_profile_uses_matched_splits_and_labels_best_as_descriptive():
-    X, y = regression_data(45); rng = np.random.default_rng(44)
-    layers = {0: pd.DataFrame(rng.normal(size=(45, 3)), index=X.index),
-              1: pd.DataFrame(np.column_stack([X.a, X.b, rng.normal(size=45)]), index=X.index),
-              2: pd.DataFrame(np.column_stack([X.a + rng.normal(0, .2, 45), X.b]), index=X.index)}
-    result = evaluate_layerwise_profile(layers, y, task="regression", cv=CVConfig(folds=3, repeats=2, seed=3), primary_metric="r2",
-                                        layer_provenance={"model_id": "verified-local-test-encoder", "pooling": "mean"})
-    assert result.analysis_type == "layerwise_prediction"
-    assert set(result.tables["layer_profile"].layer) == {0, 1, 2}
-    assert result.results["best_observed_layer"] in {1, 2}
-    assert "layer_profile" in result.figures
-    assert any(item.code == "layer_selection_bias" for item in result.diagnostics)
-
-
 def test_project_test_membership_is_outcome_free_reproducible_and_group_safe():
     index = pd.Index([f"row-{i}" for i in range(24)])
     groups = np.repeat(np.arange(8), 3)
@@ -239,17 +224,6 @@ def test_holdout_incremental_inference_uses_paired_predictions_and_bootstrap_sam
     assert inference.n_paired == result.results["n_test"]
 
 
-def test_layerwise_holdout_development_profile_does_not_evaluate_reserved_test():
-    X, y = regression_data(60)
-    membership = pd.Series(False, index=X.index); membership.iloc[-15:] = True
-    layers = {0: X[["c", "d"]], 1: X[["a", "b"]]}
-    result = evaluate_layerwise_holdout_profile(layers, y, explicit_test=membership,
-        profile_scope="development", task="regression", cv=CVConfig(folds=3))
-    assert result.results["test_evaluated"] is False
-    assert result.results["reserved_test_ids"] == X.index[-15:].tolist()
-    assert not set(result.results["row_ids"]) & set(result.results["reserved_test_ids"])
-
-
 def test_holdout_classification_comparison_uses_exact_mcnemar():
     rng = np.random.default_rng(18)
     y = pd.Series(np.tile([0, 1], 40))
@@ -264,11 +238,3 @@ def test_holdout_classification_comparison_uses_exact_mcnemar():
     assert inference.n_discordant == inference.reference_only_correct + inference.comparison_only_correct
 
 
-def test_layerwise_holdout_test_profile_marks_curve_as_test_informed():
-    X, y = regression_data(60)
-    membership = pd.Series(False, index=X.index); membership.iloc[-15:] = True
-    result = evaluate_layerwise_holdout_profile({0: X[["c", "d"]], 1: X[["a", "b"]]}, y,
-        explicit_test=membership, profile_scope="test", task="regression", cv=CVConfig(folds=3))
-    assert result.results["test_evaluated"] is True
-    assert result.settings["selection_status"] == "test_profile_best_observed_test_informed"
-    assert set(result.tables["layer_profile"].layer) == {0, 1}

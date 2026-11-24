@@ -129,7 +129,7 @@ function ExperimentOverview({
   const outcomes = Array.from(new Set(rows.map((row) => String(row.outcome))));
   const [selected, setSelected] = useState(outcomes[0] ?? "");
   const related = detail.view.related.filter((item) =>
-    ["prediction", "layerwise_prediction"].includes(item.analysis_type ?? ""),
+    ["prediction"].includes(item.analysis_type ?? ""),
   );
   const selectedChild =
     related.find((item) => item.name.endsWith(`· ${selected}`)) ??
@@ -340,18 +340,16 @@ function OutcomeResult({
   const metrics = detail.view.tables.metrics?.records ?? [];
   const primary = metrics.find((row) => !String(row.model).startsWith("Dummy:")) ?? metrics[0];
   const preferredFigure =
-    detail.analysis_type === "layerwise_prediction"
-      ? "layer_profile"
-      : tab === "evidence"
-        ? "permutation_null"
-        : detail.settings.task === "classification"
-          ? "confusion_matrix"
-          : "observed_vs_predicted";
+    tab === "evidence"
+      ? "permutation_null"
+      : detail.settings.task === "classification"
+        ? "confusion_matrix"
+        : "observed_vs_predicted";
   const hasEvidence =
     present(detail.view.tables.inference) || present(detail.view.tables.conditional_intervals);
   const tabTables = useMemo(
     () => ({
-      overview: ["metrics", "paired_comparisons", "corrected_cv_comparisons", "layer_profile"],
+      overview: ["metrics", "paired_comparisons", "corrected_cv_comparisons"],
       predictions: [
         "predictions",
         ...Object.keys(detail.view.tables).filter(
@@ -371,7 +369,6 @@ function OutcomeResult({
         "tuning",
         "feature_selection",
         "metric_valid_repeats",
-        "layer_repeat_metrics",
       ],
       evidence: [
         "inference",
@@ -446,15 +443,10 @@ function OutcomeResult({
             <div className="model-view-intro">
               <div>
                 <p className="overline">Scientific summary</p>
-                <h2>
-                  {detail.analysis_type === "layerwise_prediction"
-                    ? "Observed layer profile"
-                    : "Held-out predictive performance"}
-                </h2>
+                <h2>Held-out predictive performance</h2>
                 <p>
-                  {detail.analysis_type === "layerwise_prediction"
-                    ? "Scores use one matched cohort and split plan. Best observed is descriptive and selection-biased."
-                    : "Primary model and baselines are shown on the saved evaluation design; negative results remain visible."}
+                  Primary model and baselines are shown on the saved evaluation design; negative
+                  results remain visible.
                 </p>
               </div>
             </div>

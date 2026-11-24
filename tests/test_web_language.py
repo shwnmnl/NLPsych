@@ -120,25 +120,10 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     assert representation_detail["provenance"]["verification_status"] == "verified"
     assert representation_detail["provenance"]["adopted_from_provisional_preview"] is True
 
-    family_response = client.post("/api/v1/modeling/layer-families", json={
-        "source_representation_id": representation_id, "name": "MiniLM layer family",
-        "pooling": "mean", "batch_size": 16,
-        "expected_revision": representation["project"]["revision"],
-    })
-    assert family_response.status_code == 200, family_response.text
-    family = family_response.json()
-    family_id = family["analysis_id"]
-    assert family["analysis_type"] == "layer_family"
-    assert family["results"]["embeddings"]["shape"] == [7, 48, 384]
-    assert project.analyses[family_id].result.results["embeddings"].dtype == np.float32
-    catalog = client.get("/api/v1/modeling/layer-families").json()["families"]
-    assert catalog[0]["layers"][0]["label"] == "Embedding state"
-    assert catalog[0]["layers"][-1]["label"] == "Layer 6"
-
     projected = client.post("/api/v1/language/projections", json={
         "representation_id": representation_id, "name": "MiniLM PCA map", "method": "pca",
         "dimensions": 2, "seed": 42, "parameters": {}, "n_neighbors": 5,
-        "diagnostic_metric": "cosine", "expected_revision": family["project"]["revision"],
+        "diagnostic_metric": "cosine", "expected_revision": representation["project"]["revision"],
     })
     assert projected.status_code == 200
     projection = projected.json()
@@ -153,8 +138,6 @@ def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     archive = client.get("/api/v1/projects/archive").content
     restored = load_project_archive(archive)
     np.testing.assert_allclose(restored.analyses[representation_id].result.results["embeddings"], project.analyses[representation_id].result.results["embeddings"])
-    np.testing.assert_allclose(restored.analyses[family_id].result.results["embeddings"], project.analyses[family_id].result.results["embeddings"])
-    assert restored.analyses[family_id].result.results["embeddings"].dtype == np.float32
     np.testing.assert_allclose(restored.analyses[projection_id].result.results["coordinates"], project.analyses[projection_id].result.results["coordinates"])
     assert restored.analyses[representation_id].result.results["metadata"].equals(project.analyses[representation_id].result.results["metadata"])
     reopened = TestClient(create_app())

@@ -82,11 +82,7 @@ export function areaForObject(object?: ProjectObject): StackArea {
     )
   )
     return "measures";
-  if (
-    ["prediction", "prediction_experiment", "layerwise_prediction"].includes(
-      object.analysis_type ?? "",
-    )
-  )
+  if (["prediction", "prediction_experiment"].includes(object.analysis_type ?? ""))
     return "modeling";
   if (object.kind === "figure") return "figures";
   if (object.kind === "report") return "reports";

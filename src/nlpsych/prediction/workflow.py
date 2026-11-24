@@ -10,7 +10,6 @@ import warnings
 import numpy as np
 import pandas as pd
 from scipy.stats import binomtest, t as student_t, ttest_1samp
-from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.dummy import DummyClassifier, DummyRegressor
@@ -24,7 +23,6 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import LinearSVC
 from statsmodels.stats.multitest import multipletests
-from statsmodels.stats.proportion import proportion_confint
 
 from nlpsych.shared import AnalysisResult, Diagnostic, dataframe_hash, json_safe, software_versions
 from .metrics import LOWER_IS_BETTER, calibration_table, metric_values, threshold_table
@@ -778,112 +776,3 @@ def evaluate_prediction_holdout(blocks: dict[str, pd.DataFrame], outcome: pd.Ser
                     "unit_of_independence": "group" if groups is not None else "observation", "predictor_hashes": {name: dataframe_hash(X) for name, X in aligned.items()},
                     "outcome_hash": dataframe_hash(outcome.to_frame()), "aggregation": "One frozen-model score over the protected independent-test observations."},
         tables=tables, figures={"permutation_null": evidence} if evidence is not None else {})
-
-
-def evaluate_layerwise_profile(layers: dict[int, pd.DataFrame], outcome: pd.Series, *,
-                               task="auto", cv: CVConfig | None = None, model: ModelConfig | None = None,
-                               groups=None, primary_metric=None, layer_provenance=None) -> AnalysisResult:
-    """Descriptive matched-split linear-probe profile over a verified layer family."""
-    if len(layers) < 2: raise ValueError("Layer profiling requires at least two coherent layer representations.")
-    ordered = dict(sorted(layers.items()))
-    first_index = next(iter(ordered.values())).index
-    if any(not frame.index.equals(first_index) for frame in ordered.values()): raise ValueError("Every layer must have identical source observation identities and order.")
-    model = model or ModelConfig(estimator="linear")
-    if model.estimator not in {"linear", "lasso", "linear_svc"}: raise ValueError("Layer profiles use a comparable linear probe, not a nonlinear forest.")
-    result = evaluate_prediction({f"Layer {layer}": frame for layer, frame in ordered.items()}, outcome,
-        task=task, cv=cv, model=model, groups=groups, primary_metric=primary_metric)
-    metric = result.settings["primary_metric"]; summary = result.tables["metrics"]
-    profile = summary.loc[summary.model.str.startswith("Layer "), ["model", metric]].copy()
-    profile["layer"] = profile.model.str.replace("Layer ", "", regex=False).astype(int)
-    repeat = result.tables["repeat_metrics"].loc[result.tables["repeat_metrics"].model.str.startswith("Layer "), ["model", "repeat", metric]].copy()
-    repeat["layer"] = repeat.model.str.replace("Layer ", "", regex=False).astype(int)
-    best_row = profile.loc[profile[metric].idxmin() if metric in LOWER_IS_BETTER else profile[metric].idxmax()]
-    labels = {int(record["state_index"]): str(record["label"])
-              for record in (layer_provenance or {}).get("layer_records", [])
-              if "state_index" in record and "label" in record}
-    profile["layer_label"] = profile.layer.map(lambda value: labels.get(int(value), f"Layer {int(value)}"))
-    import plotly.graph_objects as go
-    figure = go.Figure(go.Scatter(x=profile.layer, y=profile[metric], mode="lines+markers", customdata=profile.model,
-                                  hovertemplate="%{customdata}<br>Score %{y:.4g}<extra></extra>"))
-    figure.update_layout(title={"text": "Layerwise held-out linear-probe profile", "x": .02}, xaxis_title="Layer index", yaxis_title=metric,
-                         template="plotly_white", height=430,
-                         xaxis={"tickmode": "array", "tickvals": profile.layer.tolist(), "ticktext": profile.layer_label.tolist()})
-    result.analysis_type = "layerwise_prediction"
-    result.tables["layer_profile"] = profile.sort_values("layer"); result.tables["layer_repeat_metrics"] = repeat.sort_values(["layer", "repeat"])
-    result.results.update({"best_observed_layer": int(best_row.layer), "best_observed_layer_label": labels.get(int(best_row.layer), f"Layer {int(best_row.layer)}"),
-                           "best_observed_score": float(best_row[metric]), "layers_evaluated": list(ordered)})
-    result.settings.update({"layer_provenance": layer_provenance or {}, "selection_status": "descriptive_best_observed"})
-    result.figures["layer_profile"] = figure
-    result.diagnostics.append(Diagnostic("layer_selection_bias", "Best observed layer maximizes the displayed CV estimate and is optimistically selected. It is not proof of a population-best layer or layer superiority.", "warning"))
-    result.provenance["layer_family"] = json_safe(layer_provenance or {})
-    return result
-
-
-def evaluate_layerwise_holdout_profile(layers: dict[int, pd.DataFrame], outcome: pd.Series, *,
-                                       explicit_test, profile_scope="development", task="auto",
-                                       cv: CVConfig | None = None, model: ModelConfig | None = None,
-                                       groups=None, primary_metric=None, layer_provenance=None) -> AnalysisResult:
-    """Profile layers inside development data or once on a protected test set."""
-    if len(layers) < 2:
-        raise ValueError("Layer profiling requires at least two coherent layer representations.")
-    ordered = dict(sorted(layers.items()))
-    if profile_scope not in {"development", "test"}:
-        raise ValueError("Layer holdout profiles must target development or test observations.")
-    if isinstance(explicit_test, pd.Series):
-        if not explicit_test.index.equals(outcome.index):
-            raise ValueError("Protected test membership must match layer outcome identities.")
-        membership = explicit_test.astype(bool)
-    else:
-        membership = pd.Series(np.asarray(explicit_test, dtype=bool), index=outcome.index)
-    if not membership.any() or membership.all():
-        raise ValueError("Protected test membership must leave both development and test observations.")
-    model = model or ModelConfig(estimator="linear")
-    if model.estimator not in {"linear", "lasso", "linear_svc"}:
-        raise ValueError("Layer profiles use a comparable linear probe, not a nonlinear forest.")
-    blocks = {f"Layer {layer}": frame for layer, frame in ordered.items()}
-    if profile_scope == "development":
-        keep = ~membership
-        result = evaluate_prediction({name: frame.loc[keep] for name, frame in blocks.items()}, outcome.loc[keep],
-            task=task, cv=cv, model=model, groups=groups.loc[keep] if isinstance(groups, pd.Series) else
-            (np.asarray(groups)[keep.to_numpy()] if groups is not None else None), primary_metric=primary_metric)
-        result.results.update({"reserved_test_ids": outcome.index[membership].tolist(), "test_evaluated": False})
-        result.settings.update({"evaluation_mode": "development_holdout", "layer_profile_scope": "development",
-                                "selection_status": "development_profile_best_observed"})
-        result.diagnostics.append(Diagnostic("development_layer_profile",
-            "Layers were compared only within development observations. The protected test partition was not evaluated.", "success"))
-    else:
-        result = evaluate_prediction_holdout(blocks, outcome, task=task, cv=cv, model=model,
-            groups=groups, explicit_test=membership, primary_metric=primary_metric)
-        result.settings.update({"layer_profile_scope": "test", "selection_status": "test_profile_best_observed_test_informed"})
-        result.results["test_evaluated"] = True
-        result.diagnostics.append(Diagnostic("test_layer_profile",
-            "Every predefined layer was evaluated on the protected test set. Selecting a layer after inspecting this curve is test-informed and exploratory.", "warning"))
-    metric = result.settings["primary_metric"]
-    profile = result.tables["metrics"].loc[lambda value: value.model.str.startswith("Layer "), ["model", metric]].copy()
-    profile["layer"] = profile.model.str.replace("Layer ", "", regex=False).astype(int)
-    labels = {int(record["state_index"]): str(record["label"])
-              for record in (layer_provenance or {}).get("layer_records", [])
-              if "state_index" in record and "label" in record}
-    profile["layer_label"] = profile.layer.map(lambda value: labels.get(int(value), f"Layer {int(value)}"))
-    best = profile.loc[profile[metric].idxmin() if metric in LOWER_IS_BETTER else profile[metric].idxmax()]
-    import plotly.graph_objects as go
-    figure = go.Figure(go.Scatter(x=profile.layer, y=profile[metric], mode="lines+markers", customdata=profile.model,
-                                  hovertemplate="%{customdata}<br>Score %{y:.4g}<extra></extra>"))
-    title = "Development-only layer profile" if profile_scope == "development" else "Protected-test layer profile"
-    figure.update_layout(title={"text": title, "x": .02}, xaxis_title="Layer index", yaxis_title=metric,
-                         template="plotly_white", height=430,
-                         xaxis={"tickmode": "array", "tickvals": profile.layer.tolist(), "ticktext": profile.layer_label.tolist()})
-    result.analysis_type = "layerwise_prediction"
-    result.tables["layer_profile"] = profile.sort_values("layer")
-    if "repeat_metrics" in result.tables:
-        repeat = result.tables["repeat_metrics"].loc[lambda value: value.model.str.startswith("Layer ")].copy()
-        if not repeat.empty:
-            repeat["layer"] = repeat.model.str.replace("Layer ", "", regex=False).astype(int)
-            result.tables["layer_repeat_metrics"] = repeat.sort_values(["layer", "repeat"])
-    result.results.update({"best_observed_layer": int(best.layer), "best_observed_layer_label": labels.get(int(best.layer), f"Layer {int(best.layer)}"),
-                           "best_observed_score": float(best[metric]),
-                           "layers_evaluated": list(ordered)})
-    result.settings["layer_provenance"] = layer_provenance or {}
-    result.figures["layer_profile"] = figure
-    result.provenance["layer_family"] = json_safe(layer_provenance or {})
-    return result

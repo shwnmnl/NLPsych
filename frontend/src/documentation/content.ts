@@ -75,7 +75,7 @@ export const documentationPages: DocumentationPage[] = [
           {
             term: "Predict an outcome",
             definition:
-              "Use Modeling when the question concerns held-out predictive performance, predictor blocks, or model layers.",
+              "Use Modeling when the question concerns held-out predictive performance or whether one set of predictors adds to another.",
           },
           {
             term: "Communicate results",
@@ -740,14 +740,13 @@ export const documentationPages: DocumentationPage[] = [
     group: "Analyze",
     title: "Declare the generalization question before fitting",
     summary:
-      "Modeling supports direct prediction, descriptive layerwise profiling, and matched predictor-block comparisons under all-data cross-validation or a protected independent test design.",
+      "Modeling supports direct prediction and matched predictor-block comparisons under all-data cross-validation or a protected independent test design.",
     keywords: [
       "prediction",
       "cross validation",
       "adcv",
       "independent test",
       "its",
-      "layer",
       "block",
       "permutation",
       "confidence interval",
@@ -771,17 +770,12 @@ export const documentationPages: DocumentationPage[] = [
     },
     sections: [
       {
-        title: "Three analysis families",
+        title: "Two analysis families",
         terms: [
           {
             term: "Direct prediction",
             definition:
-              "Predict one or more outcomes from selected variables, a saved representation, or one manually carried-forward fixed model layer.",
-          },
-          {
-            term: "Layerwise profiling",
-            definition:
-              "Apply the same matched linear probe to supported hidden states from an encoder. The highest observed layer is descriptive and selection-biased, not an independent superiority claim.",
+              "Predict one or more outcomes from selected variables, a saved representation, or both.",
           },
           {
             term: "Predictor-block comparison",
@@ -1068,7 +1062,7 @@ export const documentationPages: DocumentationPage[] = [
         bullets: [
           "A PCA map is a projection, not the high-dimensional space itself.",
           "Topic models organize co-occurrence and geometry; researcher interpretation remains necessary.",
-          "Selecting a layer, model, topic solution, outcome, or metric after inspecting results changes the evidential status of later claims.",
+          "Selecting a model, topic solution, outcome, or metric after inspecting results changes the evidential status of later claims.",
           "Predictive association is not causal effect, and above-baseline performance is not automatically practically meaningful.",
           "Reliability is not validity, and factorability diagnostics do not select the correct substantive model.",
         ],

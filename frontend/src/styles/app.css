@@ -2944,43 +2944,6 @@ input::placeholder {
   color: var(--color-text-muted);
   font-size: var(--font-size-1);
 }
-.layer-family {
-  display: grid;
-  gap: 14px;
-}
-.layer-family-builder {
-  padding: 14px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface-subtle);
-}
-.layer-family-builder > summary {
-  cursor: pointer;
-  font-weight: 750;
-}
-.layer-family-builder > p {
-  margin: 10px 0;
-}
-.layer-carry-forward {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface-subtle);
-}
-.layer-carry-forward h3,
-.layer-carry-forward p {
-  margin: 0;
-}
-.layer-choice-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 8px;
-}
-.layer-choice-grid .button {
-  justify-content: space-between;
-}
 .model-field {
   display: grid;
   gap: 5px;

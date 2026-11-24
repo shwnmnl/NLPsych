@@ -105,8 +105,6 @@ function fixtureSource(mode: "local" | "static" = "local"): DataSource {
     runProjection: async () => null,
     selectProjection: async () => undefined,
     runRepresentationComparison: async () => null,
-    loadLayerFamilies: async () => ({ families: [] }),
-    createLayerFamily: async () => null,
     structureRuntime: async () => null,
     runStructure: async () => null,
     buildStructureFigure: async () => null,
@@ -262,7 +260,7 @@ describe("object workspace", () => {
     const dialog = screen.getByRole("dialog", { name: "NLPsych documentation" });
     expect(within(dialog).getByRole("heading", { name: "Documentation" })).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("searchbox", { name: "Find guidance" }), {
-      target: { value: "layerwise" },
+      target: { value: "nested" },
     });
     fireEvent.click(await within(dialog).findByRole("button", { name: "Predict outcomes" }));
     expect(
@@ -1097,128 +1095,6 @@ describe("object workspace", () => {
       }),
     );
     expect(screen.getByText("0.420")).toBeInTheDocument();
-  });
-
-  it("profiles one bundled layer family and carries a fixed layer into direct prediction", async () => {
-    const source = fixtureSource();
-    source.loadDatasetReview = async () => ({
-      project_id: "fixture",
-      revision: 7,
-      source_data_hash: "hash",
-      source_rows: 24,
-      source_columns: 2,
-      working_columns: 2,
-      duplicate_rows: 0,
-      source_immutable: true,
-      diagnostics: [],
-      item_families: [],
-      scale_specs: [],
-      numeric_summary: [],
-      categorical_summary: [],
-      columns: [
-        {
-          name: "score",
-          dtype: "float64",
-          role: "outcome",
-          detected_role: "continuous",
-          role_status: "confirmed",
-          non_missing: 24,
-          missing: 0,
-          unique: 24,
-          word_count_mean: null,
-          language: "",
-          language_confirmed: false,
-          suggested_language: "",
-        },
-        {
-          name: "age",
-          dtype: "float64",
-          role: "continuous",
-          detected_role: "continuous",
-          role_status: "detected",
-          non_missing: 24,
-          missing: 0,
-          unique: 18,
-          word_count_mean: null,
-          language: "",
-          language_confirmed: false,
-          suggested_language: "",
-        },
-      ],
-    });
-    source.loadLayerFamilies = async () => ({
-      families: [
-        {
-          id: "family-1",
-          name: "MiniLM mean layers",
-          source_representation_id: "representation-synthetic-v1",
-          source_representation_name: "Prepared representation",
-          model_id: "sentence-transformers/all-MiniLM-L6-v2",
-          revision: "abc",
-          pooling: "mean",
-          strategy: "truncate",
-          normalize: true,
-          layers: [
-            {
-              state_index: 0,
-              kind: "embedding",
-              label: "Embedding state",
-              transformer_layer: null,
-            },
-            { state_index: 1, kind: "transformer", label: "Layer 1", transformer_layer: 1 },
-          ],
-          storage_dtype: "float32",
-          uncompressed_bytes: 73728,
-        },
-      ],
-    });
-    source.runModeling = vi.fn(async (spec) => ({
-      project: { ...(fixture as unknown as WorkspaceBundle).project, revision: 10 },
-      analysis_id: spec.fixed_layer_index === null ? "profile-1" : "direct-1",
-      analysis_type: "prediction_experiment",
-      results: { status: "complete", outcomes_completed: 1 },
-      diagnostics: [],
-      tables: {
-        outcomes: {
-          rows: 2,
-          columns: ["outcome", "model", "r2"],
-          truncated: false,
-          records: [
-            { outcome: "score", model: "Layer 0", r2: 0.1 },
-            { outcome: "score", model: "Layer 1", r2: 0.4 },
-          ],
-        },
-      },
-      figures: { score: { data: [{ type: "scatter", x: [0, 1], y: [0.1, 0.4] }], layout: {} } },
-      created_variables: [],
-    }));
-    render(
-      <DraftProvider>
-        <ModelingWorkspace
-          source={source}
-          project={(fixture as unknown as WorkspaceBundle).project}
-          projectInstanceId="layer-test"
-          onChanged={async () => undefined}
-        />
-      </DraftProvider>,
-    );
-    await screen.findByRole("heading", { name: "Predictive modeling" });
-    fireEvent.click(screen.getByRole("button", { name: /Profile layers/ }));
-    fireEvent.click(screen.getByLabelText(/MiniLM mean layers/));
-    fireEvent.click(screen.getByText("Choose outcomes"));
-    fireEvent.click(screen.getByLabelText("Outcome score"));
-    fireEvent.click(screen.getByRole("button", { name: "Run descriptive layer profile" }));
-    await screen.findByRole("heading", { name: "Choose a fixed layer for a new prediction" });
-    expect(source.runModeling).toHaveBeenLastCalledWith(
-      expect.objectContaining({ layer_family_id: "family-1", fixed_layer_index: null }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Layer 1/ }));
-    expect(screen.getAllByText("MiniLM mean layers · Layer 1").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Run experiment" }));
-    await waitFor(() => expect(source.runModeling).toHaveBeenCalledTimes(2));
-    expect(source.runModeling).toHaveBeenLastCalledWith(
-      expect.objectContaining({ layer_family_id: "family-1", fixed_layer_index: 1 }),
-    );
   });
 
   it("submits three matched blocks, stable test membership, and corrected metric names", async () => {

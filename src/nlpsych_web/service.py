@@ -35,8 +35,6 @@ from .contracts import (
     LanguageModelCatalogResponse,
     LanguageModelDownloadRequest,
     LanguageModelDownloadResponse,
-    LayerFamilyCatalogResponse,
-    LayerFamilyCreateRequest,
     FigureProvenance,
     FigureResponse,
     FigureSpec,
@@ -373,7 +371,6 @@ class WebProjectService:
             values.predictors = [name for name in values.predictors if name in frame_names]
             values.groupColumn = values.groupColumn if values.groupColumn in frame_names else ""
             values.representationId = values.representationId if values.representationId in available_analysis_ids else ""
-            values.layerRepresentationIds = [identifier for identifier in values.layerRepresentationIds if identifier in available_analysis_ids]
 
         if workspace.explorer.active_object not in available_ids:
             workspace.explorer.active_object = "dataset:source"
@@ -1415,65 +1412,6 @@ class WebProjectService:
             self._dirty = True
         return self._analysis_response(result, analysis_id=saved_result.id)
 
-    def layer_families(self) -> LayerFamilyCatalogResponse:
-        project = self._require_project()
-        families = []
-        for identifier, saved in project.analyses.items():
-            if saved.analysis_type != "layer_family" or saved.stale:
-                continue
-            source_id = str(saved.result.settings.get("source_representation_id", ""))
-            source = project.analyses.get(source_id)
-            records = saved.result.results.get("layer_records", [])
-            tensor = np.asarray(saved.result.results.get("embeddings"))
-            if source is None or source.analysis_type != "representation" or tensor.ndim != 3 or len(records) != tensor.shape[0]:
-                continue
-            families.append({
-                "id": identifier, "name": saved.name, "source_representation_id": source_id,
-                "source_representation_name": source.name,
-                "model_id": str(saved.result.settings.get("model_id", "unknown")),
-                "revision": str(saved.result.settings.get("revision", "unknown")),
-                "pooling": saved.result.settings.get("pooling", "mean"),
-                "strategy": str(saved.result.settings.get("strategy", "unknown")),
-                "normalize": bool(saved.result.settings.get("normalize", False)),
-                "layers": json_safe(records), "storage_dtype": str(tensor.dtype),
-                "uncompressed_bytes": int(tensor.nbytes),
-            })
-        return LayerFamilyCatalogResponse(families=families)
-
-    def create_layer_family(self, request: LayerFamilyCreateRequest) -> AnalysisRunResponse:
-        from nlpsych.language import generate_layer_family, load_representation_model, preview_tokens
-
-        project = self._ensure_revision(request.expected_revision)
-        source = project.analyses.get(request.source_representation_id)
-        if source is None or source.analysis_type != "representation" or source.stale:
-            raise WebServiceError("layer_source_invalid", "Choose a current saved text representation.",
-                                  field_errors={"source_representation_id": "The representation is missing or stale."})
-        if source.result.provenance.get("verification_status") not in {None, "verified"}:
-            raise WebServiceError("layer_source_unverified", "Layer extraction requires an explicitly verified representation.")
-        for saved in project.analyses.values():
-            if (saved.analysis_type == "layer_family" and not saved.stale
-                    and saved.result.settings.get("source_representation_id") == request.source_representation_id
-                    and saved.result.settings.get("pooling") == request.pooling):
-                return self._analysis_response(saved.result, analysis_id=saved.id)
-        model_id = str(source.result.provenance.get("model_id") or source.result.settings.get("model_id") or "")
-        revision = source.result.provenance.get("revision") or source.result.settings.get("revision")
-        if not model_id or model_id == "unknown":
-            raise WebServiceError("layer_model_unknown", "The source representation does not record a reloadable model identity.")
-        try:
-            model, card = load_representation_model(model_id, None if revision in {None, "", "unknown"} else str(revision), local_files_only=True)
-            preview = preview_tokens(project.frame, source.result.inputs, model, model_id=model_id,
-                                     revision=None if revision in {None, "", "unknown"} else str(revision), card=card)
-            result = generate_layer_family(preview, model, source.result,
-                source_representation_id=request.source_representation_id, pooling=request.pooling,
-                batch_size=request.batch_size)
-            saved = project.save_analysis(result, request.name)
-        except (ImportError, KeyError, LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
-            raise WebServiceError("layer_family_invalid", f"The layer family could not be created: {error}",
-                                  field_errors={"layer_family": str(error)}) from error
-        with self._lock:
-            self._dirty = True
-        return self._analysis_response(saved.result, analysis_id=saved.id)
-
     def run_structure(self, request: StructureRunRequest) -> AnalysisRunResponse:
         from nlpsych.structure import fit_structure
 
@@ -1726,7 +1664,6 @@ class WebProjectService:
 
     def run_modeling_experiment(self, request: ModelingRunRequest) -> AnalysisRunResponse:
         from nlpsych.prediction import (CVConfig, ModelConfig, build_predictor_blocks, detect_task,
-                                        evaluate_layerwise_profile, evaluate_layerwise_holdout_profile,
                                         evaluate_prediction, evaluate_prediction_holdout,
                                         make_persistent_test_membership)
         from nlpsych.shared import AnalysisResult, Diagnostic
@@ -1779,45 +1716,19 @@ class WebProjectService:
             identifier: saved for identifier, saved in project.analyses.items()
             if saved.analysis_type == "representation" and not saved.stale
         }
-        ordinary_representation_ids = {identifier for item in request.predictor_sets for identifier in item.representations}
-        legacy_layer_ids = set(request.layer_representation_ids)
-        absent_representations = (ordinary_representation_ids | legacy_layer_ids) - set(representations)
-        if absent_representations:
+        representation_ids = {identifier for item in request.predictor_sets for identifier in item.representations}
+        if representation_ids - set(representations):
             raise WebServiceError("modeling_invalid", "A selected representation is missing or stale.")
-        if request.layer_representation_ids and request.layer_family_id:
-            raise WebServiceError("modeling_layer_invalid", "Choose either a bundled layer family or legacy layer representations, not both.")
-        if request.fixed_layer_index is not None and not request.layer_family_id:
-            raise WebServiceError("modeling_layer_invalid", "A fixed layer requires its saved layer family.")
-        family_saved = project.analyses.get(request.layer_family_id) if request.layer_family_id else None
-        family_tensor = None; family_records = []; family_source = None
-        if request.layer_family_id:
-            if family_saved is None or family_saved.analysis_type != "layer_family" or family_saved.stale:
-                raise WebServiceError("modeling_layer_invalid", "The selected layer family is missing or stale.")
-            family_tensor = np.asarray(family_saved.result.results.get("embeddings"))
-            family_records = family_saved.result.results.get("layer_records", [])
-            source_id = str(family_saved.result.settings.get("source_representation_id", ""))
-            family_source = representations.get(source_id)
-            if family_tensor.ndim != 3 or len(family_records) != family_tensor.shape[0] or family_source is None:
-                raise WebServiceError("modeling_layer_invalid", "The selected layer family is incomplete or has lost its source representation.")
-            if request.fixed_layer_index is not None and request.fixed_layer_index >= family_tensor.shape[0]:
-                raise WebServiceError("modeling_layer_invalid", "The selected layer is outside this family's recorded states.")
-        family_profile = bool(request.layer_family_id and request.fixed_layer_index is None)
-        if request.fixed_layer_index is not None and len(definitions) != 1:
-            raise WebServiceError("modeling_layer_invalid", "Manual fixed-layer carry-forward currently supports one direct predictor model, not a block comparison.")
-        representation_ids = ordinary_representation_ids | legacy_layer_ids | ({request.layer_family_id} if request.layer_family_id else set())
-        layer_count = int(family_tensor.shape[0]) if family_profile and family_tensor is not None else len(request.layer_representation_ids)
-        model_count = layer_count or len(definitions)
+        model_count = len(definitions)
         tuning_candidates = (len(request.forest_max_depth) * len(request.forest_min_samples_leaf)
                              if request.estimator == "forest" else len(request.regularization_values))
         tuning_candidates *= max(1, len(request.pca_component_values)) * max(1, len(request.select_k_values))
         fits_per_outer_partition = 2 + model_count * (tuning_candidates * request.inner_folds + 1 if request.tune else 1)
         estimated_fits = len(request.outcomes) * request.folds * request.repeats * fits_per_outer_partition * (1 + request.n_permutations)
         if estimated_fits > 4000:
-            raise WebServiceError("modeling_resource_limit", f"This request estimates {estimated_fits} fits including evidence runs; reduce folds, repeats, tuning, layers, or permutations below the local limit of 4000.")
+            raise WebServiceError("modeling_resource_limit", f"This request estimates {estimated_fits} fits including evidence runs; reduce folds, repeats, tuning, or permutations below the local limit of 4000.")
         if request.evaluation_mode == "all_data_cv" and request.interval_iterations:
             raise WebServiceError("modeling_inference_invalid", "Formal sampling intervals are not supported for all-data cross-validation. Repeat ranges remain descriptive.")
-        if (request.layer_representation_ids or family_profile) and len(request.outcomes) != 1:
-            raise WebServiceError("modeling_layer_invalid", "Run one predeclared outcome per layerwise profile so cohort and selection are explicit.")
         if bool(request.comparison_reference) != bool(request.comparison_candidate):
             raise WebServiceError("modeling_invalid", "Choose both sides of the primary predictor comparison.")
         primary_comparison = ((request.comparison_reference, request.comparison_candidate)
@@ -1868,71 +1779,10 @@ class WebProjectService:
                 "seed": request.seed, "established_before_outcome_exclusions": True}
             partition_records[partition_key] = json_safe(partition_record)
         try:
-            if request.fixed_layer_index is not None and family_tensor is not None and family_source is not None:
-                virtual_id = f"{request.layer_family_id}::state::{request.fixed_layer_index}"
-                representations[virtual_id] = AnalysisResult(
-                    "representation", inputs=family_source.result.inputs,
-                    results={"embeddings": family_tensor[request.fixed_layer_index],
-                             "metadata": family_source.result.results["metadata"]},
-                    provenance={"layer_family_id": request.layer_family_id,
-                                "layer_index": request.fixed_layer_index},
-                )
-                only_definition = next(iter(definitions.values()))
-                only_definition["representations"] = [*only_definition.get("representations", []), virtual_id]
-            profile_requested = bool(request.layer_representation_ids or family_profile)
-            blocks = None if profile_requested else build_predictor_blocks(
+            blocks = build_predictor_blocks(
                 frame, definitions, representations=representations,
                 derived_variables=project.derived_variables,
             )
-            layer_blocks = None; layer_provenance = None
-            if family_profile and family_tensor is not None and family_source is not None and family_saved is not None:
-                family_representations = {}
-                layer_definitions = {}
-                for record in family_records:
-                    layer = int(record["state_index"])
-                    virtual_id = f"{request.layer_family_id}::state::{layer}"
-                    family_representations[virtual_id] = AnalysisResult(
-                        "representation", inputs=family_source.result.inputs,
-                        results={"embeddings": family_tensor[layer],
-                                 "metadata": family_source.result.results["metadata"]},
-                    )
-                    layer_definitions[f"Layer {layer}"] = {
-                        "variables": [], "representations": [virtual_id], "sources": {}, "source_aggregation": "mean",
-                    }
-                built_layers = build_predictor_blocks(frame, layer_definitions,
-                    representations=family_representations, derived_variables=project.derived_variables)
-                layer_blocks = {int(record["state_index"]): built_layers[f"Layer {int(record['state_index'])}"]
-                                for record in family_records}
-                layer_provenance = {
-                    "layer_family_id": request.layer_family_id,
-                    "source_representation_id": family_saved.result.settings.get("source_representation_id"),
-                    "model_id": family_saved.result.settings.get("model_id"),
-                    "revision": family_saved.result.settings.get("revision"),
-                    "pooling": family_saved.result.settings.get("pooling"),
-                    "source_inputs": list(family_saved.result.inputs),
-                    "layer_records": json_safe(family_records),
-                    "layer_index_convention": family_saved.result.provenance.get("layer_index_convention"),
-                }
-            elif request.layer_representation_ids:
-                layer_items = []
-                for identifier in request.layer_representation_ids:
-                    saved = representations[identifier]; provenance = saved.result.provenance; settings = saved.result.settings
-                    layer = provenance.get("layer_index", settings.get("layer_index"))
-                    if layer is None: raise ValueError(f"Representation {identifier} has no recorded layer_index.")
-                    identity = {"model_id": provenance.get("model_id") or provenance.get("model") or settings.get("model_id"),
-                                "revision": provenance.get("revision") or settings.get("revision"),
-                                "pooling": provenance.get("pooling") or settings.get("pooling"),
-                                "source_inputs": list(saved.result.inputs),
-                                "tokenizer": provenance.get("tokenizer") or settings.get("tokenizer")}
-                    layer_items.append((int(layer), identifier, identity))
-                identities = [item[2] for item in layer_items]
-                if any(identity != identities[0] for identity in identities[1:]) or not identities[0]["model_id"] or not identities[0]["pooling"]:
-                    raise ValueError("Layer representations must record one common model/version/tokenizer, pooling policy, and source inputs.")
-                if len({item[0] for item in layer_items}) != len(layer_items): raise ValueError("Layer indices must be unique within a profile.")
-                layer_definitions = {f"Layer {layer}": {"variables": [], "representations": [identifier], "sources": {}, "source_aggregation": "mean"} for layer, identifier, _ in layer_items}
-                built_layers = build_predictor_blocks(frame, layer_definitions, representations=representations, derived_variables=project.derived_variables)
-                layer_blocks = {layer: built_layers[f"Layer {layer}"] for layer, _, _ in layer_items}
-                layer_provenance = {**identities[0], "representation_ids": {str(layer): identifier for layer, identifier, _ in layer_items}, "layer_index_convention": "explicit saved representation provenance"}
             cv = CVConfig(
                 scheme=request.validation_scheme, folds=request.folds, repeats=request.repeats,
                 inner_folds=request.inner_folds, tune=request.tune, seed=request.seed,
@@ -1991,17 +1841,7 @@ class WebProjectService:
                     parameters=parameters, parameter_grid=parameter_grid,
                     tuning_metric=scorer if request.tune else None,
                 )
-                if layer_blocks is not None:
-                    if request.evaluation_mode == "development_holdout":
-                        result = evaluate_layerwise_holdout_profile(layer_blocks, frame[outcome],
-                            explicit_test=test_membership, profile_scope=request.layer_profile_scope,
-                            task=effective_task, cv=cv, model=model, groups=groups,
-                            primary_metric=effective_primary, layer_provenance=layer_provenance)
-                    else:
-                        result = evaluate_layerwise_profile(layer_blocks, frame[outcome], task=effective_task, cv=cv, model=model,
-                            groups=groups, primary_metric=effective_primary, layer_provenance=layer_provenance)
-                elif request.evaluation_mode == "development_holdout":
-                    assert blocks is not None
+                if request.evaluation_mode == "development_holdout":
                     result = evaluate_prediction_holdout(blocks, frame[outcome], task=effective_task, cv=cv, model=model,
                         groups=groups, test_fraction=request.test_fraction, explicit_test=test_membership,
                         primary_metric=effective_primary,
@@ -2009,7 +1849,6 @@ class WebProjectService:
                         interval_iterations=request.interval_iterations, confidence=request.confidence,
                         primary_comparison=primary_comparison)
                 else:
-                    assert blocks is not None
                     result = evaluate_prediction(blocks, frame[outcome], task=effective_task, cv=cv, model=model,
                         groups=groups, primary_metric=effective_primary, n_permutations=request.n_permutations,
                         permutation_scheme="unrestricted" if request.n_permutations else None,
@@ -2018,7 +1857,7 @@ class WebProjectService:
                         primary_comparison=primary_comparison)
                 if (request.evaluation_mode == "development_holdout" and result.results.get("test_ids")
                         and result.results.get("test_evaluated", True)):
-                    reused = any(saved.analysis_type in {"prediction", "layerwise_prediction"} and not saved.stale
+                    reused = any(saved.analysis_type == "prediction" and not saved.stale
                         and saved.result.provenance.get("outcome") == outcome
                         and saved.result.results.get("test_ids") == result.results.get("test_ids")
                         for saved in project.analyses.values())
@@ -2038,51 +1877,12 @@ class WebProjectService:
                 })
                 result.settings["requested_tuning_objective"] = request.tuning_metric if request.tune else None
                 result.settings["resolved_tuning_objective"] = requested_tuning_metric if request.tune else None
-                if request.fixed_layer_index is not None:
-                    result.provenance["fixed_layer_selection"] = {
-                        "layer_family_id": request.layer_family_id,
-                        "state_index": request.fixed_layer_index,
-                        "selection_mode": "researcher_selected_fixed_layer",
-                    }
-                selected_layer_history = []
-                for selected_id in representation_ids:
-                    for saved_profile in project.analyses.values():
-                        family = saved_profile.result.provenance.get("layer_family", {})
-                        family_ids = set((family.get("representation_ids") or {}).values()) if isinstance(family, dict) else set()
-                        if (saved_profile.analysis_type == "layerwise_prediction" and not saved_profile.stale
-                                and selected_id in family_ids
-                                and saved_profile.result.provenance.get("outcome") == outcome):
-                            selected_layer_history.append({"representation_id": selected_id,
-                                "profile_id": saved_profile.id,
-                                "profile_scope": saved_profile.result.settings.get("layer_profile_scope", "all_data_cv"),
-                                "test_informed": bool(saved_profile.result.results.get("test_evaluated", False)),
-                                "selection_status": saved_profile.result.settings.get("selection_status")})
-                if request.layer_family_id and request.fixed_layer_index is not None:
-                    for saved_profile in project.analyses.values():
-                        profile_family = saved_profile.result.provenance.get("layer_family", {})
-                        if (saved_profile.analysis_type == "layerwise_prediction" and not saved_profile.stale
-                                and isinstance(profile_family, dict)
-                                and profile_family.get("layer_family_id") == request.layer_family_id
-                                and saved_profile.result.provenance.get("outcome") == outcome):
-                            selected_layer_history.append({
-                                "layer_family_id": request.layer_family_id,
-                                "state_index": request.fixed_layer_index,
-                                "profile_id": saved_profile.id,
-                                "profile_scope": saved_profile.result.settings.get("layer_profile_scope", "all_data_cv"),
-                                "test_informed": bool(saved_profile.result.results.get("test_evaluated", False)),
-                                "selection_status": saved_profile.result.settings.get("selection_status"),
-                            })
-                if selected_layer_history:
-                    result.provenance["layer_selection_history"] = selected_layer_history
-                    if any(item["test_informed"] for item in selected_layer_history):
-                        result.diagnostics.append(Diagnostic("test_informed_layer",
-                            "A selected layer was previously inspected on this outcome's protected test data. This evaluation is exploratory test reuse, not untouched confirmation.", "warning"))
                 if partition_record is not None:
                     result.provenance["test_partition"] = partition_record
                     result.results["project_test_ids"] = partition_record["test_ids"]
                     result.results["test_partition_id"] = partition_key
                 diagnostic_name = "observed_vs_predicted" if result.settings["task"] == "regression" else "confusion_matrix"
-                if diagnostic_name not in result.figures and result.analysis_type != "layerwise_prediction":
+                if diagnostic_name not in result.figures:
                     result.figures[diagnostic_name] = self._prediction_figure(result, outcome)
                 if "permutation_null" not in result.figures:
                     permutation_figure = self._permutation_figure(result, outcome)
@@ -2161,9 +1961,7 @@ class WebProjectService:
             diagnostics=[
                 Diagnostic("experiment_complete", f"Completed {len(completed)} genuine outcome-specific backend evaluations.", "success"),
                 Diagnostic("heldout_scope",
-                    ("The protected test partition remained untouched during development-only layer profiling."
-                     if request.evaluation_mode == "development_holdout" and (request.layer_representation_ids or family_profile) and request.layer_profile_scope == "development"
-                     else "A protected internal test was evaluated after development-only selection."
+                    ("A protected internal test was evaluated after development-only selection."
                      if request.evaluation_mode == "development_holdout"
                      else "Outer-fold observations are held out from fitting, but this workflow has no separate untouched final test set."),
                     "success" if request.evaluation_mode == "development_holdout" else "warning"),
@@ -2811,7 +2609,7 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
                 "figures": list(saved.result.figures),
                 "created_at": saved.created_at,
             }
-            if saved.analysis_type in {"scale_scoring", "reliability", "factor_assessment", "efa", "structure", "structure_stability", "prediction", "layerwise_prediction", "prediction_experiment"}:
+            if saved.analysis_type in {"scale_scoring", "reliability", "factor_assessment", "efa", "structure", "structure_stability", "prediction", "prediction_experiment"}:
                 summary["table_previews"] = {
                     name: self._table_preview(table) for name, table in saved.result.tables.items()
                 }
@@ -2869,7 +2667,6 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
             "representation_comparison": "Aligned descriptive comparison of saved high-dimensional representations",
             "prediction_experiment": "Multi-outcome predictive experiment overview",
             "prediction": "Outcome-specific cross-validated prediction result",
-            "layerwise_prediction": "Matched-split descriptive linear-probe profile across a verified layer family",
             "scale_scoring": "Saved scale-scoring execution",
             "reliability": "Saved internal-consistency analysis",
             "factor_assessment": "Saved dimensionality assessment",
@@ -2879,7 +2676,7 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
             "structure_comparison": "Identity-aligned comparison of two saved topic solutions",
         }
         view_type = analysis_type if analysis_type in {
-            "representation", "projection", "prediction_experiment", "prediction", "layerwise_prediction",
+            "representation", "projection", "prediction_experiment", "prediction",
             "scale_scoring", "reliability", "factor_assessment", "efa", "structure",
         } else ("dataset" if item.kind == "dataset" else
                 "scale_spec" if item.kind == "scale_spec" else
@@ -2932,7 +2729,7 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
                 name: json.loads(pio.to_json(value, validate=True, remove_uids=True))
                 for name, value in result.figures.items()
             }
-            if analysis_type in {"prediction", "layerwise_prediction"} and "permutation_null" not in figures:
+            if analysis_type == "prediction" and "permutation_null" not in figures:
                 recovered = self._permutation_figure(result, str(result.provenance.get("outcome", saved.name)))
                 if recovered is not None:
                     figures["permutation_null"] = json.loads(pio.to_json(recovered, validate=True, remove_uids=True))
@@ -3096,7 +2893,7 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
                             notices.append("Stored 3D coordinates could not be safely aligned to source rows; no map is shown.")
                     else:
                         notices.append("Stored coordinates could not be safely aligned to source rows; no map is shown.")
-            elif analysis_type in {"prediction", "prediction_experiment", "layerwise_prediction"}:
+            elif analysis_type in {"prediction", "prediction_experiment"}:
                 validation = str(result.results.get("validation_scope", settings.get("validation_scope", "cross-validation")))
                 metrics = [ObjectMetric(label="Outcomes", value=int(result.results.get("outcomes_completed", 1))),
                            ObjectMetric(label="Task", value=str(settings.get("task", "multiple"))),
@@ -3106,20 +2903,9 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
                 sections.append(ObjectViewSection(title="Validation scope", items=[validation,
                     final_test_note,
                     "Repeat variation is descriptive; no confidence intervals or p-values are inferred unless explicitly stored."]))
-                if analysis_type in {"prediction", "layerwise_prediction"} and result.figures:
-                    preferred = ("layer_profile" if analysis_type == "layerwise_prediction" else
-                                 "observed_vs_predicted" if settings.get("task") == "regression" else "confusion_matrix")
+                if analysis_type == "prediction" and result.figures:
+                    preferred = "observed_vs_predicted" if settings.get("task") == "regression" else "confusion_matrix"
                     figure = figures.get(preferred, next(iter(figures.values())))
-                if analysis_type == "layerwise_prediction":
-                    metrics.extend([
-                        ObjectMetric(label="Layers", value=len(result.results.get("layers_evaluated", ()))),
-                        ObjectMetric(label="Best observed", value=result.results.get("best_observed_layer"), note="Descriptive; selection-biased"),
-                    ])
-                    sections.append(ObjectViewSection(title="Layer-profile interpretation", items=[
-                        "All layers use the same eligible cohort and held-out split identities.",
-                        "The probe is linear and the family provenance was validated before execution.",
-                        "Best observed is not a population-best layer or a formal layer-superiority result.",
-                    ]))
                 if self._synthetic:
                     notices.append(
                         "Prepared synthetic fixture: repeated observations originate from 16 base individuals. "

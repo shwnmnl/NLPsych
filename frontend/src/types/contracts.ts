@@ -83,7 +83,6 @@ export interface ObjectDetailResponse {
       | "representation_comparison"
       | "prediction_experiment"
       | "prediction"
-      | "layerwise_prediction"
       | "scale_scoring"
       | "reliability"
       | "factor_assessment"
@@ -415,35 +414,6 @@ export interface LanguageModelCatalogResponse {
   models: LanguageModelInfo[];
   network_used: false;
 }
-export interface LayerFamilyInfo {
-  id: string;
-  name: string;
-  source_representation_id: string;
-  source_representation_name: string;
-  model_id: string;
-  revision: string;
-  pooling: "mean" | "cls";
-  strategy: string;
-  normalize: boolean;
-  layers: Array<{
-    state_index: number;
-    kind: "embedding" | "transformer";
-    label: string;
-    transformer_layer: number | null;
-  }>;
-  storage_dtype: string;
-  uncompressed_bytes: number;
-}
-export interface LayerFamilyCatalogResponse {
-  families: LayerFamilyInfo[];
-}
-export interface LayerFamilyCreateSpec {
-  source_representation_id: string;
-  name: string;
-  pooling: "mean" | "cls";
-  batch_size: number;
-  expected_revision: number;
-}
 export interface ProjectionRunSpec {
   representation_id: string;
   name: string;
@@ -566,10 +536,6 @@ export interface ModelingRunSpec {
   interval_iterations: number;
   confidence: number;
   correction: "none" | "holm" | "fdr_bh";
-  layer_representation_ids: string[];
-  layer_family_id: string | null;
-  fixed_layer_index: number | null;
-  layer_profile_scope: "development" | "test";
   comparison_reference: string | null;
   comparison_candidate: string | null;
   expected_revision: number;

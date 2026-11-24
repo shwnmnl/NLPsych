@@ -27,8 +27,6 @@ from .contracts import (
     LanguageModelCatalogResponse,
     LanguageModelDownloadRequest,
     LanguageModelDownloadResponse,
-    LayerFamilyCatalogResponse,
-    LayerFamilyCreateRequest,
     ObjectDetailResponse,
     ObjectArchiveRequest,
     ObjectDeleteRequest,
@@ -318,14 +316,6 @@ def create_app(
     @app.post("/api/v1/language/comparisons", response_model=AnalysisRunResponse)
     def run_representation_comparison(request: RepresentationComparisonRequest) -> AnalysisRunResponse:
         return service.run_representation_comparison(request)
-
-    @app.get("/api/v1/modeling/layer-families", response_model=LayerFamilyCatalogResponse)
-    def layer_families() -> LayerFamilyCatalogResponse:
-        return service.layer_families()
-
-    @app.post("/api/v1/modeling/layer-families", response_model=AnalysisRunResponse)
-    def create_layer_family(request: LayerFamilyCreateRequest) -> AnalysisRunResponse:
-        return service.create_layer_family(request)
 
     @app.post("/api/v1/structure/discover", response_model=AnalysisRunResponse)
     def run_structure(request: StructureRunRequest) -> AnalysisRunResponse:

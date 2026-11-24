@@ -43,9 +43,7 @@ export function ObjectViewer({
         <h1>Loading object…</h1>
       </section>
     );
-  if (
-    ["prediction_experiment", "prediction", "layerwise_prediction"].includes(detail.analysis_type)
-  )
+  if (["prediction_experiment", "prediction"].includes(detail.analysis_type))
     return (
       <>
         <div className="context-action-bar">
@@ -96,9 +94,7 @@ export function ObjectViewer({
     (object) => object.analysis_type === "representation_comparison",
   );
   const sourceRepresentations = view.related.filter((object) => object.kind === "representation");
-  const outcomes = view.related.filter((object) =>
-    ["prediction", "layerwise_prediction"].includes(object.analysis_type ?? ""),
-  );
+  const outcomes = view.related.filter((object) => object.analysis_type === "prediction");
   return (
     <section
       className="object-viewer"
@@ -197,7 +193,7 @@ export function ObjectViewer({
               Open outcome · {outcome.name}
             </button>
           ))}
-        {["prediction", "layerwise_prediction"].includes(detail.analysis_type) &&
+        {detail.analysis_type === "prediction" &&
           view.related
             .filter((object) => object.analysis_type === "prediction_experiment")
             .map((experiment) => (
