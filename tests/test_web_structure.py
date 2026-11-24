@@ -11,7 +11,7 @@ from nlpsych.shared import AnalysisResult
 from nlpsych.structure import fit_structure
 from nlpsych_web.api import create_app
 from nlpsych_web.service import WebProjectService
-from tests.test_structure_v2 import FakeTopicModel, fake_fitter, fixture_data
+from tests.test_structure import FakeTopicModel, fake_fitter, fixture_data
 
 
 def test_unverified_representation_is_rejected_without_mutating_project():

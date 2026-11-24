@@ -1,9 +1,11 @@
 name: Deploy public site to GitHub Pages
 
+# Deploys only when run by hand or when a GitHub release is published, so merging
+# to main never changes the public site by accident.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+  release:
+    types: [published]
 
 permissions:
   contents: read

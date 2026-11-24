@@ -71,14 +71,6 @@ class FakeRepresentativeDocsTopicModel:
         return {0: "A single representative document string."}
 
 
-class FakeUpdatableTopicModel:
-    def __init__(self):
-        self.last_update = None
-
-    def update_topics(self, *args, **kwargs):
-        self.last_update = {"args": args, "kwargs": kwargs}
-
-
 def test_build_cluster_reducer_umap_falls_back_to_pca_for_too_few_samples(monkeypatch):
     monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
     monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", True)

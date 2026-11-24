@@ -51,29 +51,6 @@ class FakeTopicModel:
         }
 
 
-class FakeUpdatableTopicModel:
-    def __init__(self):
-        self.last_update = None
-
-    def update_topics(
-        self,
-        docs,
-        topics=None,
-        top_n_words=10,
-        vectorizer_model=None,
-        ctfidf_model=None,
-        representation_model=None,
-    ):
-        self.last_update = {
-            "docs": list(docs),
-            "topics": topics,
-            "top_n_words": top_n_words,
-            "vectorizer_model": vectorizer_model,
-            "ctfidf_model": ctfidf_model,
-            "representation_model": representation_model,
-        }
-
-
 class FakeReducer:
     def __init__(self, **kwargs):
         self.kwargs = kwargs

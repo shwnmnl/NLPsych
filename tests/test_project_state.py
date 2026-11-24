@@ -4,6 +4,7 @@ import pytest
 
 from nlpsych.project import ProjectState, TextLanguage
 from nlpsych.shared import AnalysisResult, Diagnostic, configuration_hash
+from tests.fixtures.synthetic_study import invalid_input_frames
 
 
 def project():
@@ -174,3 +175,12 @@ def test_role_change_invalidates_review_for_that_variable():
     )
     p.set_role("item_1", "continuous")
     assert "missing_values:item_1" not in p.audit_reviews
+
+
+@pytest.mark.parametrize("case", sorted(invalid_input_frames()))
+def test_invalid_uploads_are_rejected_without_mutating_project(case):
+    project = ProjectState("Unchanged")
+    with pytest.raises(ValueError):
+        project.load_dataset(invalid_input_frames()[case], f"{case}.csv")
+    assert project.dataset is None
+    assert project.revision == 0

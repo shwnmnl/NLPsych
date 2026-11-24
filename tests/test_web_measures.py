@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from nlpsych_web.api import create_app
 from nlpsych_web.service import WebProjectService
-from tests.fixtures.react_alpha import make_alpha_project
+from tests.fixtures.synthetic_study import make_study_project
 
 ITEMS = ["anxiety_1", "anxiety_2", "anxiety_3r", "anxiety_4"]
 WELLBEING = ["wellbeing_1", "wellbeing_2", "wellbeing_3", "wellbeing_4r"]
@@ -14,7 +14,7 @@ WELLBEING = ["wellbeing_1", "wellbeing_2", "wellbeing_3", "wellbeing_4r"]
 
 def measures_client():
     return TestClient(
-        create_app(service=WebProjectService(project=make_alpha_project(), dirty=False))
+        create_app(service=WebProjectService(project=make_study_project(), dirty=False))
     )
 
 

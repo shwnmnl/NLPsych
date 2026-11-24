@@ -6,6 +6,7 @@ from sklearn.metrics import average_precision_score, mean_squared_error, roc_auc
 from nlpsych.prediction import (
     CVConfig,
     ModelConfig,
+    build_predictor_blocks,
     corrected_repeated_cv_comparison,
     evaluate_prediction,
     evaluate_prediction_holdout,
@@ -14,6 +15,7 @@ from nlpsych.prediction import (
     metric_values,
     permute_outcome,
 )
+from nlpsych.shared import AnalysisResult
 
 
 def regression_data(n=36):
@@ -360,3 +362,24 @@ def test_holdout_classification_comparison_uses_exact_mcnemar():
         inference.n_discordant
         == inference.reference_only_correct + inference.comparison_only_correct
     )
+
+
+def test_representation_blocks_align_rows_and_fixed_scores_can_be_combined():
+    frame = pd.DataFrame({"score": [1.0, 2.0, 3.0], "target": [3.0, 4.0, 5.0]}, index=[10, 20, 30])
+    representation = AnalysisResult(
+        "representation",
+        results={
+            "embeddings": np.array([[1.0, 0.0], [3.0, 2.0], [8.0, 9.0]]),
+            "metadata": pd.DataFrame({"source_column": ["a", "b", "a"], "index": [20, 20, 10]}),
+        },
+    )
+    matrices = build_predictor_blocks(
+        frame,
+        {"combined": {"variables": ["score"], "representations": ["rep"]}},
+        representations={"rep": representation},
+    )
+    matrix = matrices["combined"]
+    assert matrix.index.tolist() == [10, 20, 30]
+    assert matrix.loc[20, "embedding::rep::0"] == 2
+    assert pd.isna(matrix.loc[30, "embedding::rep::0"])
+    assert matrix.attrs["direct_columns"] == ["score", "embedding::rep::0", "embedding::rep::1"]

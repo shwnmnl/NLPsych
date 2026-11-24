@@ -1,4 +1,4 @@
-"""Programmatic, nonclinical input fixtures for the React functional alpha.
+"""Synthetic, nonclinical study data and archives for tests.
 
 The generator creates inputs, never precomputed scientific claims. Tests and
 application workflows must derive every score, embedding, model, and figure by
@@ -83,7 +83,7 @@ def make_multitext_study(seed: int = 20261025, participants: int = 24) -> pd.Dat
     return frame
 
 
-def make_alpha_project(seed: int = 20261025) -> ProjectState:
+def make_study_project(seed: int = 20261025) -> ProjectState:
     """Load the generated input through the real ProjectState boundary."""
     project = ProjectState("Functional alpha fixture")
     project.load_dataset(make_multitext_study(seed), "functional-alpha.csv")
@@ -106,7 +106,7 @@ def make_alpha_project(seed: int = 20261025) -> ProjectState:
 
 def make_valid_project_archive(seed: int = 20261025) -> bytes:
     """Serialize the fixture with the production safe archive implementation."""
-    return build_project_archive(make_alpha_project(seed))
+    return build_project_archive(make_study_project(seed))
 
 
 def invalid_input_frames() -> dict[str, pd.DataFrame]:
@@ -156,7 +156,7 @@ def make_checksum_mismatch_archive() -> bytes:
 
 
 def make_missing_projection_parent_archive() -> bytes:
-    project = make_alpha_project()
+    project = make_study_project()
     saved = project.save_analysis(
         AnalysisResult(
             "projection",
@@ -175,13 +175,3 @@ def make_missing_projection_parent_archive() -> bytes:
         ]
 
     return _rewrite_archive(payload, mutate)
-
-
-def missing_model_request() -> dict[str, object]:
-    """Declarative missing-resource case; it must never yield fake embeddings."""
-    return {
-        "model_name": "/definitely/missing/nlpsych-alpha-model",
-        "revision": "missing-fixture-revision",
-        "local_files_only": True,
-        "expected_status": "blocked_missing_model",
-    }

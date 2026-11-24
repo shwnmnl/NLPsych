@@ -90,7 +90,15 @@ cd frontend && npm run build:public
 python -m http.server 8790 --bind 127.0.0.1 --directory dist-public
 ```
 
-`.github/workflows/pages.yml` builds and deploys `dist-public/` to GitHub Pages.
+`.github/workflows/pages.yml` builds and deploys `dist-public/` to GitHub Pages. It runs only
+when started by hand or when a GitHub release is published, never on an ordinary push.
+
+## Continuous integration
+
+`.github/workflows/tests.yml` runs on pushes to `main` and on pull requests: Python lint,
+format check and tests (with model downloads disabled), then the frontend format check,
+type-checked build and tests. It mirrors the commands above, so a green local run should mean
+a green CI run.
 
 ## Regenerating demo fixtures
 

@@ -16,13 +16,13 @@ from nlpsych_web.api import create_app
 from nlpsych_web.contracts import LanguagePreviewRequest
 from nlpsych_web.demo import FIGURE_ID
 from nlpsych_web.service import WebProjectService
-from tests.fixtures.react_alpha import make_alpha_project
+from tests.fixtures.synthetic_study import make_study_project
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 def test_automatic_preview_maps_more_than_500_documents(monkeypatch):
-    project = make_alpha_project()
+    project = make_study_project()
     rows = 501
     texts = [f"Synthetic response {index}" for index in range(rows)]
     metadata = pd.DataFrame({"source_column": "narrative_primary", "index": range(rows)})
@@ -69,7 +69,7 @@ def test_automatic_preview_maps_more_than_500_documents(monkeypatch):
 
 
 def test_curated_catalog_and_accessible_long_context_suggestion(monkeypatch):
-    project = make_alpha_project()
+    project = make_study_project()
     project.text_languages["narrative_primary"] = TextLanguage("English", confirmed=True)
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     catalog = client.get("/api/v1/language/models")
@@ -113,7 +113,7 @@ def test_curated_catalog_and_accessible_long_context_suggestion(monkeypatch):
 def test_cached_real_encoder_projection_and_archive_reopen(monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
-    project = make_alpha_project()
+    project = make_study_project()
     client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
     start = client.get("/api/v1/project").json()
     preview = client.post(
@@ -209,7 +209,7 @@ def test_missing_local_model_fails_without_project_mutation(monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
     client = TestClient(
-        create_app(service=WebProjectService(project=make_alpha_project(), dirty=False))
+        create_app(service=WebProjectService(project=make_study_project(), dirty=False))
     )
     before = client.get("/api/v1/project").json()
     response = client.post(
@@ -228,7 +228,7 @@ def test_missing_local_model_fails_without_project_mutation(monkeypatch):
 
 
 def test_representation_comparison_uses_saved_identity_aligned_engine_and_reopens():
-    project = make_alpha_project()
+    project = make_study_project()
     rng = np.random.default_rng(42)
     embeddings = rng.normal(size=(len(project.dataset), 6))
     metadata = pd.DataFrame({"source_column": "narrative_primary", "index": project.dataset.index})

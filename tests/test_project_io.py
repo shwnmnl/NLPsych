@@ -10,6 +10,12 @@ import pytest
 from nlpsych.project import ProjectState, TextLanguage
 from nlpsych.project_io import PROJECT_FORMAT, build_project_archive, load_project_archive
 from nlpsych.shared import AnalysisResult
+from tests.fixtures.synthetic_study import (
+    make_checksum_mismatch_archive,
+    make_missing_projection_parent_archive,
+    make_study_project,
+    make_valid_project_archive,
+)
 
 
 def example_project():
@@ -148,3 +154,19 @@ def test_removed_automatic_text_variable_stays_removed_after_project_round_trip(
     restored = load_project_archive(build_project_archive(project))
     assert name not in restored.frame
     assert restored.configurations["data.linguistic_removed"] == [name]
+
+
+def test_study_project_archive_round_trip_preserves_roles_and_item_families():
+    original = make_study_project()
+    restored = load_project_archive(make_valid_project_archive())
+    assert restored.dataset.equals(original.dataset)
+    assert restored.data_hash == original.data_hash
+    assert restored.roles == original.roles
+    assert restored.confirmed_item_families == original.confirmed_item_families
+
+
+def test_archives_with_bad_checksum_or_missing_parent_are_rejected():
+    with pytest.raises(ValueError, match="checksum"):
+        load_project_archive(make_checksum_mismatch_archive())
+    with pytest.raises(ValueError, match="dependency is missing"):
+        load_project_archive(make_missing_projection_parent_archive())

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from nlpsych_web.api import create_app
 from nlpsych_web.demo import FIGURE_ID
-from tests.fixtures.react_alpha import make_multitext_study
+from tests.fixtures.synthetic_study import make_multitext_study
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 ITEMS = ["anxiety_1", "anxiety_2", "anxiety_3r", "anxiety_4"]
