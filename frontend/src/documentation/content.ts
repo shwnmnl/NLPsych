@@ -133,10 +133,7 @@ export const documentationPages: DocumentationPage[] = [
         },
       },
     ],
-    references: [
-      { label: "V2 user guide", href: `${repository}/user_guide.md` },
-      { label: "Core concepts", href: `${repository}/concepts.md` },
-    ],
+    references: [{ label: "Core concepts", href: `${repository}/concepts.md` }],
   },
   {
     id: "foundations",
@@ -266,7 +263,6 @@ export const documentationPages: DocumentationPage[] = [
     ],
     references: [
       { label: "Core concepts", href: `${repository}/concepts.md` },
-      { label: "Legacy orientation to embeddings", href: `${repository}/project_overview.md` },
       { label: "SentenceTransformers documentation", href: "https://www.sbert.net/docs/" },
     ],
   },
@@ -1127,9 +1123,8 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Public-site deployment notes", href: `${repository}/public_site.md` },
-      { label: "V2 architecture", href: `${repository}/v2_architecture.md` },
-      { label: "Legacy comprehensive overview", href: `${repository}/project_overview.md` },
+      { label: "Development setup, tests and builds", href: `${repository}/development.md` },
+      { label: "Architecture", href: `${repository}/architecture.md` },
     ],
   },
 ];

@@ -26,10 +26,6 @@ part of the ZIP. It is off by default. Result tables can still contain observati
 identities, document text, assignments or predictions, because they are the selected
 analysis outputs. Review selected artifacts before sharing a report.
 
-The V1 report workflow remains available behind the explicitly opened V1 expander.
-It continues to use the preserved legacy report implementation; structured V2
-analyses are rendered through `nlpsych.reporting`.
-
 ### Reproduce a bundle
 
 Install NLPsych and the versions recorded in the manifest, extract the ZIP, and run:
@@ -56,7 +52,7 @@ The script writes `replay_status.json`, new reports, and numerical output tables
 It exits with a nonzero status if any requested analysis fails. It replays required
 upstream analyses before their dependents, even when those parents were not selected
 for inclusion in the original report. The generated script uses the package API and
-does not import Streamlit or deserialize opaque fitted-model objects.
+does not deserialize opaque fitted-model objects.
 
 ### Python API
 
@@ -175,17 +171,15 @@ inside each predictive training fold. The replay adapter does not substitute PCA
 reuse full-sample loadings for validation. Spearman predictive factor scores remain
 unsupported pending a validated training-only out-of-sample rank mapping.
 
-Unknown legacy analyses and custom derived-variable definitions are explicitly
+Unknown analysis types and custom derived-variable definitions are explicitly
 unsupported for automatic replay until a tested adapter is added. Their selected
-report tables and figures can still be exported. Reproduction script execution does
-not depend on Streamlit session state.
+report tables and figures can still be exported.
 
 ### Verification
 
 Numerical tests rebuild scoring, reliability, EFA, and paired prediction with
 training-fold factor features from a fresh project and compare output tables with
-the originals. A generated `reproduce.py` is executed in a separate process while
-Streamlit imports are disabled. Dataset tests compare values, dtypes, categories,
+the originals. A generated `reproduce.py` is executed in a separate process. Dataset tests compare values, dtypes, categories,
 timestamps, row identities and exact hashes across JSON roundtrips. Report tests
 cover selected/stale handling, escaped user text, bounded rendered tables, safe ZIP
 paths, Data exploration replay and explicit unsupported replay states.

@@ -1,9 +1,8 @@
 # Language representations and diagnostics
 
-The V2 Language workspace saves named document representations that Structure
-and Modeling can reuse. Existing embedding/projection controls remain available
-in **Existing embedding workflow**. New scientific functions live in
-`nlpsych.language`; the Streamlit page configures, saves and renders their results.
+The Language workspace saves named document representations that Structure
+and Modeling can reuse. The scientific functions live in `nlpsych.language`; the web
+workspace configures, saves and renders their results.
 
 ## Represent documents
 

@@ -40,7 +40,7 @@ spec = ScaleSpec(
     scoring="sum", max_missing_fraction=0.25, prorate=True,
     subscales={"first_part": ("q1", "q2")},
 )
-preview = score_scale(frame, spec)  # No project or Streamlit required
+preview = score_scale(frame, spec)  # No project required
 scores = preview.tables["scores"]
 project = ProjectState()
 project.load_dataset(frame)
@@ -264,7 +264,7 @@ retention settings, seed, scoring method, convergence diagnostics, input hash,
 dependency versions, and numerical tables. UI-configured reverse coding is retained
 as `settings.scoring_spec`. Saved analyses can coexist and inherit project staleness
 tracking. The underlying statsmodels object is not required for reading or exporting
-the result. The package functions import no Streamlit code.
+the result.
 
 ### Deliberate limits
 
