@@ -10,6 +10,7 @@ from itertools import combinations
 
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
 from scipy.stats import binomtest, ttest_1samp
 from scipy.stats import t as student_t
 from sklearn.compose import ColumnTransformer
@@ -24,7 +25,7 @@ from sklearn.feature_selection import (
     mutual_info_regression,
 )
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import Lasso, LogisticRegression, Ridge
+from sklearn.linear_model import Lasso, LogisticRegression, LogisticRegressionCV, Ridge, RidgeCV
 from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import GridSearchCV, ParameterGrid
 from sklearn.pipeline import Pipeline
@@ -148,12 +149,149 @@ def _pipeline(X, task, model, seed):
     return Pipeline(steps)
 
 
+DEFAULT_TUNING_METRIC = {"regression": "r2", "classification": "balanced_accuracy"}
+
+
+def _log_grid(low, high):
+    """Half-decade steps from 10**low to 10**high."""
+    return [float(value) for value in np.logspace(low, high, 2 * (high - low) + 1)]
+
+
 def _default_grid(task, model):
+    """Default search space per estimator.
+
+    The penalty ranges are deliberately wide. With sentence embeddings the number of
+    features is often close to the number of observations, and the useful amount of
+    shrinkage can then be orders of magnitude larger than library defaults; a narrow
+    grid can turn real signal into a large negative out-of-sample R².
+    """
     if model.estimator == "forest":
         return {"model__max_depth": [None, 5], "model__min_samples_leaf": [1, 5]}
+    if model.estimator == "lasso":
+        return {"model__alpha": _log_grid(-4, 1)}
     if task == "regression":
-        return {"model__alpha": [0.1, 1.0, 10.0]}
-    return {"model__C": [0.1, 1.0, 10.0]}
+        return {"model__alpha": _log_grid(-2, 6)}
+    return {"model__C": _log_grid(-6, 2)}
+
+
+def _search_space(task, model):
+    """The estimator's default grid, overridden or extended by user-supplied entries."""
+    return {**_default_grid(task, model), **model.parameter_grid}
+
+
+def _tuned_estimator(X, y_train, task, cv, model, seed, groups_train, inner_seed):
+    """An unfitted estimator that, when tuning is on, tunes only on the training rows it is fit on.
+
+    Two linear cases use scikit-learn's built-in path searches, which give the same answer
+    as a grid search over the same candidates at a fraction of the cost:
+
+    - Ridge regression on independent observations: RidgeCV's efficient leave-one-out.
+      Grouped data are excluded, because leave-one-out would let one participant's other
+      responses inform the choice of penalty.
+    - Logistic regression: LogisticRegressionCV over the same inner folds a grid search
+      would use (group-aware when groups are given), warm-starting along the C path.
+
+    Everything else uses GridSearchCV over inner folds of the training rows.
+    """
+    pipeline = _pipeline(X, task, model, seed)
+    if not cv.tune:
+        return pipeline
+    grid = _search_space(task, model)
+    scoring = model.tuning_metric or DEFAULT_TUNING_METRIC[task]
+    if (
+        model.estimator == "linear"
+        and task == "regression"
+        and groups_train is None
+        and set(grid) == {"model__alpha"}
+        and scoring in {"r2", "neg_mean_squared_error"}
+    ):
+        return pipeline.set_params(model=RidgeCV(alphas=grid["model__alpha"]))
+    inner = replace(cv, folds=cv.inner_folds, repeats=1, tune=False, seed=inner_seed)
+    inner_splits = make_splits(y_train, inner, task=task, groups=groups_train)
+    if model.estimator == "linear" and task == "classification" and set(grid) == {"model__C"}:
+        base = pipeline.named_steps["model"]
+        return pipeline.set_params(
+            model=LogisticRegressionCV(
+                Cs=grid["model__C"],
+                cv=[(split["train"], split["test"]) for split in inner_splits],
+                scoring=scoring,
+                max_iter=base.max_iter,
+                random_state=base.random_state,
+            )
+        )
+    return GridSearchCV(
+        pipeline,
+        grid,
+        scoring=scoring,
+        cv=[(split["train"], split["test"]) for split in inner_splits],
+        n_jobs=1,
+        error_score="raise",
+    )
+
+
+def _tuning_record(fitted):
+    """What tuning selected for one fitted estimator, or None if nothing was tuned."""
+    if isinstance(fitted, GridSearchCV):
+        return {
+            "best_parameters": json_safe(fitted.best_params_),
+            "inner_score": fitted.best_score_,
+            "tuning_metric": fitted.scoring,
+            "tuning_method": "grid search with inner cross-validation",
+        }
+    final = fitted.named_steps.get("model") if isinstance(fitted, Pipeline) else None
+    if isinstance(final, RidgeCV):
+        return {
+            "best_parameters": {"model__alpha": float(final.alpha_)},
+            "inner_score": float(final.best_score_),
+            "tuning_metric": "neg_mean_squared_error",
+            "tuning_method": "efficient leave-one-out (RidgeCV)",
+        }
+    if isinstance(final, LogisticRegressionCV):
+        scores = np.mean(next(iter(final.scores_.values())), axis=0)
+        return {
+            "best_parameters": {"model__C": float(np.ravel(final.C_)[0])},
+            "inner_score": float(scores.max()),
+            "tuning_metric": final.scoring,
+            "tuning_method": "regularization path with inner cross-validation (LogisticRegressionCV)",
+        }
+    return None
+
+
+def _grid_edge_diagnostics(tuning, grid):
+    """Warn when most fits select the smallest or largest candidate of a numeric parameter."""
+    diagnostics = []
+    if tuning is None or tuning.empty:
+        return diagnostics
+    for parameter, candidates in grid.items():
+        numeric = sorted(v for v in candidates if isinstance(v, (int, float)) and v is not None)
+        if len(numeric) < 2:
+            continue
+        chosen = [row.get(parameter) for row in tuning["best_parameters"]]
+        chosen = [value for value in chosen if value is not None]
+        if not chosen:
+            continue
+        low = sum(np.isclose(value, numeric[0]) for value in chosen)
+        high = sum(np.isclose(value, numeric[-1]) for value in chosen)
+        for count, end, meaning in (
+            (low, "smallest", "the search range may be too narrow at that end"),
+            (
+                high,
+                "largest",
+                "for a penalty this usually means the model shrank toward the "
+                "mean prediction (little usable signal); otherwise widen the search range",
+            ),
+        ):
+            if count > len(chosen) / 2:
+                diagnostics.append(
+                    Diagnostic(
+                        "tuning_at_grid_edge",
+                        f"{parameter.removeprefix('model__')} was set to its {end} candidate "
+                        f"({numeric[0] if end == 'smallest' else numeric[-1]:g}) in {count} of "
+                        f"{len(chosen)} tuned fits; {meaning}.",
+                        "warning",
+                    )
+                )
+    return diagnostics
 
 
 def _clean_X(frame):
@@ -196,47 +334,34 @@ def _fit_evaluate(blocks, y, task, cv, model, groups, *, include_baselines=True)
                     )
                 )
             else:
-                fitted = _pipeline(X, task, model, seed)
-                if cv.tune:
-                    inner = replace(
-                        cv,
-                        folds=cv.inner_folds,
-                        repeats=1,
-                        tune=False,
-                        seed=seed + 1000 + split["fold"],
-                    )
-                    local_groups = np.asarray(groups)[train] if groups is not None else None
-                    inner_splits = make_splits(y[train], inner, task=task, groups=local_groups)
-                    fitted = GridSearchCV(
-                        fitted,
-                        model.parameter_grid or _default_grid(task, model),
-                        scoring=model.tuning_metric
-                        or ("r2" if task == "regression" else "balanced_accuracy"),
-                        cv=[(s["train"], s["test"]) for s in inner_splits],
-                        n_jobs=1,
-                        error_score="raise",
-                    )
+                fitted = _tuned_estimator(
+                    X,
+                    y[train],
+                    task,
+                    cv,
+                    model,
+                    seed,
+                    np.asarray(groups)[train] if groups is not None else None,
+                    inner_seed=seed + 1000 + split["fold"],
+                )
             fitted.fit(X.iloc[train], y[train])
             prediction = fitted.predict(X.iloc[test])
             probabilities = (
                 fitted.predict_proba(X.iloc[test]) if hasattr(fitted, "predict_proba") else None
             )
-            if isinstance(fitted, GridSearchCV):
+            record = _tuning_record(fitted)
+            if record is not None:
                 tuning_rows.append(
                     {
                         "model": name,
                         "repeat": split["repeat"],
                         "fold": split["fold"],
-                        "best_parameters": json_safe(fitted.best_params_),
-                        "inner_score": fitted.best_score_,
-                        "tuning_metric": fitted.scoring,
+                        **record,
                         "inner_folds": cv.inner_folds,
                         "inner_seed": seed + 1000 + split["fold"],
                     }
                 )
-                pipeline = fitted.best_estimator_
-            else:
-                pipeline = fitted
+            pipeline = fitted.best_estimator_ if isinstance(fitted, GridSearchCV) else fitted
             if isinstance(pipeline, Pipeline):
                 if "select" in pipeline.named_steps:
                     feature_names = pipeline.named_steps["prepare"].get_feature_names_out()
@@ -328,6 +453,48 @@ def _aggregate_predictions(predictions, task, n_classes):
             predicted = grouped.prediction.agg(lambda x: x.mode().iloc[0]).to_numpy()
         result[name] = (predicted, probabilities)
     return result
+
+
+def _permutation_null(blocks, permuted, task, cv, model, groups):
+    _, repeats, _, _, _, _ = _fit_evaluate(
+        blocks, permuted, task, cv, model, groups, include_baselines=False
+    )
+    return repeats
+
+
+def _run_permutations(blocks, permuted_outcomes, task, cv, model, groups):
+    """Score every permuted outcome with the full (tuned) CV pipeline, in parallel.
+
+    Each worker is limited to one BLAS thread so the processes do not oversubscribe cores.
+    Results come back in input order, so they do not depend on scheduling.
+    """
+    if len(permuted_outcomes) < 4:
+        return [_permutation_null(blocks, y, task, cv, model, groups) for y in permuted_outcomes]
+    return Parallel(n_jobs=-1, inner_max_num_threads=1)(
+        delayed(_permutation_null)(blocks, y, task, cv, model, groups) for y in permuted_outcomes
+    )
+
+
+def _corpus_fitted_diagnostic(blocks, *, holdout):
+    """Disclose predictors produced by a model fitted on all rows (e.g. topic assignments)."""
+    columns = sorted({c for X in blocks.values() for c in X.attrs.get("corpus_fitted_columns", {})})
+    if not columns:
+        return None
+    listed = ", ".join(columns[:6]) + (" …" if len(columns) > 6 else "")
+    consequence = (
+        "The protected test rows' text helped shape these variables, so the test set is not "
+        "fully untouched; treat the test result as optimistic."
+        if holdout
+        else "Held-out rows' text helped shape these variables, so cross-validated scores may be "
+        "slightly optimistic."
+    )
+    return Diagnostic(
+        "corpus_fitted_predictors",
+        f"Predictors {listed} come from a model fitted on every row's text (no outcome "
+        f"information is used). {consequence}",
+        "warning",
+        tuple(columns),
+    )
 
 
 def bootstrap_prediction_intervals(
@@ -659,6 +826,9 @@ def evaluate_prediction(
                 "warning",
             )
         )
+    corpus_note = _corpus_fitted_diagnostic(aligned_blocks, holdout=False)
+    if corpus_note is not None:
+        diagnostics.append(corpus_note)
     if any(X.attrs.get("factor_blocks") for X in aligned_blocks.values()):
         diagnostics.append(
             Diagnostic(
@@ -686,6 +856,8 @@ def evaluate_prediction(
         )
     for message in dict.fromkeys(str(w.message) for w in caught):
         diagnostics.append(Diagnostic("estimator_warning", message, "warning"))
+    if cv.tune:
+        diagnostics.extend(_grid_edge_diagnostics(tuning, _search_space(task, model)))
     summary = (
         repeats.groupby("model", sort=False)
         .mean(numeric_only=True)
@@ -797,10 +969,14 @@ def evaluate_prediction(
             )
         )
     if n_permutations:
+        # The test statistic is the score from the first CV repeat, computed identically for
+        # the observed and the permuted outcomes (same splits and seeds; stratification follows
+        # the permuted labels; tuning is rerun inside every permutation). Using one repeat keeps
+        # the cost at one CV run per permutation; the reported estimate still averages all repeats.
+        statistic_cv = replace(cv, repeats=1)
         rng = np.random.default_rng(cv.seed + 10000)
-        permutation_rows = []
-        for iteration in range(n_permutations):
-            permuted = permute_outcome(
+        permuted_outcomes = [
+            permute_outcome(
                 y,
                 rng,
                 scheme=permutation_scheme,
@@ -808,11 +984,13 @@ def evaluate_prediction(
                 blocks=permutation_blocks,
                 confirmed=True,
             )
-            # Recreate the full validation algorithm using the same seeds; stratification
-            # follows permuted outcomes. Tuning is rerun, never reused from observed data.
-            _, perm_repeats, _, _, _, _ = _fit_evaluate(
-                aligned_blocks, permuted, task, cv, model, groups, include_baselines=False
-            )
+            for _ in range(n_permutations)
+        ]
+        null_runs = _run_permutations(
+            aligned_blocks, permuted_outcomes, task, statistic_cv, model, groups
+        )
+        permutation_rows = []
+        for iteration, perm_repeats in enumerate(null_runs):
             if not np.isfinite(perm_repeats[primary_metric]).all():
                 raise ValueError(
                     "A permutation repetition produced an undefined primary metric. Inference was withheld; "
@@ -823,10 +1001,11 @@ def evaluate_prediction(
                     {"permutation": iteration, "model": name, "score": group[primary_metric].mean()}
                 )
         permutation_table = pd.DataFrame(permutation_rows)
+        first_repeat = repeats.loc[repeats["repeat"] == 0].set_index("model")[primary_metric]
         infer_rows = []
         for name in aligned_blocks:
             null = permutation_table.loc[permutation_table.model == name, "score"].to_numpy()
-            score = float(summary.loc[summary.model == name, primary_metric].iloc[0])
+            score = float(first_repeat.loc[name])
             if not np.isfinite(null).all():
                 raise ValueError(
                     "A permutation produced an undefined score; inference was withheld rather than discarding null runs."
@@ -839,6 +1018,7 @@ def evaluate_prediction(
                     "observed": score,
                     "p_value": (1 + exceed.sum()) / (1 + n_permutations),
                     "permutations": n_permutations,
+                    "statistic": "first CV repeat score",
                     "scheme": permutation_scheme,
                     "family": correction_family,
                 }
@@ -893,13 +1073,9 @@ def evaluate_prediction(
         "correction_family": correction_family,
         "primary_comparison": list(primary_comparison) if primary_comparison else None,
     }
-    settings["resolved_search_space"] = (
-        (model.parameter_grid or _default_grid(task, model)) if cv.tune else {}
-    )
+    settings["resolved_search_space"] = _search_space(task, model) if cv.tune else {}
     settings["resolved_tuning_metric"] = (
-        (model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy"))
-        if cv.tune
-        else None
+        (model.tuning_metric or DEFAULT_TUNING_METRIC[task]) if cv.tune else None
     )
     split_records = [
         {**s, "train": raw_y.index[s["train"]].tolist(), "test": raw_y.index[s["test"]].tolist()}
@@ -1050,21 +1226,9 @@ def evaluate_prediction_holdout(
                 )
             )
         else:
-            fitted = _pipeline(X, task, model, cv.seed)
-            if cv.tune:
-                inner = replace(
-                    cv, folds=cv.inner_folds, repeats=1, tune=False, seed=cv.seed + 1000
-                )
-                inner_splits = make_splits(y[train], inner, task=task, groups=development_groups)
-                fitted = GridSearchCV(
-                    fitted,
-                    model.parameter_grid or _default_grid(task, model),
-                    scoring=model.tuning_metric
-                    or ("r2" if task == "regression" else "balanced_accuracy"),
-                    cv=[(split["train"], split["test"]) for split in inner_splits],
-                    n_jobs=1,
-                    error_score="raise",
-                )
+            fitted = _tuned_estimator(
+                X, y[train], task, cv, model, cv.seed, development_groups, inner_seed=cv.seed + 1000
+            )
         fitted.fit(X.iloc[train], y[train])
         prediction = fitted.predict(X.iloc[test])
         probabilities = (
@@ -1074,16 +1238,9 @@ def evaluate_prediction_holdout(
             task, y[test], prediction, probabilities, n_classes=len(classes) or None
         )
         metric_rows.append({"model": name, **metrics})
-        if isinstance(fitted, GridSearchCV):
-            tuning_rows.append(
-                {
-                    "model": name,
-                    "best_parameters": json_safe(fitted.best_params_),
-                    "inner_score": fitted.best_score_,
-                    "tuning_metric": fitted.scoring,
-                    "inner_folds": cv.inner_folds,
-                }
-            )
+        record = _tuning_record(fitted)
+        if record is not None:
+            tuning_rows.append({"model": name, **record, "inner_folds": cv.inner_folds})
         frozen[name] = (prediction, probabilities)
         for offset, position in enumerate(test):
             row = {
@@ -1147,7 +1304,8 @@ def evaluate_prediction_holdout(
     tables["paired_comparisons"] = pd.DataFrame(pair_rows)
     diagnostics = [
         Diagnostic("task_detection", detection_note),
-        Diagnostic(
+        _corpus_fitted_diagnostic(aligned, holdout=True)
+        or Diagnostic(
             "protected_test",
             "Preprocessing, tuning, estimator fitting, and any selection use development observations only. The frozen model is evaluated once on the protected test partition.",
             "success",
@@ -1158,6 +1316,8 @@ def evaluate_prediction_holdout(
             "warning",
         ),
     ]
+    if cv.tune:
+        diagnostics.extend(_grid_edge_diagnostics(tables["tuning"], _search_space(task, model)))
     if test_reused:
         diagnostics.append(
             Diagnostic(
@@ -1499,13 +1659,9 @@ def evaluate_prediction_holdout(
         "validation_scope": "development plus protected internal test",
         "primary_comparison": list(primary_comparison) if primary_comparison else None,
     }
-    settings["resolved_search_space"] = (
-        (model.parameter_grid or _default_grid(task, model)) if cv.tune else {}
-    )
+    settings["resolved_search_space"] = _search_space(task, model) if cv.tune else {}
     settings["resolved_tuning_metric"] = (
-        (model.tuning_metric or ("r2" if task == "regression" else "balanced_accuracy"))
-        if cv.tune
-        else None
+        (model.tuning_metric or DEFAULT_TUNING_METRIC[task]) if cv.tune else None
     )
     if n_permutations:
         import plotly.graph_objects as go

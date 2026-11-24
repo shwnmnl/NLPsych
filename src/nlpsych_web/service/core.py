@@ -482,9 +482,7 @@ class ServiceCore:
     @staticmethod
     def _contains_reference(value: Any, identifier: str) -> bool:
         if isinstance(value, dict):
-            return any(
-                ServiceCore._contains_reference(item, identifier) for item in value.values()
-            )
+            return any(ServiceCore._contains_reference(item, identifier) for item in value.values())
         if isinstance(value, (list, tuple, set)):
             return any(ServiceCore._contains_reference(item, identifier) for item in value)
         return value == identifier

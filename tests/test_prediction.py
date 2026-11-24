@@ -383,3 +383,29 @@ def test_representation_blocks_align_rows_and_fixed_scores_can_be_combined():
     assert matrix.loc[20, "embedding::rep::0"] == 2
     assert pd.isna(matrix.loc[30, "embedding::rep::0"])
     assert matrix.attrs["direct_columns"] == ["score", "embedding::rep::0", "embedding::rep::1"]
+
+
+def test_topic_derived_predictors_are_disclosed_as_fitted_on_all_rows():
+    from nlpsych.project import DerivedVariable
+
+    X, y = regression_data(n=60)
+    frame = X.assign(topic_probability=X.a.rank() / len(X))
+    derived = {
+        "topic_probability": DerivedVariable(
+            "topic_probability", frame.topic_probability, ("text",), {}, kind="topic_assignment"
+        )
+    }
+    blocks = build_predictor_blocks(
+        frame, {"with_topics": {"variables": ["a", "topic_probability"]}}, derived_variables=derived
+    )
+    assert blocks["with_topics"].attrs["corpus_fitted_columns"] == {
+        "topic_probability": ["topic model"]
+    }
+    cv = CVConfig(folds=3, repeats=1, tune=False)
+    adcv = evaluate_prediction(blocks, y, cv=cv)
+    holdout = evaluate_prediction_holdout(blocks, y, cv=cv)
+    adcv_codes = {d.code for d in adcv.diagnostics}
+    holdout_codes = {d.code for d in holdout.diagnostics}
+    assert "corpus_fitted_predictors" in adcv_codes
+    # A hold-out whose predictors saw the test rows' text must not be described as protected.
+    assert "corpus_fitted_predictors" in holdout_codes and "protected_test" not in holdout_codes

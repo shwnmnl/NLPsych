@@ -76,7 +76,7 @@ def test_real_multi_outcome_experiment_matches_direct_backend_and_archive_reopen
         {"Primary": project.frame[["x1", "x2"]]},
         project.frame["outcome_a"],
         task="regression",
-        cv=CVConfig(folds=3, repeats=2, inner_folds=2, seed=19),
+        cv=CVConfig(folds=3, repeats=2, inner_folds=2, tune=False, seed=19),
         model=ModelConfig(estimator="linear", scale=True),
     )
     rows = body["tables"]["outcomes"]["records"]
@@ -435,3 +435,44 @@ def test_explicit_membership_and_three_block_comparison_produce_matched_inferenc
     assert child.tables["paired_conditional_intervals"].iloc[0].supported
     incremental = child.tables["inference"].query("hypothesis_family == 'incremental_performance'")
     assert set(incremental.scheme) == {"paired_test_observation_squared_loss_t_test"}
+
+
+def test_group_level_permutation_runs_and_row_level_shuffling_is_refused_for_grouped_data():
+    project = modeling_project()
+    frame = project.dataset
+    # Three rows per participant; give each participant one outcome value.
+    participant = pd.Series(np.arange(len(frame)) // 3, index=frame.index, name="participant")
+    project.load_dataset(
+        frame.assign(
+            participant=participant,
+            outcome_a=frame.outcome_a.groupby(participant).transform("mean"),
+        ),
+        "grouped.csv",
+    )
+    project.set_role("participant", "group")
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    grouped = dict(
+        outcomes=["outcome_a"],
+        validation_scheme="group",
+        group_column="participant",
+        n_permutations=9,
+        exchangeability_confirmed=True,
+        tune=False,
+    )
+    refused = client.post("/api/v1/modeling/experiments", json=request_payload(project, **grouped))
+    assert refused.status_code == 400
+    assert refused.json()["error"]["code"] == "modeling_inference_invalid"
+
+    accepted = client.post(
+        "/api/v1/modeling/experiments",
+        json=request_payload(
+            project,
+            **grouped,
+            permutation_scheme="group_level",
+            submission_id="modeling-group-level-0001",
+        ),
+    )
+    assert accepted.status_code == 200, accepted.text
+    child = next(iter(accepted.json()["results"]["outcome_analysis_ids"].values()))
+    inference = project.analyses[child].result.tables["inference"]
+    assert inference["scheme"].iloc[0] == "group_level"

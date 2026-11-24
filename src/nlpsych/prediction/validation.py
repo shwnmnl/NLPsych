@@ -19,9 +19,9 @@ from sklearn.model_selection import (
 class CVConfig:
     scheme: str = "kfold"
     folds: int = 5
-    repeats: int = 1
+    repeats: int = 5
     inner_folds: int = 3
-    tune: bool = False
+    tune: bool = True
     seed: int = 42
 
     def __post_init__(self):

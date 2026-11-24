@@ -7,6 +7,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+# Size of the default penalty grids in nlpsych.prediction.workflow (17 half-decade steps).
+DEFAULT_PENALTY_CANDIDATES = 17
+
 
 class ContractModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -614,9 +617,9 @@ class ModelingRunRequest(ContractModel):
     estimator: Literal["linear", "lasso", "forest", "linear_svc"] = "linear"
     validation_scheme: Literal["kfold", "stratified", "group", "stratified_group"] = "kfold"
     folds: int = Field(default=5, ge=2, le=10)
-    repeats: int = Field(default=1, ge=1, le=10)
+    repeats: int = Field(default=5, ge=1, le=10)
     inner_folds: int = Field(default=3, ge=2, le=5)
-    tune: bool = False
+    tune: bool = True
     tuning_metric: Literal[
         "primary_metric",
         "task_default",
@@ -627,9 +630,8 @@ class ModelingRunRequest(ContractModel):
         "accuracy",
         "f1_weighted",
     ] = "primary_metric"
-    regularization_values: list[float] = Field(
-        default_factory=lambda: [0.1, 1.0, 10.0], min_length=1, max_length=12
-    )
+    # None means the estimator's own wide default grid (see nlpsych.prediction.workflow).
+    regularization_values: list[float] | None = Field(default=None, min_length=1, max_length=25)
     forest_max_depth: list[int | None] = Field(
         default_factory=lambda: [None, 5], min_length=1, max_length=8
     )
@@ -650,6 +652,9 @@ class ModelingRunRequest(ContractModel):
     test_membership_column: str | None = Field(default=None, max_length=160)
     test_membership_value: str | None = Field(default=None, max_length=240)
     n_permutations: int = Field(default=0, ge=0, le=1000)
+    # unrestricted: rows are exchangeable. group_level: the outcome is constant within each
+    # group (e.g. one score per participant with several texts) and whole groups are shuffled.
+    permutation_scheme: Literal["unrestricted", "group_level"] = "unrestricted"
     exchangeability_confirmed: bool = False
     interval_iterations: int = Field(default=0, ge=0, le=5000)
     confidence: float = Field(default=0.95, gt=0.5, lt=1)
@@ -660,7 +665,9 @@ class ModelingRunRequest(ContractModel):
 
     @model_validator(mode="after")
     def validate_training_controls(self):
-        if any(not math.isfinite(value) or value <= 0 for value in self.regularization_values):
+        if any(
+            not math.isfinite(value) or value <= 0 for value in self.regularization_values or []
+        ):
             raise ValueError("Regularization candidates must be finite positive numbers.")
         if any(value is not None and value <= 0 for value in self.forest_max_depth):
             raise ValueError("Forest depths must be positive integers or null for unlimited depth.")
@@ -681,15 +688,15 @@ class ModelingRunRequest(ContractModel):
         estimator_candidates = (
             len(self.forest_max_depth) * len(self.forest_min_samples_leaf)
             if self.estimator == "forest"
-            else len(self.regularization_values)
+            else len(self.regularization_values or [None] * DEFAULT_PENALTY_CANDIDATES)
         )
         candidates = (
             estimator_candidates
             * max(1, len(self.pca_component_values))
             * max(1, len(self.select_k_values))
         )
-        if candidates > 40:
-            raise ValueError("Limit the tuning grid to 40 candidates per model.")
+        if candidates > 60:
+            raise ValueError("Limit the tuning grid to 60 candidates per model.")
         return self
 
 
@@ -946,6 +953,12 @@ class PortableStructureValues(ContractModel):
     seed: int = Field(default=42, ge=0)
 
 
+class PortableFeatureSet(ContractModel):
+    name: str = Field(min_length=1, max_length=80)
+    covariates: bool = False
+    representationId: str = Field(default="", max_length=100)
+
+
 class PortableModelingValues(ContractModel):
     purpose: Literal["predict", "compare"] = "predict"
     outcomes: list[str] = Field(default_factory=list, max_length=100)
@@ -956,9 +969,9 @@ class PortableModelingValues(ContractModel):
     estimator: Literal["linear", "lasso", "forest", "linear_svc"] = "linear"
     taskConfirmed: bool = False
     scheme: Literal["kfold", "stratified", "group", "stratified_group"] = "kfold"
-    folds: int = Field(default=3, ge=2, le=50)
-    repeats: int = Field(default=2, ge=1, le=100)
-    tune: bool = False
+    folds: int = Field(default=5, ge=2, le=50)
+    repeats: int = Field(default=5, ge=1, le=100)
+    tune: bool = True
     innerFolds: int = Field(default=3, ge=2, le=5)
     tuningMetric: Literal[
         "primary_metric",
@@ -970,7 +983,7 @@ class PortableModelingValues(ContractModel):
         "accuracy",
         "f1_weighted",
     ] = "primary_metric"
-    regularizationGrid: str = Field(default="0.1, 1, 10", max_length=240)
+    regularizationGrid: str = Field(default="", max_length=240)
     forestDepthGrid: str = Field(default="none, 5", max_length=240)
     forestLeafGrid: str = Field(default="1, 5", max_length=240)
     forestTrees: int = Field(default=100, ge=10, le=2000)
@@ -987,10 +1000,14 @@ class PortableModelingValues(ContractModel):
     testMembershipColumn: str = Field(default="", max_length=160)
     testMembershipValue: str = Field(default="", max_length=240)
     primaryMetric: str = Field(default="", max_length=80)
-    permutations: int = Field(default=0, ge=0, le=1000)
-    exchangeability: bool = False
-    intervalIterations: int = Field(default=0, ge=0, le=5000)
+    permutations: int = Field(default=200, ge=0, le=1000)
+    permutationScheme: Literal["unrestricted", "group_level"] = "unrestricted"
+    exchangeability: bool = True
+    intervalIterations: int = Field(default=2000, ge=0, le=5000)
     correction: Literal["none", "holm", "fdr_bh"] = "holm"
+    compareSets: list[PortableFeatureSet] = Field(default_factory=list, max_length=4)
+    comparisonReference: str = Field(default="", max_length=80)
+    comparisonCandidate: str = Field(default="", max_length=80)
 
     @model_validator(mode="before")
     @classmethod

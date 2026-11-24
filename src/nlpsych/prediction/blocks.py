@@ -5,6 +5,24 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+# Derived-variable kinds produced by a model fitted on every row (including rows that later
+# serve as held-out or test data). Topic models cannot be refit inside each fold because
+# topic identities change between fits, so these are disclosed instead of refit.
+CORPUS_FITTED_KINDS = {"topic_assignment": "topic model"}
+
+
+def corpus_fitted_sources(column, derived_variables, seen=None):
+    """Kinds of full-corpus fits that a variable is, or is derived from."""
+    seen = set() if seen is None else seen
+    derived = derived_variables.get(column)
+    if derived is None or column in seen:
+        return set()
+    seen.add(column)
+    found = {derived.kind} & set(CORPUS_FITTED_KINDS)
+    for parent in derived.inputs:
+        found |= corpus_fitted_sources(parent, derived_variables, seen)
+    return found
+
 
 def build_predictor_blocks(
     frame: pd.DataFrame, definitions: dict, *, representations=None, derived_variables=None
@@ -18,6 +36,7 @@ def build_predictor_blocks(
             raise ValueError(f"Predictor variables are absent: {sorted(absent)}")
         direct = []
         factor_blocks = []
+        corpus_fitted = {}
         data = pd.DataFrame(index=frame.index)
         for column in variables:
             derived = derived_variables.get(column)
@@ -52,6 +71,9 @@ def build_predictor_blocks(
                     )
                 data[column] = frame[column]
                 direct.append(column)
+                sources = corpus_fitted_sources(column, derived_variables)
+                if sources:
+                    corpus_fitted[column] = sorted(CORPUS_FITTED_KINDS[k] for k in sources)
         for identifier in definition.get("representations", []):
             if identifier not in representations:
                 raise ValueError("A predictor representation is missing or stale.")
@@ -92,5 +114,6 @@ def build_predictor_blocks(
             raise ValueError(f"Predictor set {name!r} has no features.")
         data.attrs["direct_columns"] = list(dict.fromkeys(direct))
         data.attrs["factor_blocks"] = factor_blocks
+        data.attrs["corpus_fitted_columns"] = corpus_fitted
         output[name] = data
     return output

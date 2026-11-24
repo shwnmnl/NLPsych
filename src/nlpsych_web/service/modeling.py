@@ -10,12 +10,48 @@ import pandas as pd
 from nlpsych.shared import configuration_hash, json_safe
 
 from ..contracts import (
+    DEFAULT_PENALTY_CANDIDATES,
     AnalysisRunResponse,
     ModelingRunRequest,
 )
 from .core import (
     WebServiceError,
 )
+
+# Upper bound on estimated model fits for one request (permutation runs included).
+MAX_ESTIMATED_FITS = 250_000
+
+
+def estimate_modeling_fits(request: ModelingRunRequest, *, model_count: int) -> int:
+    """Approximate number of estimator fits a modeling request will perform.
+
+    Mirrors nlpsych.prediction: every outer fold fits each feature set plus two dummy
+    baselines; tuning multiplies a feature set's cost by candidates x inner folds, except
+    ridge regression on independent rows, whose leave-one-out search costs about one fit.
+    Each permutation reruns a single CV repeat for the feature sets only.
+    """
+    regression_ridge = (
+        request.estimator == "linear"
+        and request.task == "regression"
+        and not request.group_column
+        and not request.pca_component_values
+        and not request.select_k_values
+    )
+    if not request.tune or regression_ridge:
+        per_model = 1
+    else:
+        candidates = (
+            len(request.forest_max_depth) * len(request.forest_min_samples_leaf)
+            if request.estimator == "forest"
+            else len(request.regularization_values or [None] * DEFAULT_PENALTY_CANDIDATES)
+        )
+        candidates *= max(1, len(request.pca_component_values)) * max(
+            1, len(request.select_k_values)
+        )
+        per_model = candidates * request.inner_folds + 1
+    main = request.folds * request.repeats * (2 + model_count * per_model)
+    permutations = request.n_permutations * request.folds * model_count * per_model
+    return len(request.outcomes) * (main + permutations)
 
 
 class ModelingMixin:
@@ -249,29 +285,35 @@ class ModelingMixin:
             raise WebServiceError(
                 "modeling_invalid", "A selected representation is missing or stale."
             )
-        model_count = len(definitions)
-        tuning_candidates = (
-            len(request.forest_max_depth) * len(request.forest_min_samples_leaf)
-            if request.estimator == "forest"
-            else len(request.regularization_values)
-        )
-        tuning_candidates *= max(1, len(request.pca_component_values)) * max(
-            1, len(request.select_k_values)
-        )
-        fits_per_outer_partition = 2 + model_count * (
-            tuning_candidates * request.inner_folds + 1 if request.tune else 1
-        )
-        estimated_fits = (
-            len(request.outcomes)
-            * request.folds
-            * request.repeats
-            * fits_per_outer_partition
-            * (1 + request.n_permutations)
-        )
-        if estimated_fits > 4000:
+        estimated_fits = estimate_modeling_fits(request, model_count=len(definitions))
+        if estimated_fits > MAX_ESTIMATED_FITS:
             raise WebServiceError(
                 "modeling_resource_limit",
-                f"This request estimates {estimated_fits} fits including evidence runs; reduce folds, repeats, tuning, or permutations below the local limit of 4000.",
+                f"This request needs about {estimated_fits:,} model fits including permutation "
+                f"runs, above the local limit of {MAX_ESTIMATED_FITS:,}. Reduce outcomes, "
+                "feature sets, folds, repeats, tuning candidates or permutations.",
+            )
+        if request.n_permutations and request.permutation_scheme == "group_level":
+            if not request.group_column:
+                raise WebServiceError(
+                    "modeling_inference_invalid",
+                    "Group-level permutation needs the unit/group column that identifies participants.",
+                )
+            if request.evaluation_mode == "development_holdout":
+                raise WebServiceError(
+                    "modeling_inference_invalid",
+                    "Group-level permutation is available for all-data cross-validation only.",
+                )
+        if (
+            request.n_permutations
+            and request.permutation_scheme == "unrestricted"
+            and request.group_column
+            and request.evaluation_mode == "all_data_cv"
+        ):
+            raise WebServiceError(
+                "modeling_inference_invalid",
+                "Rows that share a group are not exchangeable one by one. Use group-level "
+                "permutation (when the outcome is constant within each group) or no permutation test.",
             )
         if request.evaluation_mode == "all_data_cv" and request.interval_iterations:
             raise WebServiceError(
@@ -436,10 +478,13 @@ class ModelingMixin:
                     if effective_task == "regression"
                     else {"balanced_accuracy", "accuracy", "f1_weighted"}
                 )
+                task_default = "r2" if effective_task == "regression" else "balanced_accuracy"
                 requested_tuning_metric = (
-                    effective_primary
+                    # Correlations can be reported but cannot rank penalties; fall back to the
+                    # task default when the primary metric is one.
+                    (effective_primary if effective_primary in task_metrics else task_default)
                     if request.tuning_metric == "primary_metric"
-                    else ("r2" if effective_task == "regression" else "balanced_accuracy")
+                    else task_default
                     if request.tuning_metric == "task_default"
                     else request.tuning_metric
                 )
@@ -466,7 +511,11 @@ class ModelingMixin:
                     parameter_name = (
                         "model__alpha" if effective_task == "regression" else "model__C"
                     )
-                    parameter_grid = {parameter_name: request.regularization_values}
+                    parameter_grid = (
+                        {parameter_name: request.regularization_values}
+                        if request.regularization_values
+                        else {}
+                    )
                     parameters = {}
                 if request.tune and request.pca_component_values:
                     parameter_grid["pca__n_components"] = request.pca_component_values
@@ -519,7 +568,9 @@ class ModelingMixin:
                         groups=groups,
                         primary_metric=effective_primary,
                         n_permutations=request.n_permutations,
-                        permutation_scheme="unrestricted" if request.n_permutations else None,
+                        permutation_scheme=request.permutation_scheme
+                        if request.n_permutations
+                        else None,
                         exchangeability_confirmed=request.exchangeability_confirmed,
                         correction=request.correction,
                         correction_family="predeclared experiment outcomes and predictor sets",
