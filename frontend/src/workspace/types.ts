@@ -267,12 +267,12 @@ export interface StructureDraft {
   dimensions: number;
   neighbors: number;
   minDist: number;
-  minClusterSize: number;
+  minClusterSize: number | null;
   minSamples: number | null;
   topWords: number;
   ngramMax: 1 | 2 | 3;
   minDf: number | null;
-  maxDf: number;
+  maxDf: number | null;
   stopWords: boolean;
   reduceFrequent: boolean;
   seed: number;
@@ -316,16 +316,16 @@ export const draftDefaults = {
     representationId: "",
     referenceId: "",
     candidateId: "",
-    reducer: "pca",
+    reducer: "umap",
     dimensions: 5,
     neighbors: 15,
     minDist: 0,
-    minClusterSize: 5,
+    minClusterSize: null,
     minSamples: null,
     topWords: 10,
     ngramMax: 2,
     minDf: null,
-    maxDf: 0.9,
+    maxDf: null,
     stopWords: true,
     reduceFrequent: true,
     seed: 42,

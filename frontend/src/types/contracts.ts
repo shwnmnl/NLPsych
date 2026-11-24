@@ -450,11 +450,11 @@ export interface StructureRunSpec {
   umap_n_neighbors: number;
   umap_min_dist: number;
   umap_metric: "cosine" | "euclidean";
-  hdbscan_min_cluster_size: number;
+  hdbscan_min_cluster_size: number | null;
   hdbscan_min_samples: number | null;
   top_n_words: number;
   ngram_range: [number, number];
-  vectorizer_stop_words: "english" | null;
+  vectorizer_stop_words: "auto" | "english" | null;
   vectorizer_min_df: number | null;
   vectorizer_max_df: number | null;
   vectorizer_strip_accents: "unicode" | "ascii" | null;

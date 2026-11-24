@@ -529,18 +529,20 @@ class RepresentationComparisonRequest(ContractModel):
 class StructureRunRequest(ContractModel):
     representation_id: str
     name: str = Field(default="Topic discovery", min_length=1, max_length=120)
-    cluster_reduce_method: Literal["pca", "umap"] = "pca"
+    cluster_reduce_method: Literal["pca", "umap"] = "umap"
     cluster_reduce_n_components: int = Field(default=5, ge=1)
     umap_n_neighbors: int = Field(default=15, ge=2)
     umap_min_dist: float = Field(default=0, ge=0, le=1)
     umap_metric: Literal["cosine", "euclidean"] = "cosine"
-    hdbscan_min_cluster_size: int = Field(default=5, ge=2)
+    # None: 2% of documents, kept between 5 and 50 (see structure.topic_model).
+    hdbscan_min_cluster_size: int | None = Field(default=None, ge=2)
     hdbscan_min_samples: int | None = Field(default=None, ge=1)
     top_n_words: int = Field(default=10, ge=2, le=50)
     ngram_range: tuple[int, int] = (1, 2)
-    vectorizer_stop_words: Literal["english"] | None = "english"
+    # auto: English stop words unless the text columns are known to be in another language.
+    vectorizer_stop_words: Literal["auto", "english"] | None = "auto"
     vectorizer_min_df: int | None = Field(default=None, ge=1)
-    vectorizer_max_df: float | None = Field(default=0.9, gt=0, le=1)
+    vectorizer_max_df: float | None = Field(default=None, gt=0, le=1)
     vectorizer_strip_accents: Literal["unicode", "ascii"] | None = "unicode"
     reduce_frequent_words: bool = True
     calculate_probabilities: bool = True
@@ -938,16 +940,16 @@ class PortableStructureValues(ContractModel):
     representationId: str = Field(default="", max_length=100)
     referenceId: str = Field(default="", max_length=100)
     candidateId: str = Field(default="", max_length=100)
-    reducer: Literal["pca", "umap"] = "pca"
+    reducer: Literal["pca", "umap"] = "umap"
     dimensions: int = Field(default=5, ge=1, le=500)
     neighbors: int = Field(default=15, ge=2, le=1000)
     minDist: float = Field(default=0, ge=0, le=1)
-    minClusterSize: int = Field(default=5, ge=2)
+    minClusterSize: int | None = Field(default=None, ge=2)
     minSamples: int | None = Field(default=None, ge=1)
     topWords: int = Field(default=10, ge=1, le=100)
     ngramMax: Literal[1, 2, 3] = 2
     minDf: float | None = Field(default=None, ge=0)
-    maxDf: float = Field(default=0.9, gt=0, le=1)
+    maxDf: float | None = Field(default=None, gt=0, le=1)
     stopWords: bool = True
     reduceFrequent: bool = True
     seed: int = Field(default=42, ge=0)

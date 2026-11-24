@@ -22,6 +22,17 @@ from .core import (
 )
 
 
+def _stop_words_for(project, text_columns) -> str | None:
+    """English stop words unless every text column is known to be in another language."""
+    languages = {
+        project.text_languages[column].language
+        for column in text_columns
+        if column in project.text_languages
+    }
+    known = languages - {"", "xx"}
+    return None if known and "English" not in known else "english"
+
+
 class StructureMixin:
     """Topic discovery, topic figures, annotations, comparison and stability. Mixed into WebProjectService."""
 
@@ -44,6 +55,10 @@ class StructureMixin:
                 "Topic discovery requires an explicitly verified saved representation; provisional previews and prepared display fixtures are not clustering input.",
             )
         settings = request.model_dump(exclude={"representation_id", "name", "expected_revision"})
+        if settings["vectorizer_stop_words"] == "auto":
+            settings["vectorizer_stop_words"] = _stop_words_for(
+                project, representation.result.inputs
+            )
         try:
             result = fit_structure(
                 representation.result.results["texts"],

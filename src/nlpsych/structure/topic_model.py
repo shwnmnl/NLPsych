@@ -62,13 +62,30 @@ def _require_topic_modeling_dependencies(
         )
 
 
+def default_min_cluster_size(n_docs: int) -> int:
+    """Default smallest topic size: 2% of documents, kept between 5 and 50.
+
+    A heuristic starting point, not a validated optimum: the guided solution search compares
+    nearby values. Fixed BERTopic defaults (10) give many tiny topics in large datasets and
+    too few documents per topic in small ones.
+    """
+    return int(min(50, max(5, round(0.02 * int(n_docs)))))
+
+
 def _resolved_min_df(
     n_docs: int,
     vectorizer_min_df: Optional[int | float],
 ) -> int | float:
+    """Minimum document frequency for the topic-word vectorizer.
+
+    BERTopic fits this vectorizer on one concatenated document *per topic*, not on the
+    individual responses, so min_df and max_df count topics. The default keeps every word
+    (min_df=1): requiring a word to appear in two topics would discard exactly the words that
+    distinguish a topic, and with few topics can leave no vocabulary at all.
+    """
     if vectorizer_min_df is not None:
         return vectorizer_min_df
-    return 2 if int(n_docs) >= 20 else 1
+    return 1
 
 
 def _build_vectorizer_model(
@@ -77,7 +94,7 @@ def _build_vectorizer_model(
     ngram_range: tuple[int, int],
     vectorizer_stop_words: str | list[str] | None = "english",
     vectorizer_min_df: Optional[int | float] = None,
-    vectorizer_max_df: Optional[int | float] = 0.9,
+    vectorizer_max_df: Optional[int | float] = None,
     vectorizer_strip_accents: Optional[str] = "unicode",
 ) -> CountVectorizer:
     kwargs: dict[str, Any] = {
@@ -413,13 +430,13 @@ def fit_topic_model(
     umap_n_components: int = 5,
     umap_min_dist: float = 0.0,
     umap_metric: str = "cosine",
-    hdbscan_min_cluster_size: int = 10,
+    hdbscan_min_cluster_size: Optional[int] = None,
     hdbscan_min_samples: Optional[int] = None,
     top_n_words: int = 10,
     ngram_range: tuple[int, int] = (1, 2),
     vectorizer_stop_words: str | list[str] | None = "english",
     vectorizer_min_df: Optional[int | float] = None,
-    vectorizer_max_df: Optional[int | float] = 0.9,
+    vectorizer_max_df: Optional[int | float] = None,
     vectorizer_strip_accents: Optional[str] = "unicode",
     reduce_frequent_words: bool = True,
     calculate_probabilities: bool = True,
@@ -472,7 +489,11 @@ def fit_topic_model(
     )
 
     hdbscan_kwargs: dict[str, Any] = {
-        "min_cluster_size": int(hdbscan_min_cluster_size),
+        "min_cluster_size": int(
+            hdbscan_min_cluster_size
+            if hdbscan_min_cluster_size is not None
+            else default_min_cluster_size(len(text_list))
+        ),
         "metric": "euclidean",
         "cluster_selection_method": "eom",
         "prediction_data": True,

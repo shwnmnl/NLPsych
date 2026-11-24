@@ -297,6 +297,11 @@ def fit_structure(
             [ids[position] for position in positions],
         )
     configuration = resolved_settings(settings)
+    if configuration["hdbscan_min_cluster_size"] is None:
+        from .topic_model import default_min_cluster_size
+
+        # Record the actual value used, so the saved result is reproducible as stated.
+        configuration["hdbscan_min_cluster_size"] = default_min_cluster_size(len(texts))
     _validate_settings(configuration, embeddings)
     fitted = (fitter or fit_topic_model)(texts, embeddings, **configuration)
     return _result(texts, embeddings, metadata, ids, configuration, fitted, inputs, provenance)

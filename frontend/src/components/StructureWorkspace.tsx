@@ -178,17 +178,25 @@ export function StructureWorkspace({
     (representationDetail?.view.metrics ?? []).map((item) => [item.label, item.value]),
   );
   const verified = representationDetail?.provenance.verification_status === "verified";
+  const documentCount = Number(
+    (representationDetail?.view.metrics ?? []).find((item) => item.label === "Observations")
+      ?.value ?? 0,
+  );
+  // Mirrors default_min_cluster_size in nlpsych/structure/topic_model.py.
+  const automaticMinClusterSize = documentCount
+    ? Math.min(50, Math.max(5, Math.round(0.02 * documentCount)))
+    : null;
   const effectiveSettings = {
     cluster_reduce_method: values.reducer,
     cluster_reduce_n_components: values.dimensions,
     umap_n_neighbors: values.neighbors,
     umap_min_dist: values.minDist,
     umap_metric: "cosine" as const,
-    hdbscan_min_cluster_size: values.minClusterSize,
+    hdbscan_min_cluster_size: values.minClusterSize ?? automaticMinClusterSize,
     hdbscan_min_samples: values.minSamples,
     top_n_words: values.topWords,
     ngram_range: [1, values.ngramMax],
-    vectorizer_stop_words: values.stopWords ? ("english" as const) : null,
+    vectorizer_stop_words: values.stopWords ? ("auto" as const) : null,
     vectorizer_min_df: values.minDf,
     vectorizer_max_df: values.maxDf,
     vectorizer_strip_accents: "unicode" as const,
@@ -215,7 +223,7 @@ export function StructureWorkspace({
       ? "UMAP/Numba is unavailable. Choose PCA explicitly or repair the runtime; no substitution will occur."
       : "",
     documents > 0 && documents < 4 ? "At least four eligible texts are required." : "",
-    documents > 0 && values.minClusterSize > documents
+    documents > 0 && (values.minClusterSize ?? 0) > documents
       ? "Minimum cluster size cannot exceed eligible documents."
       : "",
     dimensions > 0 && values.dimensions > Math.min(documents, dimensions)
@@ -457,13 +465,20 @@ export function StructureWorkspace({
                   />
                 </label>
                 <label>
-                  Minimum cluster size
+                  Smallest topic size
                   <input
                     type="number"
                     min="2"
-                    value={values.minClusterSize}
+                    placeholder={
+                      automaticMinClusterSize
+                        ? `Automatic (${automaticMinClusterSize})`
+                        : "Automatic"
+                    }
+                    value={values.minClusterSize ?? ""}
                     onChange={(event) =>
-                      draft.update({ minClusterSize: Number(event.target.value) })
+                      draft.update({
+                        minClusterSize: event.target.value ? Number(event.target.value) : null,
+                      })
                     }
                   />
                 </label>
@@ -568,8 +583,13 @@ export function StructureWorkspace({
                     min=".1"
                     max="1"
                     step=".05"
-                    value={values.maxDf}
-                    onChange={(event) => draft.update({ maxDf: Number(event.target.value) })}
+                    placeholder="No limit"
+                    value={values.maxDf ?? ""}
+                    onChange={(event) =>
+                      draft.update({
+                        maxDf: event.target.value ? Number(event.target.value) : null,
+                      })
+                    }
                   />
                 </label>
               </div>
@@ -579,7 +599,7 @@ export function StructureWorkspace({
                   checked={values.stopWords}
                   onChange={(event) => draft.update({ stopWords: event.target.checked })}
                 />
-                English stop-word removal
+                Remove common words (English stop words unless the text is in another language)
               </label>
               <label className="check">
                 <input
@@ -607,7 +627,10 @@ export function StructureWorkspace({
               </div>
               <div>
                 <dt>Clustering</dt>
-                <dd>HDBSCAN · min {values.minClusterSize}</dd>
+                <dd>
+                  HDBSCAN · smallest topic{" "}
+                  {values.minClusterSize ?? automaticMinClusterSize ?? "automatic"}
+                </dd>
               </div>
               <div>
                 <dt>Seed</dt>
