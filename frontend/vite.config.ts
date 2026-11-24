@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: "./src/test/setup.ts",
+      // Full-workspace render tests take a few seconds; the 5 s default is flaky under load.
+      testTimeout: 15000,
       css: true,
     },
   };

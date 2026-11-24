@@ -520,7 +520,7 @@ export interface ModelingRunSpec {
     | "balanced_accuracy"
     | "accuracy"
     | "f1_weighted";
-  regularization_values: number[];
+  regularization_values: number[] | null;
   forest_max_depth: Array<number | null>;
   forest_min_samples_leaf: number[];
   forest_n_estimators: number;
@@ -530,6 +530,7 @@ export interface ModelingRunSpec {
   primary_metric: string | null;
   test_fraction: number;
   n_permutations: number;
+  permutation_scheme: "unrestricted" | "group_level";
   test_membership_column: string | null;
   test_membership_value: string | null;
   exchangeability_confirmed: boolean;

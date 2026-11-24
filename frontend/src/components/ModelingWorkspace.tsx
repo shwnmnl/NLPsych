@@ -10,6 +10,8 @@ import type {
   SavedFigureAppearance,
 } from "../types/contracts";
 import { useActivityDraft } from "../workspace/DraftStore";
+import { featureSetPresets, featureSetProblems, ModelingFeatureSets } from "./ModelingFeatureSets";
+import { inferencePlan, ModelingInferencePlan } from "./ModelingInferencePlan";
 import { draftDefaults, type ModelingDraft } from "../workspace/types";
 
 const Plot = createPlotlyComponent(Plotly);
@@ -62,6 +64,9 @@ const validDepthGrid = (value: string) =>
       (Number.isInteger(Number(item)) && Number(item) > 0),
   );
 const unique = <T,>(items: T[]) => [...new Set(items)];
+// Keep in sync with nlpsych_web/contracts.py and nlpsych_web/service/modeling.py.
+const DEFAULT_PENALTY_CANDIDATES = 17;
+const MAX_ESTIMATED_FITS = 250_000;
 
 export function ModelingWorkspace({
   source,
@@ -108,9 +113,11 @@ export function ModelingWorkspace({
     testMembershipValue,
     primaryMetric,
     permutations,
+    permutationScheme,
     exchangeability,
     intervalIterations,
     correction,
+    compareSets,
   } = values;
   const [outcomeQuery, setOutcomeQuery] = useState("");
   const [predictorQuery, setPredictorQuery] = useState("");
@@ -182,7 +189,7 @@ export function ModelingWorkspace({
   const estimatorCandidates =
     estimator === "forest"
       ? forestDepthValues.length * forestLeafValues.length
-      : regularizationValues.length;
+      : regularizationValues.length || DEFAULT_PENALTY_CANDIDATES;
   const tuningCandidates =
     estimatorCandidates * Math.max(1, pcaValues.length) * Math.max(1, selectKValues.length);
   const tuningObjectiveOptions =
@@ -192,21 +199,40 @@ export function ModelingWorkspace({
         ? ["balanced_accuracy", "accuracy", "f1_weighted"]
         : [];
   const selectedMetricForTuning =
-    tuningMetric === "primary_metric"
-      ? primaryMetric ||
-        (evaluationMode === "development_holdout"
-          ? task === "classification"
-            ? "accuracy"
-            : "mae"
-          : task === "classification"
-            ? "balanced_accuracy"
-            : "r2")
-      : tuningMetric;
-  const blockCount = compareMode ? 3 : 1;
-  const fitsPerOuterPartition =
-    2 + blockCount * (tune ? Math.max(1, tuningCandidates) * innerFolds + 1 : 1);
+    tuningMetric === "primary_metric" && ["pearson", "spearman"].includes(primaryMetric)
+      ? "r2"
+      : tuningMetric === "primary_metric"
+        ? primaryMetric ||
+          (evaluationMode === "development_holdout"
+            ? task === "classification"
+              ? "accuracy"
+              : "mae"
+            : task === "classification"
+              ? "balanced_accuracy"
+              : "r2")
+        : tuningMetric;
+  const plan = inferencePlan(values);
+  const permutationsRun = plan[0].runs ? permutations : 0;
+  const comparisonReference = compareSets.some((set) => set.name === values.comparisonReference)
+    ? values.comparisonReference
+    : (compareSets[0]?.name ?? "");
+  const comparisonCandidate = compareSets.some((set) => set.name === values.comparisonCandidate)
+    ? values.comparisonCandidate
+    : (compareSets.at(-1)?.name ?? "");
+  // Mirrors estimate_modeling_fits in nlpsych_web/service/modeling.py.
+  const modelCount = compareMode ? compareSets.length : 1;
+  const ridgeLeaveOneOut =
+    estimator === "linear" &&
+    task === "regression" &&
+    !groupColumn &&
+    !pcaValues.length &&
+    !selectKValues.length;
+  const perModelFits =
+    !tune || ridgeLeaveOneOut ? 1 : Math.max(1, tuningCandidates) * innerFolds + 1;
   const estimatedFits =
-    outcomes.length * folds * repeats * fitsPerOuterPartition * (1 + permutations);
+    outcomes.length *
+    (folds * repeats * (2 + modelCount * perModelFits) +
+      permutationsRun * folds * modelCount * perModelFits);
   const preflight = [
     !outcomes.length ? "Select at least one outcome." : "",
     outcomes.length > 0 && !taskConfirmed
@@ -231,7 +257,10 @@ export function ModelingWorkspace({
       ? "Linear SVC is a classification estimator; choose linear/ridge, lasso, or forest."
       : "",
     tune && tuningCandidates < 1 ? "Enter at least one valid positive tuning candidate." : "",
-    tune && estimator !== "forest" && !validPositiveGrid(regularizationGrid)
+    tune &&
+    estimator !== "forest" &&
+    regularizationGrid.trim() &&
+    !validPositiveGrid(regularizationGrid)
       ? "Enter regularization candidates as comma-separated positive numbers."
       : "",
     tune && estimator === "forest" && !validDepthGrid(forestDepthGrid)
@@ -252,10 +281,7 @@ export function ModelingWorkspace({
     Math.max(...pcaValues) > Math.min(...selectKValues)
       ? "Every PCA dimension candidate must be no larger than every retained-feature candidate in the combined search."
       : "",
-    tune && tuningCandidates > 40 ? "Limit the tuning search to 40 candidate combinations." : "",
-    tune && tuningMetric === "primary_metric" && ["pearson", "spearman"].includes(primaryMetric)
-      ? "Correlation can be reported, but it is not available as a tuning objective. Choose a supported tuning objective."
-      : "",
+    tune && tuningCandidates > 60 ? "Limit the tuning search to 60 candidate combinations." : "",
     tune &&
     task !== "auto" &&
     !["primary_metric", "task_default", ...tuningObjectiveOptions].includes(tuningMetric)
@@ -270,25 +296,24 @@ export function ModelingWorkspace({
     groupColumn && !["group", "stratified_group"].includes(scheme)
       ? "Choose a grouped validation scheme or clear the unit/group column."
       : "",
-    permutations > 0 && !primaryMetric
-      ? "Predeclare the primary metric before requesting permutation evidence."
-      : "",
-    !predictors.length && !representationId
+    !compareMode && !predictors.length && !representationId
       ? "Select variables or a saved representation as predictors."
       : "",
-    compareMode && (!predictors.length || !representationId)
-      ? "A predictor-block comparison needs covariates and one saved representation."
-      : "",
+    compareMode && outcomes.length !== 1 ? "Comparing feature sets uses exactly one outcome." : "",
+    ...(compareMode
+      ? featureSetProblems(compareSets, predictors.length, comparisonReference, comparisonCandidate)
+      : []),
+
     testMembershipColumn && predictors.includes(testMembershipColumn)
       ? "The test-membership column cannot also be a predictor."
       : "",
-    grouped && permutations > 0
-      ? "Permutation evidence is not available for grouped/repeated observations."
+
+    permutationsRun > 0 && !exchangeability
+      ? "Confirm the independence assumption for the permutation test, or set permutations to 0."
       : "",
-    permutations > 0 && !exchangeability
-      ? "Confirm IID label exchangeability before requesting permutation evidence."
+    estimatedFits > MAX_ESTIMATED_FITS
+      ? `About ${estimatedFits.toLocaleString()} model fits exceeds the local limit of ${MAX_ESTIMATED_FITS.toLocaleString()}; reduce outcomes, feature sets, folds, repeats or permutations.`
       : "",
-    estimatedFits > 4000 ? "The estimated fit count exceeds the local safety limit of 4,000." : "",
   ].filter(Boolean);
 
   if (review === undefined)
@@ -299,7 +324,14 @@ export function ModelingWorkspace({
     );
   if (review === null || eligible.length < 2) return null;
 
-  const updatePurpose = (next: ModelingDraft["purpose"]) => draft.update({ purpose: next });
+  const updatePurpose = (next: ModelingDraft["purpose"]) => {
+    if (next === "predict") return draft.update({ purpose: next });
+    draft.update({
+      purpose: next,
+      outcomes: outcomes.slice(0, 1),
+      compareSets: compareSets.length ? compareSets : featureSetPresets(representations)[0].sets,
+    });
+  };
   const updateOutcomes = (next: string[]) => {
     const selected = next
       .map((name) => eligible.find((item) => item.name === name))
@@ -360,11 +392,11 @@ export function ModelingWorkspace({
     draft.mark("running");
     const representationList = representationId ? [representationId] : [];
     const predictorSets = compareMode
-      ? [
-          { name: "Covariates", variables: predictors, representations: [] },
-          { name: "Embeddings", variables: [], representations: representationList },
-          { name: "Combined", variables: predictors, representations: representationList },
-        ]
+      ? compareSets.map((set) => ({
+          name: set.name.trim(),
+          variables: set.covariates ? predictors : [],
+          representations: set.representationId ? [set.representationId] : [],
+        }))
       : [
           {
             name: representationId && !predictors.length ? "Representation" : "Primary",
@@ -397,7 +429,7 @@ export function ModelingWorkspace({
         seed,
         primary_metric: primaryMetric || null,
         tuning_metric: tuningMetric,
-        regularization_values: regularizationValues.length ? regularizationValues : [0.1, 1, 10],
+        regularization_values: regularizationValues.length ? regularizationValues : null,
         forest_max_depth: forestDepthValues.length ? forestDepthValues : [null, 5],
         forest_min_samples_leaf: forestLeafValues.length ? forestLeafValues : [1, 5],
         forest_n_estimators: forestTrees,
@@ -405,15 +437,17 @@ export function ModelingWorkspace({
         select_k_values: tune ? selectKValues : [],
         feature_selection_method: featureSelectionMethod,
         test_fraction: testFraction,
-        n_permutations: permutations,
+        n_permutations: permutationsRun,
+        permutation_scheme: permutationScheme,
         exchangeability_confirmed: exchangeability,
         test_membership_column: testMembershipColumn || null,
         test_membership_value: testMembershipValue || null,
-        interval_iterations: intervalIterations,
+        interval_iterations:
+          evaluationMode === "development_holdout" && plan[1]?.runs ? intervalIterations : 0,
         confidence: 0.95,
         correction,
-        comparison_reference: compareMode ? "Covariates" : null,
-        comparison_candidate: compareMode ? "Combined" : null,
+        comparison_reference: compareMode ? comparisonReference : null,
+        comparison_candidate: compareMode ? comparisonCandidate : null,
         expected_revision: review!.revision,
       });
       if (response) {
@@ -513,15 +547,15 @@ export function ModelingWorkspace({
           onClick={() => updatePurpose("predict")}
         >
           <strong>Predict outcome(s)</strong>
-          <span>Fit one or more target-specific models</span>
+          <span>One set of predictors · up to six outcomes</span>
         </button>
         <button
           className={purpose === "compare" ? "active" : ""}
           aria-pressed={purpose === "compare"}
           onClick={() => updatePurpose("compare")}
         >
-          <strong>Compare predictor blocks</strong>
-          <span>Covariates, embeddings and combined</span>
+          <strong>Compare feature sets</strong>
+          <span>One outcome · two to four sets of predictors</span>
         </button>
       </div>
 
@@ -587,7 +621,10 @@ export function ModelingWorkspace({
                         aria-label={`Outcome ${column.name}`}
                         type="checkbox"
                         checked={outcomes.includes(column.name)}
-                        disabled={!outcomes.includes(column.name) && outcomes.length >= 6}
+                        disabled={
+                          !outcomes.includes(column.name) &&
+                          outcomes.length >= (compareMode ? 1 : 6)
+                        }
                         onChange={(event) =>
                           updateOutcomes(toggle(outcomes, column.name, event.target.checked))
                         }
@@ -621,7 +658,7 @@ export function ModelingWorkspace({
               )}
               <>
                 <div className="selected-inputs">
-                  <span>Predictors</span>
+                  <span>{compareMode ? "Covariates" : "Predictors"}</span>
                   <div>
                     {predictors.map((name) => (
                       <button
@@ -636,7 +673,7 @@ export function ModelingWorkspace({
                         <i>×</i>
                       </button>
                     ))}
-                    {selectedRepresentation && (
+                    {!compareMode && selectedRepresentation && (
                       <button
                         className="selection-chip representation"
                         onClick={() => draft.update({ representationId: "" })}
@@ -649,7 +686,9 @@ export function ModelingWorkspace({
                   </div>
                 </div>
                 <details className="model-picker">
-                  <summary>Choose predictor sources</summary>
+                  <summary>
+                    {compareMode ? "Choose covariates" : "Choose predictor sources"}
+                  </summary>
                   <div className="picker-toolbar">
                     <label>
                       Search variables
@@ -680,28 +719,36 @@ export function ModelingWorkspace({
                       </label>
                     ))}
                   </div>
-                  <label className="model-field">
-                    Saved text representation
-                    <select
-                      value={representationId}
-                      onChange={(event) => draft.update({ representationId: event.target.value })}
-                    >
-                      <option value="">None</option>
-                      {representations.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {!compareMode && (
+                    <label className="model-field">
+                      Saved text representation
+                      <select
+                        value={representationId}
+                        onChange={(event) => draft.update({ representationId: event.target.value })}
+                      >
+                        <option value="">None</option>
+                        {representations.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </details>
               </>
               {compareMode && (
-                <p className="model-context-note">
-                  Covariates, embeddings and their combined model use the same eligible observations
-                  and evaluation boundary. Combined versus covariates is the predeclared incremental
-                  comparison.
-                </p>
+                <ModelingFeatureSets
+                  sets={compareSets}
+                  representations={representations.map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                  }))}
+                  covariateCount={predictors.length}
+                  reference={comparisonReference}
+                  candidate={comparisonCandidate}
+                  onChange={draft.update}
+                />
               )}
             </div>
           </section>
@@ -954,7 +1001,7 @@ export function ModelingWorkspace({
                     <small>
                       {tune
                         ? `${tuningCandidates || 0} candidate${tuningCandidates === 1 ? "" : "s"} selected independently inside each outer-training partition.`
-                        : "Off: the estimator uses its recorded fixed defaults. Turn on to compare a small grid inside each training partition."}
+                        : "Off: the estimator uses fixed library defaults, which can badly under-regularize text embeddings. Recommended: on."}
                     </small>
                   </span>
                 </label>
@@ -973,7 +1020,7 @@ export function ModelingWorkspace({
                         draft.update({
                           innerFolds: 3,
                           tuningMetric: "primary_metric",
-                          regularizationGrid: "0.1, 1, 10",
+                          regularizationGrid: "",
                           forestDepthGrid: "none, 5",
                           forestLeafGrid: "1, 5",
                           forestTrees: 100,
@@ -1079,7 +1126,7 @@ export function ModelingWorkspace({
                             onChange={(event) =>
                               draft.update({ regularizationGrid: event.target.value })
                             }
-                            placeholder="0.1, 1, 10"
+                            placeholder="Blank: wide default grid (17 values)"
                           />
                         </label>
                       )}
@@ -1182,94 +1229,7 @@ export function ModelingWorkspace({
             </div>
           </section>
 
-          <details className="model-evidence card">
-            <summary>
-              <span>
-                <i>4</i>
-                <span>
-                  <strong>Statistical evidence</strong>
-                  <small>
-                    {compareMode
-                      ? "Predeclared incremental comparison"
-                      : "Optional · off by default"}
-                  </small>
-                </span>
-              </span>
-              <b>
-                {compareMode || permutations || intervalIterations ? "Configured" : "Not requested"}
-              </b>
-            </summary>
-            <div className="model-evidence-body">
-              <p>
-                {compareMode
-                  ? "Combined versus covariates uses the design-appropriate paired comparison. Overall outcome permutation remains a separate no-predictive-association test."
-                  : "Evidence is available only for supported IID designs and a predeclared metric. Overall permutation tests do not test differences between models."}
-              </p>
-              <div className="model-fields">
-                <label>
-                  Permutations
-                  <input
-                    type="number"
-                    min="0"
-                    max="1000"
-                    disabled={grouped}
-                    value={permutations}
-                    onChange={(event) => draft.update({ permutations: Number(event.target.value) })}
-                  />
-                </label>
-                <label>
-                  Correction
-                  <select
-                    value={correction}
-                    onChange={(event) =>
-                      draft.update({
-                        correction: event.target.value as ModelingRunSpec["correction"],
-                      })
-                    }
-                  >
-                    <option value="holm">Holm</option>
-                    <option value="fdr_bh">Benjamini–Hochberg</option>
-                    <option value="none">None</option>
-                  </select>
-                </label>
-                {evaluationMode === "development_holdout" && (
-                  <label>
-                    Interval draws
-                    <input
-                      type="number"
-                      min="0"
-                      max="5000"
-                      step="100"
-                      disabled={grouped}
-                      value={intervalIterations}
-                      onChange={(event) =>
-                        draft.update({ intervalIterations: Number(event.target.value) })
-                      }
-                    />
-                  </label>
-                )}
-              </div>
-              {permutations > 0 && (
-                <label className="check model-check">
-                  <input
-                    type="checkbox"
-                    checked={exchangeability}
-                    onChange={(event) => draft.update({ exchangeability: event.target.checked })}
-                  />
-                  <span>
-                    <strong>Confirm IID label exchangeability</strong>
-                    <small>Required for the selected unrestricted permutation procedure.</small>
-                  </span>
-                </label>
-              )}
-              {grouped && (
-                <p className="inline-note">
-                  Grouped/repeated-observation permutation and sampling intervals are unavailable
-                  because no design-specific routine is validated.
-                </p>
-              )}
-            </div>
-          </details>
+          <ModelingInferencePlan values={values} update={draft.update} />
         </div>
 
         <aside className="model-recipe card" aria-label="Experiment recipe">
@@ -1284,7 +1244,7 @@ export function ModelingWorkspace({
           <dl>
             <div>
               <dt>Purpose</dt>
-              <dd>{purpose === "predict" ? "Predict outcomes" : "Compare blocks"}</dd>
+              <dd>{purpose === "predict" ? "Predict outcomes" : "Compare feature sets"}</dd>
             </div>
             <div>
               <dt>Outcomes</dt>
@@ -1316,7 +1276,9 @@ export function ModelingWorkspace({
             <div>
               <dt>Sources</dt>
               <dd>
-                {`${predictors.length} variables${selectedRepresentation ? " + representation" : ""}`}
+                {compareMode
+                  ? `${compareSets.length} feature sets · ${comparisonCandidate} vs ${comparisonReference}`
+                  : `${predictors.length} variables${selectedRepresentation ? " + representation" : ""}`}
               </dd>
             </div>
             <div>
@@ -1355,11 +1317,9 @@ export function ModelingWorkspace({
             <div>
               <dt>Evidence</dt>
               <dd>
-                {compareMode
-                  ? `Incremental comparison${permutations ? ` + ${permutations} permutations` : ""}`
-                  : permutations
-                    ? `${permutations} permutations`
-                    : "Not requested"}
+                {plan.some((test) => test.runs)
+                  ? `${plan.filter((test) => test.runs).length} planned · ${correction === "none" ? "uncorrected" : correction === "holm" ? "Holm" : "BH"} correction`
+                  : "Descriptive only"}
               </dd>
             </div>
             <div>

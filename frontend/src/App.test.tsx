@@ -1059,7 +1059,8 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByLabelText("Outcome score"));
     fireEvent.click(screen.getByText("Choose predictor sources"));
     fireEvent.click(screen.getByLabelText("Predictor age"));
-    fireEvent.click(screen.getByRole("checkbox", { name: /Nested hyperparameter tuning/ }));
+    // Tuning is on by default; the advanced controls refine the search.
+    expect(screen.getByRole("checkbox", { name: /Nested hyperparameter tuning/ })).toBeChecked();
     fireEvent.click(screen.getByText("Advanced training controls"));
     fireEvent.change(screen.getByLabelText("Inner tuning folds"), { target: { value: "4" } });
     fireEvent.change(screen.getByLabelText("Tuning objective"), { target: { value: "mae" } });
@@ -1084,6 +1085,10 @@ describe("object workspace", () => {
         validation_scheme: "kfold",
         predictor_sets: [{ name: "Primary", variables: ["age"], representations: [] }],
         tune: true,
+        repeats: 5,
+        n_permutations: 200,
+        permutation_scheme: "unrestricted",
+        exchangeability_confirmed: true,
         inner_folds: 4,
         tuning_metric: "mae",
         regularization_values: [0.05, 0.5],
@@ -1097,7 +1102,7 @@ describe("object workspace", () => {
     expect(screen.getByText("0.420")).toBeInTheDocument();
   });
 
-  it("submits three matched blocks, stable test membership, and corrected metric names", async () => {
+  it("compares user-defined feature sets with stable test membership and corrected metric names", async () => {
     const source = fixtureSource();
     const representation = (fixture as unknown as WorkspaceBundle).project.objects.find(
       (item) => item.kind === "representation",
@@ -1174,14 +1179,12 @@ describe("object workspace", () => {
       </DraftProvider>,
     );
     await screen.findByRole("heading", { name: "Predictive modeling" });
-    fireEvent.click(screen.getByRole("button", { name: /Compare predictor blocks/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Compare feature sets/ }));
     fireEvent.click(screen.getByText("Choose outcomes"));
     fireEvent.click(screen.getByLabelText("Outcome score"));
-    fireEvent.click(screen.getByText("Choose predictor sources"));
+    fireEvent.click(screen.getByText("Choose covariates"));
     fireEvent.click(screen.getByLabelText("Predictor age"));
-    fireEvent.change(screen.getByLabelText("Saved text representation"), {
-      target: { value: representation!.id },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Covariates vs text vs both" }));
     fireEvent.click(screen.getByRole("button", { name: /Development \+ protected test/ }));
     fireEvent.change(screen.getByLabelText("Test membership column"), {
       target: { value: "test_set" },
@@ -1196,11 +1199,14 @@ describe("object workspace", () => {
         test_membership_column: "test_set",
         test_membership_value: "test",
         comparison_reference: "Covariates",
-        comparison_candidate: "Combined",
+        comparison_candidate: "Covariates + text",
+        // A protected test set uses the cheap test-set permutation and bootstrap interval.
+        n_permutations: 200,
+        interval_iterations: 2000,
         predictor_sets: [
           { name: "Covariates", variables: ["age"], representations: [] },
-          { name: "Embeddings", variables: [], representations: [representation!.id] },
-          { name: "Combined", variables: ["age"], representations: [representation!.id] },
+          { name: "Text", variables: [], representations: [representation!.id] },
+          { name: "Covariates + text", variables: ["age"], representations: [representation!.id] },
         ],
       }),
     );

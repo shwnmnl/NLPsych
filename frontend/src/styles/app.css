@@ -2975,6 +2975,71 @@ input::placeholder {
   font-size: var(--font-size-2);
   font-weight: 680;
 }
+/* Modeling: statistical-test plan and feature-set comparison editor. */
+.inference-plan {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inference-plan li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+.inference-plan li span {
+  grid-column: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+}
+.inference-plan li em {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: var(--font-size-1);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+.inference-plan li.runs em {
+  color: var(--color-success);
+}
+.inference-plan li.unavailable {
+  background: transparent;
+}
+.feature-sets {
+  display: grid;
+  gap: var(--space-2);
+}
+.feature-set-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Wraps instead of a fixed grid: the modeling column is often narrow inside the stack. */
+.feature-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.feature-set-row > input,
+.feature-set-row > select {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.feature-set-row > .check {
+  white-space: nowrap;
+}
+
 .model-context-note {
   margin: 0;
   padding-left: 11px;

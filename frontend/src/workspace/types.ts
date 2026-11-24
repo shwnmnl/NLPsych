@@ -202,6 +202,12 @@ export interface LanguageDraft {
   method: "pca" | "umap" | "tsne";
 }
 
+export interface FeatureSetDraft {
+  name: string;
+  covariates: boolean;
+  representationId: string;
+}
+
 export interface ModelingDraft {
   purpose: "predict" | "compare";
   outcomes: string[];
@@ -243,9 +249,13 @@ export interface ModelingDraft {
   testMembershipValue: string;
   primaryMetric: string;
   permutations: number;
+  permutationScheme: "unrestricted" | "group_level";
   exchangeability: boolean;
   intervalIterations: number;
   correction: "none" | "holm" | "fdr_bh";
+  compareSets: FeatureSetDraft[];
+  comparisonReference: string;
+  comparisonCandidate: string;
 }
 
 export interface StructureDraft {
@@ -330,13 +340,13 @@ export const draftDefaults = {
     taskConfirmed: false,
     estimator: "linear",
     scheme: "kfold",
-    folds: 3,
-    repeats: 2,
-    tune: false,
+    folds: 5,
+    repeats: 5,
+    tune: true,
     groupColumn: "",
     innerFolds: 3,
     tuningMetric: "primary_metric",
-    regularizationGrid: "0.1, 1, 10",
+    regularizationGrid: "",
     forestDepthGrid: "none, 5",
     forestLeafGrid: "1, 5",
     forestTrees: 100,
@@ -352,9 +362,13 @@ export const draftDefaults = {
     testMembershipColumn: "",
     testMembershipValue: "",
     primaryMetric: "",
-    permutations: 0,
-    exchangeability: false,
-    intervalIterations: 0,
+    permutations: 200,
+    permutationScheme: "unrestricted",
+    exchangeability: true,
+    intervalIterations: 2000,
     correction: "holm",
+    compareSets: [],
+    comparisonReference: "",
+    comparisonCandidate: "",
   } as ModelingDraft,
 };

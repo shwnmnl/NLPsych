@@ -736,14 +736,17 @@ export const documentationPages: DocumentationPage[] = [
     group: "Analyze",
     title: "Declare the generalization question before fitting",
     summary:
-      "Modeling supports direct prediction and matched predictor-block comparisons under all-data cross-validation or a protected independent test design.",
+      "Two designs (predict one or more outcomes, or compare feature sets for one outcome) under two evaluation types (all-data cross-validation or a protected test set). Tuning and the valid statistical tests run by default.",
     keywords: [
       "prediction",
       "cross validation",
       "adcv",
       "independent test",
       "its",
-      "block",
+      "feature set",
+      "compare",
+      "tuning",
+      "ridge",
       "permutation",
       "confidence interval",
       "nested",
@@ -754,11 +757,11 @@ export const documentationPages: DocumentationPage[] = [
       scenario:
         "You want to predict wellbeing_score. Age and condition are established covariates, and you have one saved text representation. Some participants contributed two responses.",
       steps: [
-        "Choose Compare predictor blocks. Select wellbeing_score as the outcome, age and condition as covariates, and the saved representation as the embedding block.",
-        "Because participants repeat, choose grouped validation and participant_id as the unit/group column. Otherwise one participant's language could appear in both training and evaluation data.",
+        "Choose Compare feature sets. Select wellbeing_score as the outcome and age and condition as covariates, then use the preset Does text add to the covariates? It creates two feature sets, Covariates and Covariates + text, and compares the second with the first.",
+        "Because participants repeat, choose grouped validation and participant_id as the unit/group column. Otherwise one participant's language could appear in both training and evaluation data. If wellbeing_score is measured once per participant, set the permutation unit to whole groups.",
         "Choose All-data cross-validation when you need held-out predictions for every eligible observation and have no untouched test cohort. Choose Development + protected test only when that test boundary can remain protected during decisions.",
-        "Leave Nested tuning on when comparing tuned estimators. Imputation, encoding, scaling, and tuning remain inside training boundaries.",
-        "Run the experiment and first inspect eligible N, baselines, folds, and predictions. Then compare covariates, embeddings, and combined models on their matched observations and folds.",
+        "Leave tuning on (the default). Imputation, encoding, scaling, and tuning stay inside each training partition.",
+        "Check the Statistical tests panel: it lists what this design can test and why anything is unavailable. Run the experiment and first inspect eligible N, baselines, folds, and predictions before reading the tests.",
         "Treat incremental evidence as evidence about this declared comparison—not as causality or proof that the language features measure a construct.",
       ],
       result:
@@ -766,17 +769,17 @@ export const documentationPages: DocumentationPage[] = [
     },
     sections: [
       {
-        title: "Two analysis families",
+        title: "Two designs",
         terms: [
           {
-            term: "Direct prediction",
+            term: "Predict outcome(s)",
             definition:
-              "Predict one or more outcomes from selected variables, a saved representation, or both.",
+              "One set of predictors (variables, a saved text representation, or both) predicts up to six outcomes. Each outcome is tested against chance, with a multiple-test correction across outcomes.",
           },
           {
-            term: "Predictor-block comparison",
+            term: "Compare feature sets",
             definition:
-              "Evaluate covariates, embeddings, and their combination on the same eligible observations and validation assignments, including a predeclared combined-versus-covariates comparison.",
+              "One outcome, two to four feature sets evaluated on the same rows and folds. Each set can include the shared covariates and/or one text representation. You name a reference and a comparison set in advance; that pair receives the formal test, and other pairs are descriptive.",
           },
         ],
       },
@@ -796,7 +799,7 @@ export const documentationPages: DocumentationPage[] = [
         ],
         note: {
           label: "Repeated observations",
-          body: "Use grouped validation when observations share a participant or other unit. IID permutation and sampling-interval options are disabled when no validated grouped procedure is available.",
+          body: "Use grouped validation when observations share a participant or other unit. With all-data cross-validation, a permutation test is still possible when the outcome is the same for every row of a participant: whole participants are shuffled. Tests that treat rows as independent (test-set permutation, bootstrap intervals, paired comparisons) are unavailable for grouped data.",
           tone: "warning",
         },
         visual: "validation-boundary",
@@ -831,11 +834,28 @@ export const documentationPages: DocumentationPage[] = [
         title: "Training and evidence",
         bullets: [
           "Imputation, categorical encoding, scaling, and supported feature transformations are fitted inside training boundaries.",
-          "Optional hyperparameter selection is nested within each outer-training partition.",
+          "Tuning is on by default and nested within each outer-training partition. The penalty is searched over a wide grid (17 values on a log scale) because text embeddings often have about as many features as there are participants; untuned or narrowly tuned linear models can then badly overfit and report a large negative R² even when real signal exists.",
           "Dummy baselines match regression or classification tasks.",
-          "Permutation tests require a predeclared metric and an explicit IID exchangeability confirmation.",
+          "Permutation tests refit the whole pipeline, tuning included, on every shuffled outcome. To keep this affordable the test statistic is the score of the first cross-validation repeat (computed identically for real and shuffled outcomes); the reported estimate still averages all repeats.",
+          "A permutation test is only valid if rows (or whole groups) are exchangeable; the Statistical tests panel states the assumption it relies on.",
           "Repeat-to-repeat CV variation is descriptive partition variation, not a confidence interval.",
         ],
+      },
+      {
+        title: "Which tests each design supports",
+        bullets: [
+          "All-data cross-validation, any design: does each outcome or feature set predict better than chance? Permutation test (Ojala & Garriga, 2010).",
+          "All-data cross-validation, compare design: does the comparison set beat the reference? Corrected repeated cross-validation t-test (Nadeau & Bengio, 2003; Bouckaert & Frank, 2004); ungrouped K-fold designs only.",
+          "All-data cross-validation: no confidence interval for the performance estimate exists (Bates, Hastie, & Tibshirani, 2024); repeat-to-repeat spread is descriptive only.",
+          "Protected test set, any design: test-set permutation test and a bootstrap interval for test performance, with the model held fixed.",
+          "Protected test set, compare design: paired t-test on squared errors (regression) or exact McNemar test (classification) for the two named sets.",
+          "Corrections (Holm by default) apply within each question: across outcomes for the chance tests, and across comparisons for the comparison tests.",
+        ],
+        note: {
+          label: "Small test sets",
+          body: "A protected test set of a few dozen rows gives a noisy estimate: in NLPsych's own checks, one 48-row test set gave R² near 0 while cross-validation on the same data gave 0.35. Read the bootstrap interval, not just the point estimate.",
+          tone: "warning",
+        },
       },
       {
         title: "Read statistical evidence at the level it tests",
@@ -893,6 +913,14 @@ export const documentationPages: DocumentationPage[] = [
       {
         label: "Bengio & Grandvalet (2004): CV variance",
         href: "https://www.jmlr.org/papers/v5/grandvalet04a.html",
+      },
+      {
+        label: "Nadeau & Bengio (2003): corrected resampled t-test",
+        href: "https://doi.org/10.1023/A:1024068626366",
+      },
+      {
+        label: "Bouckaert & Frank (2004): repeated cross-validation tests",
+        href: "https://doi.org/10.1007/978-3-540-24775-3_3",
       },
       {
         label: "Bates, Hastie, & Tibshirani (2024): what CV estimates",

@@ -12,6 +12,9 @@ verify it the same way and add it here.
 - Bengio, Y., & Grandvalet, Y. (2004). No unbiased estimator of the variance of K-fold
   cross-validation. *Journal of Machine Learning Research, 5*, 1089–1105.
   https://www.jmlr.org/papers/v5/grandvalet04a.html
+- Bouckaert, R. R., & Frank, E. (2004). Evaluating the replicability of significance tests
+  for comparing learning algorithms. In *Lecture Notes in Computer Science* (pp. 3–12).
+  Springer. https://doi.org/10.1007/978-3-540-24775-3_3
 - Cawley, G. C., & Talbot, N. L. C. (2010). On over-fitting in model selection and
   subsequent selection bias in performance evaluation. *Journal of Machine Learning
   Research, 11*, 2079–2107. https://www.jmlr.org/papers/v11/cawley10a.html
@@ -21,6 +24,8 @@ verify it the same way and add it here.
 - Kapoor, S., & Narayanan, A. (2023). Leakage and the reproducibility crisis in
   machine-learning-based science. *Patterns, 4*(9), 100804.
   https://doi.org/10.1016/j.patter.2023.100804
+- Nadeau, C., & Bengio, Y. (2003). Inference for the generalization error. *Machine Learning,
+  52*(3), 239–281. https://doi.org/10.1023/A:1024068626366
 - Pargent, F., Schoedel, R., & Stachl, C. (2023). Best practices in supervised machine
   learning: A tutorial for psychologists. *Advances in Methods and Practices in
   Psychological Science, 6*(3). https://doi.org/10.1177/25152459231162559

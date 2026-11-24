@@ -1,0 +1,206 @@
+import type { ModelingDraft } from "../workspace/types";
+
+/**
+ * The statistical tests a modeling run will perform, given its design and evaluation type.
+ *
+ * Every question is listed even when it cannot be answered, with the reason, so users can see
+ * what a design supports before running it. The availability rules mirror nlpsych.prediction.
+ */
+interface PlannedTest {
+  question: string;
+  method: string;
+  available: boolean;
+  reason?: string;
+  runs: boolean;
+}
+
+export function inferencePlan(values: ModelingDraft): PlannedTest[] {
+  const compare = values.purpose === "compare";
+  const grouped =
+    Boolean(values.groupColumn) || ["group", "stratified_group"].includes(values.scheme);
+  const groupLevel = values.permutationScheme === "group_level" && Boolean(values.groupColumn);
+  const unit = compare ? "feature set" : "outcome";
+  const reference = values.comparisonReference || values.compareSets[0]?.name || "reference";
+  const candidate = values.comparisonCandidate || values.compareSets.at(-1)?.name || "candidate";
+  const tests: PlannedTest[] = [];
+
+  if (values.evaluationMode === "all_data_cv") {
+    const permutable = !grouped || groupLevel;
+    tests.push({
+      question: `Does each ${unit} predict better than chance?`,
+      method: groupLevel
+        ? `Group-level permutation test: whole participants' outcomes are shuffled ${values.permutations} times and the full pipeline, tuning included, is refit each time.`
+        : `Permutation test: the outcome is shuffled ${values.permutations} times and the full pipeline, tuning included, is refit each time.`,
+      available: permutable,
+      reason: permutable
+        ? undefined
+        : "Rows that share a participant can't be shuffled one by one. If the outcome is the same for all of a participant's rows, choose group-level permutation below.",
+      runs: permutable && values.permutations > 0,
+    });
+    if (compare) {
+      const supported = !grouped && ["kfold", "stratified"].includes(values.scheme);
+      tests.push({
+        question: `Does ${candidate} predict better than ${reference}?`,
+        method:
+          "Corrected repeated cross-validation t-test (Nadeau & Bengio, 2003; Bouckaert & Frank, 2004) on matched folds.",
+        available: supported,
+        reason: supported
+          ? undefined
+          : "The correction is only established for ungrouped K-fold designs.",
+        runs: supported,
+      });
+    }
+    tests.push({
+      question: "How precise is the performance estimate?",
+      method: "",
+      available: false,
+      reason:
+        "No valid confidence interval exists for an all-data cross-validation estimate (Bates, Hastie & Tibshirani, 2024). The spread across repeats is shown descriptively; use a protected test set for an interval.",
+      runs: false,
+    });
+  } else {
+    const iid = !grouped;
+    const groupedReason =
+      "Not available when rows share participants: these tests treat test rows as independent.";
+    tests.push({
+      question: `Does each ${unit} predict better than chance on the test set?`,
+      method: `Permutation test: test outcomes are shuffled ${values.permutations} times against the frozen model's predictions.`,
+      available: iid,
+      reason: iid ? undefined : groupedReason,
+      runs: iid && values.permutations > 0,
+    });
+    tests.push({
+      question: "How precise is the test-set performance?",
+      method: `Bootstrap interval: test rows are resampled ${values.intervalIterations} times with the model held fixed.`,
+      available: iid,
+      reason: iid ? undefined : groupedReason,
+      runs: iid && values.intervalIterations > 0,
+    });
+    if (compare)
+      tests.push({
+        question: `Does ${candidate} predict better than ${reference} on the test set?`,
+        method:
+          values.task === "classification"
+            ? "Exact McNemar test on the two models' correct and incorrect test predictions."
+            : "Paired t-test on the two models' squared errors for the same test rows.",
+        available: iid,
+        reason: iid ? undefined : groupedReason,
+        runs: iid,
+      });
+  }
+  return tests;
+}
+
+export function ModelingInferencePlan({
+  values,
+  update,
+}: {
+  values: ModelingDraft;
+  update: (next: Partial<ModelingDraft>) => void;
+}) {
+  const tests = inferencePlan(values);
+  const adcv = values.evaluationMode === "all_data_cv";
+  const usesPermutation = tests[0].runs;
+  return (
+    <section className="model-config-section card" aria-labelledby="inference-title">
+      <div className="model-step-index">4</div>
+      <div className="model-section-body">
+        <div className="model-section-heading">
+          <div>
+            <p className="overline">Statistical evidence</p>
+            <h2 id="inference-title">Statistical tests</h2>
+            <p>What this design can test, and how. Corrections apply within each question.</p>
+          </div>
+        </div>
+        <ul className="inference-plan">
+          {tests.map((test) => (
+            <li key={test.question} className={test.runs ? "runs" : "unavailable"}>
+              <strong>{test.question}</strong>
+              <span>{test.available ? test.method : test.reason}</span>
+              <em>{test.runs ? "Will run" : test.available ? "Off" : "Not available"}</em>
+            </li>
+          ))}
+        </ul>
+        <div className="model-fields">
+          <label>
+            Permutations
+            <input
+              aria-label="Permutations"
+              type="number"
+              min="0"
+              max="1000"
+              step="50"
+              value={values.permutations}
+              onChange={(event) => update({ permutations: Number(event.target.value) })}
+            />
+            <small>
+              0 turns the chance test off. With N permutations the smallest p is 1/(N+1).
+            </small>
+          </label>
+          {adcv && values.groupColumn && (
+            <label>
+              Permutation unit
+              <select
+                aria-label="Permutation unit"
+                value={values.permutationScheme}
+                onChange={(event) =>
+                  update({
+                    permutationScheme: event.target.value as ModelingDraft["permutationScheme"],
+                  })
+                }
+              >
+                <option value="unrestricted">Rows (not valid with a group column)</option>
+                <option value="group_level">Whole groups (outcome constant per group)</option>
+              </select>
+            </label>
+          )}
+          {!adcv && (
+            <label>
+              Bootstrap draws
+              <input
+                aria-label="Bootstrap draws"
+                type="number"
+                min="0"
+                max="5000"
+                step="500"
+                value={values.intervalIterations}
+                onChange={(event) => update({ intervalIterations: Number(event.target.value) })}
+              />
+            </label>
+          )}
+          <label>
+            Multiple-test correction
+            <select
+              aria-label="Multiple-test correction"
+              value={values.correction}
+              onChange={(event) =>
+                update({ correction: event.target.value as ModelingDraft["correction"] })
+              }
+            >
+              <option value="holm">Holm (family-wise error)</option>
+              <option value="fdr_bh">Benjamini–Hochberg (false discovery rate)</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+        </div>
+        {usesPermutation && (
+          <label className="check model-check">
+            <input
+              type="checkbox"
+              checked={values.exchangeability}
+              onChange={(event) => update({ exchangeability: event.target.checked })}
+            />
+            <span>
+              <strong>
+                {values.permutationScheme === "group_level" && values.groupColumn
+                  ? `The outcome is the same for every row of a ${values.groupColumn}, and ${values.groupColumn}s are independent.`
+                  : "Rows are independent: no participant contributes more than one row."}
+              </strong>
+              <small>The permutation test is only valid if this holds.</small>
+            </span>
+          </label>
+        )}
+      </div>
+    </section>
+  );
+}
