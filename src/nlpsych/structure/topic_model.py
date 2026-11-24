@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -474,101 +474,6 @@ def fit_topic_model(
     return topic_model, np.asarray(topics, dtype=int), None if probs is None else np.asarray(probs)
 
 
-def update_topic_representation(
-    topic_model: object,
-    texts: Sequence[str],
-    *,
-    topics: Optional[Sequence[int]] = None,
-    top_n_words: int = 10,
-    ngram_range: tuple[int, int] = (1, 2),
-    vectorizer_stop_words: str | list[str] | None = "english",
-    vectorizer_min_df: Optional[int | float] = None,
-    vectorizer_max_df: Optional[int | float] = 0.9,
-    vectorizer_strip_accents: Optional[str] = "unicode",
-    reduce_frequent_words: bool = True,
-) -> object:
-    """
-    Refresh c-TF-IDF topic representations without recomputing clusters.
-    """
-    _require_topic_modeling_dependencies()
-
-    text_list = ["" if text is None else str(text) for text in texts]
-    if len(text_list) == 0:
-        raise ValueError("texts must contain at least one non-empty document")
-    if any(not text.strip() for text in text_list):
-        raise ValueError("texts must not contain empty documents")
-    if len(ngram_range) != 2:
-        raise ValueError("ngram_range must contain exactly two integers")
-
-    vectorizer_model = _build_vectorizer_model(
-        len(text_list),
-        ngram_range=ngram_range,
-        vectorizer_stop_words=vectorizer_stop_words,
-        vectorizer_min_df=vectorizer_min_df,
-        vectorizer_max_df=vectorizer_max_df,
-        vectorizer_strip_accents=vectorizer_strip_accents,
-    )
-    ctfidf_model = _build_ctfidf_model(
-        reduce_frequent_words=reduce_frequent_words,
-    )
-    topic_list = None if topics is None else [int(topic_id) for topic_id in topics]
-    topic_model.update_topics(
-        text_list,
-        topics=topic_list,
-        top_n_words=int(top_n_words),
-        vectorizer_model=vectorizer_model,
-        ctfidf_model=ctfidf_model,
-    )
-    return topic_model
-
-
-def resolve_projection_from_topic_match(
-    manual_projection_opts: Mapping[str, Any],
-    *,
-    match_topic_reducer: bool = False,
-    cluster_opts: Optional[Mapping[str, Any]] = None,
-    default_random_state: int = 1,
-) -> dict[str, Any]:
-    """
-    Resolve projection settings for the Embeddings tab, optionally matching the
-    fitted BERTopic clustering reducer family and compatible settings.
-    """
-    resolved = dict(manual_projection_opts)
-    resolved["match_topic_reducer"] = bool(match_topic_reducer)
-    resolved["matched_cluster_opts"] = None
-    resolved["random_state"] = int(resolved.get("random_state", default_random_state))
-    if not match_topic_reducer:
-        return resolved
-    if cluster_opts is None:
-        raise ValueError("cluster_opts are required when match_topic_reducer=True")
-
-    cluster_snapshot = dict(cluster_opts)
-    reduce_method = str(cluster_snapshot.get("cluster_reduce_method", "umap")).lower()
-    if reduce_method not in {"umap", "pca"}:
-        raise ValueError("Matched topic projection requires a fitted topic reducer of 'umap' or 'pca'")
-
-    n_components = int(resolved.get("n_components", 2))
-    matched = {
-        "reduce_method": reduce_method,
-        "n_components": n_components,
-        "umap_n_neighbors": None,
-        "umap_min_dist": None,
-        "umap_metric": "cosine",
-        "tsne_perplexity": None,
-        "tsne_learning_rate": None,
-        "tsne_n_iter": None,
-        "tsne_metric": "cosine",
-        "random_state": int(cluster_snapshot.get("random_state", 42)),
-        "match_topic_reducer": True,
-        "matched_cluster_opts": cluster_snapshot,
-    }
-    if reduce_method == "umap":
-        matched["umap_n_neighbors"] = int(cluster_snapshot.get("umap_n_neighbors", 15))
-        matched["umap_min_dist"] = float(cluster_snapshot.get("umap_min_dist", 0.0))
-        matched["umap_metric"] = str(cluster_snapshot.get("umap_metric", "cosine"))
-    return matched
-
-
 def build_topic_plot(
     topic_model: object,
     plot_type: str,
@@ -885,35 +790,9 @@ def summarize_topics(
     return pd.DataFrame(rows)
 
 
-def merge_topic_assignments(
-    plot_df: pd.DataFrame,
-    assignments_df: pd.DataFrame,
-) -> pd.DataFrame:
-    """
-    Attach topic assignment columns onto a projection table without reordering rows.
-    """
-    if len(plot_df) != len(assignments_df):
-        raise ValueError("plot_df and assignments_df must have the same number of rows")
-
-    plot_reset = plot_df.reset_index(drop=True).copy()
-    assign_reset = assignments_df.reset_index(drop=True)
-    for col in ("index", "source_column", "text"):
-        if col in plot_reset.columns and col in assign_reset.columns:
-            if not plot_reset[col].equals(assign_reset[col]):
-                raise ValueError(f"plot_df and assignments_df must align on '{col}'")
-
-    for col in ("topic_id", "topic_label", "topic_probability", "is_outlier"):
-        if col not in assign_reset.columns:
-            raise ValueError(f"assignments_df is missing required column '{col}'")
-        plot_reset[col] = assign_reset[col].to_numpy()
-    return plot_reset
-
-
 __all__ = [
     "fit_topic_model",
     "build_topic_assignments",
     "summarize_topics",
-    "merge_topic_assignments",
-    "update_topic_representation",
     "build_topic_plot",
 ]

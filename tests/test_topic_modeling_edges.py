@@ -2,15 +2,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import nlpsych.topic_modeling as topic_modeling
-from nlpsych.topic_modeling import (
+import nlpsych.structure.topic_model as topic_modeling
+from nlpsych.structure.topic_model import (
     _build_cluster_reducer,
     _document_probabilities,
     build_topic_plot,
-    merge_topic_assignments,
-    resolve_projection_from_topic_match,
     summarize_topics,
-    update_topic_representation,
 )
 
 
@@ -138,20 +135,6 @@ def test_document_probabilities_rejects_misaligned_probability_arrays(probs):
         _document_probabilities(model, texts, topics, probs)
 
 
-def test_resolve_projection_from_topic_match_requires_cluster_opts_and_known_reducer():
-    manual_opts = {"reduce_method": "tsne", "n_components": 2}
-
-    with pytest.raises(ValueError, match="cluster_opts are required"):
-        resolve_projection_from_topic_match(manual_opts, match_topic_reducer=True, cluster_opts=None)
-
-    with pytest.raises(ValueError, match="requires a fitted topic reducer"):
-        resolve_projection_from_topic_match(
-            manual_opts,
-            match_topic_reducer=True,
-            cluster_opts={"cluster_reduce_method": "svd"},
-        )
-
-
 def test_build_topic_plot_derives_topics_for_term_rank_from_top_n_topics():
     model = FakePlotTopicModel()
 
@@ -227,49 +210,3 @@ def test_summarize_topics_normalizes_string_representative_docs():
     assert row["representative_docs"] == "A single representative document string."
 
 
-def test_merge_topic_assignments_detects_alignment_and_missing_columns():
-    plot_df = pd.DataFrame(
-        {
-            "index": [1, 2],
-            "source_column": ["a", "b"],
-            "text": ["doc a", "doc b"],
-            "dim_1": [0.1, 0.2],
-            "dim_2": [0.3, 0.4],
-        }
-    )
-    assignments_missing = pd.DataFrame(
-        {
-            "index": [1, 2],
-            "source_column": ["a", "b"],
-            "text": ["doc a", "doc b"],
-            "topic_id": [0, 1],
-            "topic_label": ["Topic 0", "Topic 1"],
-            "topic_probability": [0.9, 0.8],
-        }
-    )
-    assignments_bad_alignment = assignments_missing.assign(
-        is_outlier=[False, False],
-        text=["doc a", "different"],
-    )
-
-    with pytest.raises(ValueError, match="missing required column 'is_outlier'"):
-        merge_topic_assignments(plot_df, assignments_missing)
-
-    with pytest.raises(ValueError, match="must align on 'text'"):
-        merge_topic_assignments(plot_df, assignments_bad_alignment)
-
-
-def test_update_topic_representation_rejects_empty_texts_and_invalid_ngram(monkeypatch):
-    monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
-    monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", lambda reduce_frequent_words=True: object())
-
-    model = FakeUpdatableTopicModel()
-
-    with pytest.raises(ValueError, match="at least one non-empty document"):
-        update_topic_representation(model, [])
-
-    with pytest.raises(ValueError, match="must not contain empty documents"):
-        update_topic_representation(model, ["valid", "   "])
-
-    with pytest.raises(ValueError, match="ngram_range must contain exactly two integers"):
-        update_topic_representation(model, ["valid"], ngram_range=(1, 2, 3))

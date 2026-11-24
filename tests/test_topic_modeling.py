@@ -3,16 +3,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import pytest
 
-from nlpsych.topic_modeling import (
+from nlpsych.structure.topic_model import (
     build_topic_assignments,
     build_topic_plot,
     fit_topic_model,
-    merge_topic_assignments,
-    resolve_projection_from_topic_match,
     summarize_topics,
-    update_topic_representation,
 )
-import nlpsych.topic_modeling as topic_modeling
+import nlpsych.structure.topic_model as topic_modeling
 
 
 class FakeTopicModel:
@@ -246,59 +243,6 @@ def test_summarize_topics_returns_expected_columns_and_includes_noise():
     assert noise_row["topic_label"] == "Outlier / noise"
     assert noise_row["count"] == 1
     assert summary.loc[summary["topic_id"].eq(0), "representative_docs"].iloc[0].startswith("Therapy session")
-
-
-def test_merge_topic_assignments_attaches_topic_columns_without_reordering():
-    meta_df, texts, topics, probs = _sample_topic_inputs()
-    assignments = build_topic_assignments(meta_df, texts, topics, probs, FakeTopicModel())
-    plot_df = pd.DataFrame(
-        {
-            "index": meta_df["index"],
-            "source_column": meta_df["source_column"],
-            "dim_1": [0.1, 0.2, 1.0, 1.2, 1.1],
-            "dim_2": [0.0, 0.1, 0.9, 1.1, 1.0],
-            "text": texts,
-        }
-    )
-
-    merged = merge_topic_assignments(plot_df, assignments)
-
-    assert merged["topic_id"].tolist() == topics.tolist()
-    assert merged["topic_label"].tolist() == assignments["topic_label"].tolist()
-    assert merged["is_outlier"].tolist() == assignments["is_outlier"].tolist()
-    assert merged["dim_1"].tolist() == plot_df["dim_1"].tolist()
-
-
-def test_update_topic_representation_uses_english_cleanup_defaults(monkeypatch):
-    monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
-    monkeypatch.setattr(topic_modeling, "HAS_HDBSCAN", True)
-    monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", True)
-    monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
-
-    model = FakeUpdatableTopicModel()
-    texts = [f"Document {idx} about mood and therapy." for idx in range(25)]
-    topics = [0] * 15 + [1] * 10
-
-    updated_model = update_topic_representation(
-        model,
-        texts,
-        topics=topics,
-        top_n_words=8,
-        ngram_range=(1, 2),
-    )
-
-    assert updated_model is model
-    assert model.last_update is not None
-    assert model.last_update["topics"] == topics
-    assert model.last_update["top_n_words"] == 8
-    vectorizer = model.last_update["vectorizer_model"]
-    assert vectorizer.stop_words == "english"
-    assert vectorizer.ngram_range == (1, 2)
-    assert vectorizer.max_df == 0.9
-    assert vectorizer.min_df == 2
-    assert vectorizer.strip_accents == "unicode"
-    assert vectorizer.lowercase is True
-    assert model.last_update["ctfidf_model"].reduce_frequent_words is True
 
 
 def test_fit_topic_model_uses_configured_umap_reducer(monkeypatch):
@@ -539,68 +483,6 @@ def test_build_topic_plot_rejects_invalid_arg_combinations():
 
     with pytest.raises(ValueError, match="docs are required"):
         build_topic_plot(model, "documents", topics=[0])
-
-def test_resolve_projection_from_topic_match_returns_manual_projection_when_disabled():
-    manual_opts = {
-        "reduce_method": "tsne",
-        "n_components": 2,
-        "umap_n_neighbors": None,
-        "umap_min_dist": None,
-        "umap_metric": "cosine",
-        "tsne_perplexity": 30.0,
-        "tsne_learning_rate": 200.0,
-        "tsne_n_iter": 1000,
-        "tsne_metric": "cosine",
-        "random_state": 1,
-    }
-
-    resolved = resolve_projection_from_topic_match(
-        manual_opts,
-        match_topic_reducer=False,
-        cluster_opts={"cluster_reduce_method": "umap"},
-    )
-
-    assert resolved["reduce_method"] == "tsne"
-    assert resolved["match_topic_reducer"] is False
-    assert resolved["matched_cluster_opts"] is None
-    assert resolved["tsne_perplexity"] == 30.0
-
-
-def test_resolve_projection_from_topic_match_uses_fitted_umap_settings():
-    manual_opts = {
-        "reduce_method": "tsne",
-        "n_components": 3,
-        "umap_n_neighbors": None,
-        "umap_min_dist": None,
-        "umap_metric": "cosine",
-        "tsne_perplexity": 30.0,
-        "tsne_learning_rate": 200.0,
-        "tsne_n_iter": 1000,
-        "tsne_metric": "cosine",
-    }
-    cluster_opts = {
-        "cluster_reduce_method": "umap",
-        "cluster_reduce_n_components": 5,
-        "umap_n_neighbors": 25,
-        "umap_min_dist": 0.05,
-        "umap_metric": "manhattan",
-        "random_state": 42,
-    }
-
-    resolved = resolve_projection_from_topic_match(
-        manual_opts,
-        match_topic_reducer=True,
-        cluster_opts=cluster_opts,
-    )
-
-    assert resolved["reduce_method"] == "umap"
-    assert resolved["n_components"] == 3
-    assert resolved["umap_n_neighbors"] == 25
-    assert resolved["umap_min_dist"] == pytest.approx(0.05)
-    assert resolved["umap_metric"] == "manhattan"
-    assert resolved["tsne_perplexity"] is None
-    assert resolved["match_topic_reducer"] is True
-    assert resolved["matched_cluster_opts"] == cluster_opts
 
 
 def test_fit_topic_model_returns_topics_aligned_to_input_length():

@@ -11,7 +11,7 @@ import plotly.io as pio
 from nlpsych.shared import json_safe
 from nlpsych.structure import fit_structure
 from nlpsych.structure.diagnostics import document_projection
-from nlpsych.topic_modeling import build_topic_plot
+from nlpsych.structure.topic_model import build_topic_plot
 from nlpsych_web.demo import REPRESENTATION_ID, build_demo_project
 
 

@@ -54,7 +54,7 @@ def _inputs(texts, embeddings, metadata):
 
 
 def resolved_settings(settings=None):
-    from nlpsych.topic_modeling import fit_topic_model
+    from .topic_model import fit_topic_model
     defaults = {name: parameter.default for name, parameter in inspect.signature(fit_topic_model).parameters.items()
                 if parameter.kind == inspect.Parameter.KEYWORD_ONLY}
     unknown = set(settings or {}) - set(defaults)
@@ -86,7 +86,7 @@ def _validate_settings(settings, embeddings):
 
 
 def _result(texts, embeddings, metadata, document_ids, settings, fitted, inputs, provenance):
-    from nlpsych.topic_modeling import build_topic_assignments, summarize_topics
+    from .topic_model import build_topic_assignments, summarize_topics
 
     model, labels, probabilities = fitted
     embeddings, labels = validate_membership(embeddings, labels)
@@ -150,7 +150,7 @@ def _result(texts, embeddings, metadata, document_ids, settings, fitted, inputs,
 def fit_structure(texts, embeddings, metadata, *, settings=None, representation_id=None, inputs=(), fitter=None,
                   sample_positions=None, reference_id=None):
     """Discover topics without re-encoding documents or changing their representation."""
-    from nlpsych.topic_modeling import fit_topic_model
+    from .topic_model import fit_topic_model
 
     texts, embeddings, metadata, ids = _inputs(texts, embeddings, metadata)
     provenance = {"representation_analysis_id": representation_id}
@@ -250,7 +250,7 @@ def run_stability(reference: AnalysisResult, reruns, *, reference_id=None, fitte
     table. Bootstrap samples contain n draws with replacement and are compared
     only on observed unique document identities; no out-of-bag claims are made.
     """
-    from nlpsych.topic_modeling import fit_topic_model
+    from .topic_model import fit_topic_model
 
     specifications = [spec if isinstance(spec, RerunSpec) else RerunSpec(**spec) for spec in reruns]
     if not 1 <= len(specifications) <= 20:

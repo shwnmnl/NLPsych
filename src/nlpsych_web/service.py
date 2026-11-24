@@ -1440,7 +1440,7 @@ class WebProjectService:
 
     def structure_runtime(self) -> StructureRuntimeResponse:
         from importlib import metadata
-        from nlpsych import topic_modeling
+        from nlpsych.structure import topic_model as topic_modeling
         versions = {}
         for package in ("bertopic", "hdbscan", "umap-learn", "numba", "llvmlite"):
             try:
@@ -1468,7 +1468,7 @@ class WebProjectService:
         to refit or reconstruct a substitute model.
         """
         from nlpsych.structure.diagnostics import document_projection
-        from nlpsych.topic_modeling import build_topic_plot
+        from nlpsych.structure.topic_model import build_topic_plot
 
         project = self._ensure_revision(request.expected_revision)
         saved = project.analyses.get(analysis_id)

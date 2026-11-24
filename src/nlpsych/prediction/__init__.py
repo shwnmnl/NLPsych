@@ -1,4 +1,4 @@
-"""V2 prediction API; the V1 nlpsych.modeling API remains unchanged."""
+"""Predictive modeling with cross-validation or a protected test set."""
 from .metrics import metric_values, calibration_table, threshold_table
 from .validation import (CVConfig, detect_task, make_splits, make_development_test_split,
                          make_persistent_test_membership, permute_outcome, PERMUTATION_ASSUMPTIONS)
