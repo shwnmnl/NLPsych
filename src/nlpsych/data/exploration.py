@@ -1,4 +1,4 @@
-"""Deterministic exploratory summaries independent of Streamlit and plotting."""
+"""Deterministic exploratory summaries independent of plotting."""
 from __future__ import annotations
 
 import numpy as np

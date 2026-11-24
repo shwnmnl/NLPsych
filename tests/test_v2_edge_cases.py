@@ -4,15 +4,14 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
 
 from nlpsych.data.exploration import grouped_exploration
+from nlpsych.data.plotting import exploration_figure
 from nlpsych.language import projection_diagnostics
 from nlpsych.measures import ScaleSpec, apply_scale
 from nlpsych.prediction import CVConfig
 from nlpsych.prediction.validation import make_splits
 from nlpsych.project import ProjectState
-from nlpsych_app.plotting import exploration_figure
 
 
 def edge_frame(kind):
@@ -23,20 +22,6 @@ def edge_frame(kind):
     return pd.DataFrame({"outcome": [1., 1., np.nan, 1.], "all_missing": [np.nan] * 4,
                           "response": ["Repeated response.", "", None, "Repeated response."],
                           "participant_id": ["a", "a", "b", "b"]})
-
-
-@pytest.mark.parametrize("kind", ["empty", "one_row", "constant_missing"])
-@pytest.mark.parametrize("workspace", ["data", "measures", "language", "structure", "modeling"])
-def test_workspace_configuration_does_not_crash_on_minimal_data(kind, workspace):
-    project = ProjectState()
-    project.load_dataset(edge_frame(kind))
-    app = AppTest.from_string(
-        f"import streamlit as st\nfrom nlpsych_app.pages.{workspace} import render\nrender(st.session_state['edge_project'])",
-        default_timeout=60,
-    )
-    app.session_state["edge_project"] = project
-    app.run()
-    assert not app.exception, [error.message for error in app.exception]
 
 
 def test_missing_group_label_does_not_merge_with_a_real_missing_named_category():

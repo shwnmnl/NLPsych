@@ -4,7 +4,6 @@ import pytest
 
 from nlpsych.project import ProjectState, TextLanguage
 from nlpsych.shared import AnalysisResult, Diagnostic, configuration_hash
-from nlpsych_app.state import synchronize_legacy
 
 
 def project():
@@ -66,11 +65,8 @@ def test_derived_alignment_overwrite_and_cycles_are_rejected():
         p.add_derived("a", values, inputs=("b",), definition={}, replace=True)
 
 
-def test_legacy_cache_reset_and_saved_configuration_operations():
+def test_saved_configuration_rename_duplicate_and_delete():
     p = project()
-    session = {"embeddings": np.ones((2, 3)), "unrelated_widget": "keep"}
-    synchronize_legacy(session, p)
-    assert "embeddings" not in session and session["unrelated_widget"] == "keep"
     saved = p.save_analysis(AnalysisResult("test", ("item_1",), settings={"seed": 4}), "First")
     p.rename_analysis(saved.id, "Renamed")
     duplicate = p.duplicate_configuration(saved.id)

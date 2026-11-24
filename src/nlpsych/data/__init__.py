@@ -1,4 +1,4 @@
-"""Deterministic data inspection and derived variables, independent of Streamlit."""
+"""Deterministic data inspection and derived variables."""
 
 from .workspace import (DatasetAudit, ItemFamilyCandidate, audit_dataset, audit_fingerprint,
                         audit_review_id, derive_text_variables)

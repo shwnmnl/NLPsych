@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nlpsych"
 version = "2.0.0a1"
-description = "Tools for text analysis, embeddings, and lightweight modeling with a Streamlit app interface."
+description = "A local research workspace for analyzing open-ended text alongside psychometric data."
 readme = "README.md"
 authors = [
   { name = "Shawn Manuel", email = "shawn.stephen.manuel@gmail.com" }
 ]
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
@@ -21,7 +21,6 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 
-# Dependencies needed to import and use nlpsych as a library
 dependencies = [
   "pandas>=2.2",
   "numpy<2.0,>=1.26",
@@ -36,12 +35,13 @@ dependencies = [
   "llvmlite==0.44.0",
   "plotly>=5.22",
   "tabulate>=0.9.0",
-  "streamlit==1.49.1",
-  "bertopic==0.17.3",
+  "bertopic==0.17.4",
   "hdbscan==0.8.42",
   "openpyxl>=3.1",
   "langdetect>=1.0.9",
   "textstat==0.7.5",
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
 ]
 
 [project.optional-dependencies]
@@ -50,13 +50,6 @@ dev = [
   "pytest-cov>=5",
   "coverage[toml]>=7",
   "ruff>=0.5",
-  "black>=24",
-]
-web = [
-  "fastapi>=0.115,<1",
-  "uvicorn>=0.30,<1",
-]
-web-test = [
   "httpx>=0.27,<1",
 ]
 publish = [
@@ -69,18 +62,16 @@ Issues = "https://github.com/shwnmnl/nlpsych/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["nlpsych*", "nlpsych_app*"]
+include = ["nlpsych", "nlpsych.*", "nlpsych_web", "nlpsych_web.*"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 include-package-data = true
 
 [tool.setuptools.package-data]
-nlpsych_app = ["assets/*", ".streamlit/*", "docs/*.md", "docs/**/*.md"]
 nlpsych_web = ["web_assets/*", "web_assets/assets/*", "fixtures/*.json"]
 
 [project.scripts]
-nlpsych-app = "nlpsych_app.launch:main"
 nlpsych-web = "nlpsych_web.launch:main"
 
 [tool.pytest.ini_options]
@@ -92,7 +83,7 @@ addopts = [
 
 [tool.coverage.run]
 branch = true
-source = ["nlpsych", "nlpsych_app"]
+source = ["nlpsych", "nlpsych_web"]
 
 [tool.coverage.report]
 show_missing = true

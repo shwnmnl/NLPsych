@@ -694,8 +694,8 @@ export const documentationPages: DocumentationPage[] = [
     label: "Install the local app",
     group: "Reference",
     title: "Run the current React workspace locally",
-    summary: "The React interface is served by the local FastAPI application. Historical Streamlit documentation remains useful for scientific genealogy but is not the current launch path.",
-    keywords: ["install", "launch", "command", "fastapi", "react", "streamlit", "python", "package"],
+    summary: "The React interface is served by the local FastAPI application, installed from a repository checkout.",
+    keywords: ["install", "launch", "command", "fastapi", "react", "python", "package"],
     minutes: "5 minute reference",
     tutorial: {
       title: "Choose local or prepared demo",
@@ -711,13 +711,8 @@ export const documentationPages: DocumentationPage[] = [
     sections: [
       {
         title: "Source installation",
-        code: `git clone https://github.com/shwnmnl/nlpsych.git\ncd nlpsych\npython -m venv .venv\nsource .venv/bin/activate\npython -m pip install -e \".[web]\"\nnlpsych-web --host 127.0.0.1 --port 8768`,
+        code: `git clone https://github.com/shwnmnl/nlpsych.git\ncd nlpsych\npython -m venv .venv\nsource .venv/bin/activate\npython -m pip install -e .\ncd frontend && npm ci && npm run build:local && cd ..\nnlpsych-web`,
         note: { label: "Windows", body: "Activate with .venv\\Scripts\\activate. Use a dedicated environment because the scientific dependency set is substantial." },
-      },
-      {
-        title: "Historical v1/v2 material",
-        advanced: true,
-        paragraphs: ["The repository retains the original Streamlit guides, Python examples, architecture notes, and method documentation. They are valuable for capability history and lower-level APIs, but screen names and launch commands may describe the preserved legacy interface. The guide you are reading reflects the current React/FastAPI workspace."],
       },
       {
         title: "Prepared public build",

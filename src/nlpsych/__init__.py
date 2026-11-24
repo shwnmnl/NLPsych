@@ -1,6 +1,6 @@
 """
 nlpsych: Tools for text analysis, embeddings, and lightweight modeling,
-with an integrated Streamlit app for interactive use.
+with a local web workspace (nlpsych_web) for interactive use.
 """
 
 from importlib.metadata import version

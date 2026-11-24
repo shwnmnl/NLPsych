@@ -1,4 +1,4 @@
-"""Structured V2 reporting and reproducibility; no Streamlit dependency."""
+"""Structured V2 reporting and reproducibility."""
 from .render import methods_text, render_html, render_markdown, selected_analyses
 from .manifest import build_bundle, build_manifest, reproduction_script
 from .reproduce import replay_project, replay_capability, replay_analysis

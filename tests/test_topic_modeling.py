@@ -13,10 +13,6 @@ from nlpsych.topic_modeling import (
     update_topic_representation,
 )
 import nlpsych.topic_modeling as topic_modeling
-from nlpsych_app.topic_state import (
-    clear_topic_state,
-    store_topic_results,
-)
 
 
 class FakeTopicModel:
@@ -606,55 +602,6 @@ def test_resolve_projection_from_topic_match_uses_fitted_umap_settings():
     assert resolved["match_topic_reducer"] is True
     assert resolved["matched_cluster_opts"] == cluster_opts
 
-
-def test_store_topic_results_clears_cached_topic_plot_state():
-    state = {
-        "topic_plot_fig": {"old": True},
-        "topic_plot_kind": "heatmap",
-        "topic_plot_opts": {"width": 800},
-    }
-
-    store_topic_results(
-        state,
-        topic_model="model",
-        topic_assignments_df="assignments",
-        topic_summary_df="summary",
-        cluster_opts={"cluster_reduce_method": "umap"},
-        topic_repr_opts={"top_n_words": 10},
-    )
-
-    assert state["topic_model"] == "model"
-    assert state["topic_assignments_df"] == "assignments"
-    assert state["topic_summary_df"] == "summary"
-    assert state["cluster_opts"] == {"cluster_reduce_method": "umap"}
-    assert state["topic_repr_opts"] == {"top_n_words": 10}
-    assert state["topic_plot_fig"] is None
-    assert state["topic_plot_kind"] is None
-    assert state["topic_plot_opts"] is None
-
-
-def test_clear_topic_state_clears_topic_results_and_cached_plots():
-    state = {
-        "topic_model": "model",
-        "topic_assignments_df": "assignments",
-        "topic_summary_df": "summary",
-        "cluster_opts": {"cluster_reduce_method": "pca"},
-        "topic_repr_opts": {"top_n_words": 5},
-        "topic_plot_fig": {"old": True},
-        "topic_plot_kind": "barchart",
-        "topic_plot_opts": {"height": 500},
-    }
-
-    clear_topic_state(state)
-
-    assert state["topic_model"] is None
-    assert state["topic_assignments_df"] is None
-    assert state["topic_summary_df"] is None
-    assert state["cluster_opts"] is None
-    assert state["topic_repr_opts"] is None
-    assert state["topic_plot_fig"] is None
-    assert state["topic_plot_kind"] is None
-    assert state["topic_plot_opts"] is None
 
 def test_fit_topic_model_returns_topics_aligned_to_input_length():
     try:
