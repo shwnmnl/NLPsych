@@ -182,11 +182,7 @@ def test_advanced_tuning_controls_are_applied_and_preserved():
     assert settings["model"]["feature_selection_method"] == "mutual_information"
     assert settings["cv"]["inner_folds"] == 2
     assert settings["cv"]["seed"] == 73
-    assert set(
-        project.analyses[child_id]
-        .result.tables["tuning"]
-        .best_parameters.map(lambda item: item["model__alpha"])
-    ) <= {0.05, 0.5}
+    assert set(project.analyses[child_id].result.tables["tuning"].best_alpha) <= {0.05, 0.5}
 
 
 def test_invalid_advanced_tuning_grid_is_rejected_without_mutation():

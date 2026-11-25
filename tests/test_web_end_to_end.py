@@ -1,6 +1,14 @@
-"""Cross-milestone scientific journey through only the public web API."""
+"""A long research session through the public web API, ending in a verified project file.
 
-import json
+The session mirrors realistic use: review a dataset, score a scale, build two text
+representations and compare them, choose and fit a topic solution, run two modeling
+experiments, revise a figure, compose a report, export the single .nlpsych file, reopen it,
+and re-run every analysis from the file. Every computation must reproduce its saved numbers.
+
+Needs the all-MiniLM-L6-v2 encoder in the local Hugging Face cache (CI downloads it first);
+the test is skipped otherwise.
+"""
+
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -11,6 +19,8 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient
 
+from nlpsych.project_io import load_project_archive
+from nlpsych.reporting import verify_project
 from nlpsych_web.api import create_app
 from nlpsych_web.demo import FIGURE_ID
 from tests.fixtures.synthetic_study import make_multitext_study
@@ -37,30 +47,46 @@ def _appearance(title: str) -> dict[str, object]:
     }
 
 
-def test_fresh_csv_to_reopened_report_bundle_real_scientific_journey(monkeypatch):
+class Session:
+    """Thin client that tracks the project revision and fails with the server's message."""
+
+    def __init__(self, client):
+        self.client = client
+        self.revision = 0
+
+    def call(self, method, path, **kwargs):
+        response = getattr(self.client, method)(path, **kwargs)
+        assert response.status_code == 200, f"{method.upper()} {path}: {response.text[:400]}"
+        body = response.json()
+        if isinstance(body, dict) and isinstance(body.get("project"), dict):
+            self.revision = body["project"]["revision"]
+        return body
+
+    def post(self, path, payload):
+        return self.call("post", path, json={**payload, "expected_revision": self.revision})
+
+    def patch(self, path, payload):
+        return self.call("patch", path, json={**payload, "expected_revision": self.revision})
+
+
+def test_long_session_exports_a_project_file_whose_every_computation_reproduces(monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
     frame = make_multitext_study()
-    rng = np.random.default_rng(20261025)
-    for index in range(1, 6):
-        frame[f"outcome_aux_{index}"] = (
-            frame["outcome_symptom"] * (0.55 + index * 0.06)
-            + frame["age"] * (0.02 * index)
-            + rng.normal(0, 0.35 + index * 0.03, len(frame))
-        )
-    csv_input = frame.reset_index().to_csv(index=False).encode("utf-8")
-
+    frame["outcome_aux"] = frame["outcome_symptom"] * 0.6 + np.random.default_rng(1).normal(
+        0, 0.5, len(frame)
+    )
     client = TestClient(create_app())
-    created = client.post(
+    session = Session(client)
+
+    # 1. Data: upload, roles, language, scale scoring.
+    session.call(
+        "post",
         "/api/v1/projects/dataset",
-        params={"filename": "functional-alpha-e2e.csv"},
-        content=csv_input,
+        params={"filename": "session.csv"},
+        content=frame.reset_index().to_csv(index=False).encode("utf-8"),
         headers={"content-type": "text/csv"},
     )
-    assert created.status_code == 200, created.text
-    project = created.json()["project"]
-    source_hash = project["data_hash"]
-
     roles = {
         "row_id": "identifier",
         "response_id": "identifier",
@@ -69,40 +95,18 @@ def test_fresh_csv_to_reopened_report_bundle_real_scientific_journey(monkeypatch
         "narrative_primary": "text",
         "narrative_followup": "text",
         "outcome_symptom": "outcome",
-        **{f"outcome_aux_{index}": "outcome" for index in range(1, 6)},
+        "outcome_aux": "outcome",
         **{item: "questionnaire_item" for item in ITEMS},
     }
     for column, role in roles.items():
-        response = client.patch(
-            f"/api/v1/data/roles/{column}",
-            json={"role": role, "expected_revision": project["revision"]},
-        )
-        assert response.status_code == 200, response.text
-        project = response.json()["project"]
-    language = client.patch(
+        session.patch(f"/api/v1/data/roles/{column}", {"role": role})
+    session.patch(
         "/api/v1/data/languages/narrative_primary",
-        json={
-            "language": "English",
-            "model": "researcher-confirmed",
-            "expected_revision": project["revision"],
-        },
+        {"language": "English", "model": "researcher-confirmed"},
     )
-    assert language.status_code == 200, language.text
-    project = language.json()["project"]
-    family = client.post(
-        "/api/v1/data/item-families",
-        json={
-            "name": "anxiety",
-            "columns": ITEMS,
-            "expected_revision": project["revision"],
-        },
-    )
-    assert family.status_code == 200, family.text
-    project = family.json()["project"]
-
-    score = client.post(
+    score = session.post(
         "/api/v1/measures/scales",
-        json={
+        {
             "name": "anxiety_score",
             "items": ITEMS,
             "minimum": 1,
@@ -110,178 +114,171 @@ def test_fresh_csv_to_reopened_report_bundle_real_scientific_journey(monkeypatch
             "reverse_items": ["anxiety_3r"],
             "scoring": "mean",
             "max_missing_fraction": 0.25,
-            "expected_revision": project["revision"],
         },
     )
-    assert score.status_code == 200, score.text
-    score_body = score.json()
-    score_id = score_body["analysis_id"]
-    project = score_body["project"]
-    first_source = frame.iloc[0]
-    expected_first_score = np.mean(
-        [
-            first_source["anxiety_1"],
-            first_source["anxiety_2"],
-            6 - first_source["anxiety_3r"],
-            first_source["anxiety_4"],
-        ]
-    )
-    first_score = score_body["tables"]["scores"]["records"][0]["anxiety_score"]
-    assert first_score == pytest.approx(expected_first_score)
+    first = frame.iloc[0]
+    expected = np.mean([first.anxiety_1, first.anxiety_2, 6 - first.anxiety_3r, first.anxiety_4])
+    assert score["tables"]["scores"]["records"][0]["anxiety_score"] == pytest.approx(expected)
 
+    # 2. Language: two representations of the same texts, compared, plus a map.
     preview = client.post(
         "/api/v1/language/preview",
-        json={
-            "text_fields": ["narrative_primary"],
-            "model_id": MODEL_ID,
-            "local_files_only": True,
-        },
+        json={"text_fields": ["narrative_primary"], "model_id": MODEL_ID, "local_files_only": True},
     )
     if preview.status_code == 400 and preview.json()["error"]["code"] == "local_model_unavailable":
-        pytest.skip("The acceptance encoder is not available in this machine's local cache.")
+        pytest.skip("all-MiniLM-L6-v2 is not in this machine's local model cache.")
     assert preview.status_code == 200, preview.text
-    representation = client.post(
-        "/api/v1/language/representations",
-        json={
-            "strategy": "truncate",
-            "normalize": True,
-            "acknowledge_truncation": True,
-            "batch_size": 16,
-            "name": "E2E cached MiniLM representation",
-            "expected_revision": project["revision"],
+    representations = {}
+    for strategy in ("truncate", "chunk_mean"):
+        body = session.post(
+            "/api/v1/language/representations",
+            {
+                "strategy": strategy,
+                "normalize": True,
+                "acknowledge_truncation": True,
+                "batch_size": 16,
+                "name": f"MiniLM · {strategy}",
+            },
+        )
+        assert body["results"]["embeddings"]["shape"] == [len(frame), 384]
+        representations[strategy] = body["analysis_id"]
+    comparison = session.post(
+        "/api/v1/language/comparisons",
+        {
+            "representation_ids": list(representations.values()),
+            "name": "Truncated vs chunked",
+            "n_neighbors": 5,
+            "max_samples": 40,
+            "seed": 42,
         },
     )
-    assert representation.status_code == 200, representation.text
-    representation_body = representation.json()
-    representation_id = representation_body["analysis_id"]
-    assert representation_body["results"]["embeddings"]["shape"] == [len(frame), 384]
-
-    projection = client.post(
+    projection = session.post(
         "/api/v1/language/projections",
-        json={
-            "representation_id": representation_id,
-            "name": "E2E PCA projection",
+        {
+            "representation_id": representations["truncate"],
+            "name": "MiniLM map",
             "method": "pca",
             "dimensions": 2,
             "seed": 42,
             "parameters": {},
             "n_neighbors": 5,
             "diagnostic_metric": "cosine",
-            "expected_revision": representation_body["project"]["revision"],
         },
     )
-    assert projection.status_code == 200, projection.text
-    projection_body = projection.json()
-    projection_id = projection_body["analysis_id"]
     observations = client.get("/api/v1/observations?offset=0&limit=200").json()
-    assert observations["projection_id"] == projection_id
-    assert observations["total"] == len(frame)
-    assert all(
-        row["x"] is not None and row["y"] is not None for row in observations["observations"]
-    )
-    figure = client.get(f"/api/v1/figures/{FIGURE_ID}").json()
-    assert figure["provenance"]["source_projection_id"] == projection_id
-    assert figure["provenance"]["observation_count"] == len(frame)
+    assert observations["projection_id"] == projection["analysis_id"]
 
-    outcomes = ["outcome_symptom", *[f"outcome_aux_{index}" for index in range(1, 6)]]
-    modeled = client.post(
+    # 3. Topics: compare candidate sizes, fit a shortlisted one, label and materialize it.
+    topics = {
+        "representation_id": representations["truncate"],
+        "cluster_reduce_method": "pca",
+        "cluster_reduce_n_components": 5,
+    }
+    search = session.post("/api/v1/structure/search", topics)
+    shortlisted = search["results"]["pareto_candidates"]
+    assert shortlisted
+    structure = session.post(
+        "/api/v1/structure/discover",
+        {**topics, "name": "Topics", "hdbscan_min_cluster_size": shortlisted[0]},
+    )
+    structure_id = structure["analysis_id"]
+    session.patch(
+        f"/api/v1/structure/{structure_id}/topics",
+        {"topic_id": 0, "label": "Coping", "note": "Researcher label"},
+    )
+    session.post(
+        f"/api/v1/structure/{structure_id}/materialize",
+        {"prefix": "topics", "include_details": True, "replace": False},
+    )
+
+    # 4. Modeling: predict two outcomes (cross-validation), then compare feature sets (hold-out).
+    predicted = session.post(
         "/api/v1/modeling/experiments",
-        json={
-            "name": "E2E six-outcome prediction",
-            "submission_id": "m10-e2e-modeling-0001",
-            "outcomes": outcomes,
+        {
+            "name": "Text predicts symptoms",
+            "submission_id": "session-predict-0001",
+            "outcomes": ["outcome_symptom", "outcome_aux"],
             "predictor_sets": [
-                {"name": "Demographics", "variables": ["age", "occasion"], "representations": []}
+                {"name": "Text", "variables": [], "representations": [representations["truncate"]]}
             ],
             "task": "regression",
-            "estimator": "linear",
-            "validation_scheme": "kfold",
             "folds": 3,
-            "repeats": 1,
-            "inner_folds": 2,
-            "tune": False,
-            "scale": True,
-            "seed": 42,
-            "expected_revision": projection_body["project"]["revision"],
+            "repeats": 2,
+            "n_permutations": 19,
+            "exchangeability_confirmed": True,
         },
     )
-    assert modeled.status_code == 200, modeled.text
-    modeled_body = modeled.json()
-    modeling_id = modeled_body["analysis_id"]
-    assert modeled_body["results"]["outcomes_completed"] == 6
-    assert set(modeled_body["figures"]) == set(outcomes)
-
-    multipanel = client.post(
-        "/api/v1/saved-figures/multipanels",
-        json={
-            "name": "E2E six-outcome figure",
-            "sources": [
+    assert predicted["results"]["outcomes_completed"] == 2
+    compared = session.post(
+        "/api/v1/modeling/experiments",
+        {
+            "name": "Does text add to age?",
+            "submission_id": "session-compare-0001",
+            "outcomes": ["outcome_symptom"],
+            "predictor_sets": [
+                {"name": "Age", "variables": ["age"], "representations": []},
                 {
-                    "analysis_id": modeling_id,
-                    "figure_name": outcome,
-                    "label": outcome.replace("_", " ").title(),
-                }
-                for outcome in outcomes
+                    "name": "Age + text",
+                    "variables": ["age"],
+                    "representations": [representations["chunk_mean"]],
+                },
             ],
-            "columns": 2,
-            "appearance": _appearance("Six held-out outcome views"),
-            "expected_revision": modeled_body["project"]["revision"],
+            "task": "regression",
+            "evaluation_mode": "development_holdout",
+            "folds": 3,
+            "repeats": 2,
+            "n_permutations": 49,
+            "interval_iterations": 200,
+            "exchangeability_confirmed": True,
+            "comparison_reference": "Age",
+            "comparison_candidate": "Age + text",
         },
     )
-    assert multipanel.status_code == 200, multipanel.text
-    multipanel_body = multipanel.json()
-    multipanel_id = multipanel_body["analysis_id"]
-    assert multipanel_body["results"]["panels"] == 6
 
-    selected = [score_id, representation_id, projection_id, modeling_id, multipanel_id]
-    report = client.post(
+    # 5. A figure revision and a report of everything above.
+    figure = session.post(
+        "/api/v1/saved-figures/revisions",
+        {"object_id": FIGURE_ID, "name": "Map for paper", "appearance": _appearance("Map")},
+    )
+    selected = [
+        score["analysis_id"],
+        *representations.values(),
+        comparison["analysis_id"],
+        projection["analysis_id"],
+        search["analysis_id"],
+        structure_id,
+        predicted["analysis_id"],
+        compared["analysis_id"],
+        figure["analysis_id"],
+    ]
+    report = session.post(
         "/api/v1/reports",
-        json={
-            "name": "E2E functional alpha report",
-            "analysis_ids": selected,
-            "researcher_note": "Synthetic acceptance journey; no clinical interpretation.",
-            "expected_revision": multipanel_body["project"]["revision"],
-        },
+        {"name": "Session report", "analysis_ids": selected, "researcher_note": "Synthetic."},
     )
-    assert report.status_code == 200, report.text
-    report_body = report.json()
-    report_id = report_body["report_id"]
-    assert report_body["analysis_ids"] == selected
+    html = client.post("/api/v1/reports/export/html", json={"report_id": report["report_id"]})
+    assert html.status_code == 200
+    assert html.text.count("nlpsych:plotly-library") == 1
 
-    archive = client.get("/api/v1/projects/archive")
-    assert archive.status_code == 200 and archive.content.startswith(b"PK")
+    # 6. One project file: data, analyses, report and reviewer files; it reopens intact.
+    archive = client.get("/api/v1/projects/archive").content
+    with ZipFile(BytesIO(archive)) as project_file:
+        names = set(project_file.namelist())
+    assert {"README.md", "reproducibility/manifest.json"} <= names
+    assert any(name.startswith("reports/") for name in names)
     reopened = TestClient(create_app())
     restored = reopened.post(
         "/api/v1/projects/archive",
-        content=archive.content,
+        content=archive,
         headers={"content-type": "application/octet-stream"},
     )
     assert restored.status_code == 200, restored.text
-    restored_project = restored.json()["project"]
-    assert restored_project["data_hash"] == source_hash
-    restored_ids = {item["id"] for item in restored_project["objects"]}
-    assert {*selected, report_id} <= restored_ids
-    for identifier in selected:
-        assert reopened.get(f"/api/v1/objects/{identifier}").status_code == 200
-    restored_report = reopened.post("/api/v1/reports/get", json={"report_id": report_id})
-    assert restored_report.status_code == 200
+    restored_ids = {item["id"] for item in restored.json()["project"]["objects"]}
+    assert {*selected, report["report_id"]} <= restored_ids
+    restored_report = reopened.post("/api/v1/reports/get", json={"report_id": report["report_id"]})
     assert restored_report.json()["analysis_ids"] == selected
 
-    bundle = reopened.post(
-        "/api/v1/reports/export/bundle",
-        json={"report_id": report_id, "include_data": False},
-    )
-    assert bundle.status_code == 200 and bundle.content.startswith(b"PK")
-    with ZipFile(BytesIO(bundle.content)) as package:
-        names = set(package.namelist())
-        assert {
-            "report.html",
-            "report.md",
-            "manifest.json",
-            "disclosure.json",
-            "reproduce.py",
-        } <= names
-        assert "dataset.json" not in names
-        manifest = json.loads(package.read("manifest.json"))
-        assert manifest["report_analysis_ids"] == selected
-    assert reopened.get("/api/v1/project").json()["data_hash"] == source_hash
+    # 7. Re-run every analysis from the file: every computation reproduces exactly.
+    checks = verify_project(load_project_archive(archive))
+    computations = checks[checks.status != "not applicable"]
+    assert len(computations) >= 10
+    assert (computations.status == "matches").all(), computations[["name", "status", "detail"]]

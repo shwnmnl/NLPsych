@@ -72,6 +72,7 @@ nlpsych_web = ["web_assets/*", "web_assets/assets/*", "fixtures/*.json"]
 
 [project.scripts]
 nlpsych-web = "nlpsych_web.launch:main"
+nlpsych-replay = "nlpsych.reporting.verify:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

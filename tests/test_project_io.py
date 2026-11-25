@@ -170,3 +170,19 @@ def test_archives_with_bad_checksum_or_missing_parent_are_rejected():
         load_project_archive(make_checksum_mismatch_archive())
     with pytest.raises(ValueError, match="dependency is missing"):
         load_project_archive(make_missing_projection_parent_archive())
+
+
+def test_project_with_a_tuned_model_can_be_saved_and_reopened():
+    # Tuning is on by default; its per-fold choices must survive the archive format.
+    from nlpsych.prediction import evaluate_prediction
+
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.normal(size=(40, 3)), columns=list("abc"))
+    y = pd.Series(X.a + rng.normal(size=40), name="y")
+    project = ProjectState("tuned")
+    project.load_dataset(X.assign(y=y))
+    saved = project.save_analysis(evaluate_prediction({"set": X}, y), "Tuned model")
+    restored = load_project_archive(build_project_archive(project))
+    tuning = restored.analyses[saved.id].result.tables["tuning"]
+    pd.testing.assert_frame_equal(tuning, saved.result.tables["tuning"])
+    assert "best_alpha" in tuning

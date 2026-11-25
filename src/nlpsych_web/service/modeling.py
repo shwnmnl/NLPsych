@@ -613,6 +613,14 @@ class ModelingMixin:
                         ]
                     )
                 )
+                # Recorded in settings so the result can be replayed from the project file.
+                result.settings.update(
+                    {
+                        "outcome": outcome,
+                        "predictor_definitions": definitions,
+                        "group": request.group_column,
+                    }
+                )
                 result.provenance.update(
                     {
                         "analysis_dependencies": sorted(representation_ids),

@@ -17,8 +17,9 @@ review it, and then work through connected analyses:
   embeddings, with baselines, permutation tests and corrected comparisons.
 - **Figures and Reports**: editable figures and reports built from saved results.
 
-Every saved result records its inputs, settings and software versions, and a whole project
-can be exported as a single `.nlpsych` file and reopened later.
+Every saved result records its inputs, settings and software versions. A whole project, with
+its reports, is exported as a single `.nlpsych` file that can be reopened later or checked by
+anyone with `nlpsych-replay`, which re-runs every analysis and compares the numbers.
 
 > **Status: 2.0 alpha.** The application is under active development. Interfaces, defaults
 > and the project file format may still change before the first stable release.
@@ -73,6 +74,8 @@ application: open **Docs** in the top bar. Repository documentation:
   formatting and builds.
 - [docs/architecture.md](docs/architecture.md): how the Python packages, the web service and
   the React interface fit together.
+- [docs/for-reviewers.md](docs/for-reviewers.md): what a `.nlpsych` project file is and how
+  to check one with `nlpsych-replay`, for reviewers and readers of studies that used NLPsych.
 - [docs/references.md](docs/references.md): the literature cited in the documentation.
 - `docs/*.md` method notes (measures, language, structure, modeling, reporting): detailed
   method references, being consolidated into the in-app guide.

@@ -105,8 +105,13 @@ def _safe_member(name: str) -> bool:
     return bool(name) and not path.is_absolute() and ".." not in path.parts and "\\" not in name
 
 
-def build_project_archive(project: ProjectState) -> bytes:
-    """Build a portable project snapshot without executable serialization."""
+def build_project_archive(project: ProjectState, *, include_reproducibility: bool = True) -> bytes:
+    """Build a portable project snapshot without executable serialization.
+
+    By default the archive also carries a README, a reproducibility manifest and rendered
+    reports (see nlpsych.reporting.project_file); they are checksummed like everything else
+    and ignored when the project is loaded.
+    """
     if project.dataset is None:
         raise ValueError("Load a dataset before exporting an NLPsych project.")
     writer = _ArchiveWriter()
@@ -179,6 +184,11 @@ def build_project_archive(project: ProjectState) -> bytes:
         "project.json",
         json.dumps(state, ensure_ascii=False, allow_nan=False, separators=(",", ":")),
     )
+    if include_reproducibility:
+        from nlpsych.reporting.project_file import reproducibility_members
+
+        for name, content in reproducibility_members(project).items():
+            writer.add(name, content)
     checksums = {name: sha256(payload).hexdigest() for name, payload in writer.members.items()}
     writer.add(
         "manifest.json",

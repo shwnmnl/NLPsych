@@ -17,6 +17,7 @@ export function ReportWorkspace({
   project,
   reportId,
   onChanged,
+  onExportProject,
   onCompleted,
   portableDraft,
   onPortableDraft,
@@ -26,6 +27,8 @@ export function ReportWorkspace({
   project: ProjectResponse;
   reportId?: string | null;
   onChanged: () => Promise<void>;
+  /** Downloads the whole project (dataset, analyses and this report) as a .nlpsych file. */
+  onExportProject?: () => Promise<void> | void;
   onCompleted?: (id: string) => void;
   portableDraft?: ReportEditorDraft;
   onPortableDraft?: (draft: ReportEditorDraft) => void;
@@ -49,8 +52,7 @@ export function ReportWorkspace({
   const [blocks, setBlocks] = useState<ReportBlock[]>(portableDraft?.blocks ?? []);
   const [note, setNote] = useState(portableDraft?.note ?? "");
   const [name, setName] = useState(portableDraft?.name ?? "Research report");
-  const [includeData, setIncludeData] = useState(portableDraft?.includeData ?? false);
-  const [omitSensitive, setOmitSensitive] = useState(portableDraft?.omitSensitive ?? false);
+
   const [addSource, setAddSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -117,10 +119,8 @@ export function ReportWorkspace({
       note,
       name,
       reportId: report?.report_id ?? initialPortableDraft.current?.reportId,
-      includeData,
-      omitSensitive,
     });
-  }, [blocks, includeData, name, note, omitSensitive, report?.report_id, selected]);
+  }, [blocks, name, note, report?.report_id, selected]);
 
   useEffect(() => {
     let active = true;
@@ -336,21 +336,14 @@ export function ReportWorkspace({
     }
   }
 
-  async function exportArtifact(format: "html" | "markdown" | "bundle") {
+  async function exportArtifact(format: "html" | "markdown") {
     if (!report) return;
     setBusy(true);
     setStatus("");
     try {
-      const artifact = await source.exportReport(
-        report.report_id,
-        format,
-        format === "bundle" && includeData,
-        format === "bundle" && omitSensitive,
-      );
+      const artifact = await source.exportReport(report.report_id, format);
       if (artifact) download(artifact.filename, artifact.blob);
-      setStatus(
-        `Prepared ${format === "bundle" ? "the reproducibility package" : format.toUpperCase()} from pinned sources.`,
-      );
+      setStatus(`Prepared the ${format.toUpperCase()} report from pinned sources.`);
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -638,46 +631,14 @@ export function ReportWorkspace({
                 that may contain row-level content.
               </div>
             )}
-            {!readOnly && (
-              <>
-                <label className="check-row">
-                  <input
-                    type="checkbox"
-                    checked={includeData}
-                    onChange={(event) => setIncludeData(event.target.checked)}
-                  />
-                  <span>
-                    <strong>Include uploaded dataset in reproducibility ZIP</strong>
-                    <small>
-                      Off by default. Result artifacts may still contain participant-level
-                      information.
-                    </small>
-                  </span>
-                </label>
-                <label className="check-row">
-                  <input
-                    type="checkbox"
-                    checked={omitSensitive}
-                    onChange={(event) => setOmitSensitive(event.target.checked)}
-                  />
-                  <span>
-                    <strong>Omit artifacts flagged as potentially row-level</strong>
-                    <small>
-                      Conservative name, row-count and embedded-text checks are applied. This cannot
-                      prove remaining authored labels are anonymous.
-                    </small>
-                  </span>
-                </label>
-              </>
-            )}
             <p className="muted small">
               {report.disclosure.activity_history_note ||
                 "Activity history is not exported as an exhaustive research record."}
             </p>
             {readOnly ? (
               <div className="inline-note">
-                The local application can export this composition as HTML, Markdown, or a
-                reproducibility ZIP with explicit data-inclusion choices.
+                The local application exports this report on its own (HTML or Markdown) or as part
+                of the complete project file (.nlpsych).
               </div>
             ) : (
               <div className="button-row">
@@ -695,13 +656,15 @@ export function ReportWorkspace({
                 >
                   Download Markdown
                 </button>
-                <button
-                  className="button primary"
-                  disabled={busy}
-                  onClick={() => void exportArtifact("bundle")}
-                >
-                  Download reproducibility ZIP
-                </button>
+                {onExportProject && (
+                  <button
+                    className="button primary"
+                    disabled={busy}
+                    onClick={() => void onExportProject()}
+                  >
+                    Download project file (.nlpsych)
+                  </button>
+                )}
               </div>
             )}
           </section>

@@ -1049,7 +1049,9 @@ class ObjectsMixin:
                     ObjectMetric(label="Assigned", value=assigned),
                     ObjectMetric(
                         label="Not in any topic",
-                        value=f"{noise} ({noise / len(assignments):.0%})" if len(assignments) else 0,
+                        value=f"{noise} ({noise / len(assignments):.0%})"
+                        if len(assignments)
+                        else 0,
                         note="Responses HDBSCAN left unassigned because they fit no topic.",
                     ),
                     ObjectMetric(

@@ -7,16 +7,14 @@ import re
 from copy import deepcopy
 from hashlib import sha256
 from html import escape
-from io import BytesIO
 from typing import Any
-from zipfile import ZIP_DEFLATED, ZipFile
 
 import pandas as pd
-import plotly.io as pio
 
 from nlpsych.shared import AnalysisResult, Diagnostic, json_safe
 
-from .manifest import build_bundle, safe_artifact_name
+from .html_figures import figure_div, with_plotly_library
+from .manifest import safe_artifact_name
 from .render import _md, _value, markdown_table, methods_text, scalar_results
 
 REPORT_SCHEMA_VERSION = 2
@@ -31,6 +29,7 @@ REPORTABLE_TYPES = {
     "projection_robustness",
     "representation_comparison",
     "structure",
+    "structure_search",
     "structure_stability",
     "prediction",
     "prediction_experiment",
@@ -53,10 +52,19 @@ def _block_id(kind: str, source_id: str, suffix: str = "") -> str:
     return f"{kind}:{source_id}:{suffix}".rstrip(":")
 
 
+# Provenance written by the project archive itself (e.g. which runtime objects, such as a
+# fitted BERTopic model, could not be stored). It describes the file, not the analysis, so it
+# must not change a report's pinned fingerprint when a project is saved and reopened.
+_ARCHIVE_ONLY_PROVENANCE = {"project_archive_runtime_omissions"}
+
+
 def _source_fingerprint(entry) -> str:
-    payload = json.dumps(
-        json_safe(entry.configuration()), sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    )
+    configuration = json_safe(entry.configuration())
+    provenance = configuration.get("provenance") or {}
+    configuration["provenance"] = {
+        key: value for key, value in provenance.items() if key not in _ARCHIVE_ONLY_PROVENANCE
+    }
+    payload = json.dumps(configuration, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -81,6 +89,7 @@ def default_blocks(project, analysis_ids: list[str]) -> list[dict[str, Any]]:
         "representation": 2,
         "projection": 2,
         "structure": 3,
+        "structure_search": 3,
         "structure_stability": 3,
         "prediction": 4,
         "prediction_experiment": 4,
@@ -387,13 +396,7 @@ def _figure_html(entry, block: dict[str, Any]) -> str:
         div_id = (
             "nlpsych-report-figure-" + sha256(f"{entry.id}:{name}".encode("utf-8")).hexdigest()[:16]
         )
-        document = pio.to_html(
-            figure, full_html=True, include_plotlyjs=True, validate=True, div_id=div_id
-        )
-        view = (
-            f"<iframe title='{escape(name, quote=True)}' sandbox='allow-scripts' "
-            f"style='width:100%;height:650px;border:0' srcdoc='{escape(document, quote=True)}'></iframe>"
-        )
+        view = figure_div(figure, div_id)
     elif hasattr(figure, "savefig"):
         view = f"<p>Static figure available in the package for pinned source {escape(entry.id)}/{escape(name)}.</p>"
     else:
@@ -541,7 +544,7 @@ def render_composed_html(project, report_result: AnalysisResult, *, max_rows: in
             else:
                 output.append(_appendix_html(entry, block))
     output.append("</body></html>")
-    return "\n".join(output)
+    return with_plotly_library("\n".join(output))
 
 
 _SENSITIVE_COLUMN = re.compile(
@@ -550,10 +553,8 @@ _SENSITIVE_COLUMN = re.compile(
 )
 
 
-def export_disclosure(
-    project, report_result: AnalysisResult, *, include_data: bool
-) -> dict[str, Any]:
-    """Conservatively identify row-level material even when raw data are omitted."""
+def export_disclosure(project, report_result: AnalysisResult) -> dict[str, Any]:
+    """Conservatively identify row-level material in a report exported without its data."""
     selected = report_result.settings["selected_analysis_ids"]
     findings: list[dict[str, str]] = []
     dataset_rows = len(project.dataset) if project.dataset is not None else 0
@@ -596,8 +597,8 @@ def export_disclosure(
                     )
                     break
     return {
-        "uploaded_dataset_included": bool(include_data),
-        "source_dataset_present": bool(include_data),
+        "uploaded_dataset_included": False,
+        "source_dataset_present": False,
         "authored_report_text_present": bool(
             report_result.settings.get("researcher_note")
             or any(
@@ -610,99 +611,13 @@ def export_disclosure(
         "row_level_result_artifacts_present": bool(findings),
         "row_level_artifacts": findings,
         "warning": (
-            "The uploaded source dataset is included."
-            if include_data
-            else "The uploaded source dataset is omitted, but result tables, predictions, labels, hover data or narrative text may still contain participant-level information."
+            "The report on its own (HTML or Markdown) does not contain the dataset, but its "
+            "tables, labels, hover data or narrative text may still contain participant-level "
+            "information."
         ),
-        "project_archive_note": ".nlpsych project exports include the original source dataset and are a separate editable artifact.",
+        "project_archive_note": (
+            "The project file (.nlpsych) contains the complete dataset, every saved analysis and "
+            "this report, so it can be reopened and its results re-checked with nlpsych-replay."
+        ),
         "inventory_scope": "The manifest lists every saved analysis; report_analysis_ids lists only selected report sources.",
     }
-
-
-def build_composed_bundle(
-    project,
-    report_result: AnalysisResult,
-    *,
-    include_data: bool = False,
-    max_rows: int = 30,
-    omit_sensitive: bool = False,
-) -> bytes:
-    selected = list(report_result.settings["selected_analysis_ids"])
-    validate_composition(project, selected, report_result.settings["blocks"])
-    scoped = deepcopy(project)
-    for entry in scoped.analyses.values():
-        entry.include_in_report = entry.id in selected
-    base = build_bundle(
-        scoped,
-        include_data=include_data,
-        max_table_rows=max_rows,
-        inline_tables=False,
-        inline_figures=False,
-    )
-    disclosure = export_disclosure(project, report_result, include_data=include_data)
-    sensitive = {
-        (item["analysis_id"], item["artifact"]) for item in disclosure["row_level_artifacts"]
-    }
-    source = ZipFile(BytesIO(base), "r")
-    output = BytesIO()
-    with source, ZipFile(output, "w", compression=ZIP_DEFLATED) as target:
-        omitted: list[str] = []
-        for info in source.infolist():
-            if info.filename in {"report.html", "report.md", "manifest.json", "disclosure.json"}:
-                continue
-            if omit_sensitive and any(
-                safe_artifact_name(identifier) in info.filename
-                and (
-                    (
-                        artifact.startswith("table:")
-                        and "/tables/" in info.filename
-                        and safe_artifact_name(artifact[6:]) in info.filename
-                    )
-                    or (
-                        artifact.startswith("figure:")
-                        and "/figures/" in info.filename
-                        and safe_artifact_name(artifact[7:]) in info.filename
-                    )
-                )
-                for identifier, artifact in sensitive
-            ):
-                omitted.append(info.filename)
-                continue
-            target.writestr(info, source.read(info.filename))
-        manifest = json.loads(source.read("manifest.json"))
-        manifest["report_analysis_ids"] = selected
-        manifest["report_composition"] = json_safe(report_result.settings)
-        manifest["selection_scope"] = {
-            "selected_report_sources": selected,
-            "saved_project_analyses": [entry.id for entry in project.analyses.values()],
-            "exported_artifacts": [
-                item for item in manifest.get("artifacts", []) if item.get("path") not in omitted
-            ],
-            "omitted_artifacts": omitted,
-        }
-        manifest["source_fingerprints"] = {
-            identifier: _source_fingerprint(project.analyses[identifier]) for identifier in selected
-        }
-        manifest["replay_qualification"] = {
-            str(item.get("analysis_id") or item.get("id")): item.get("replay", {})
-            for item in manifest.get("analyses", [])
-        }
-        disclosure["sensitive_artifacts_omitted"] = omitted
-        disclosure["privacy_filter_requested"] = bool(omit_sensitive)
-        manifest["export_disclosure"] = disclosure
-        target.writestr(
-            "report.html", render_composed_html(project, report_result, max_rows=max_rows)
-        )
-        target.writestr(
-            "report.md", render_composed_markdown(project, report_result, max_rows=max_rows)
-        )
-        target.writestr("disclosure.json", json.dumps(disclosure, indent=2, ensure_ascii=False))
-        target.writestr(
-            "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False)
-        )
-        hashes = {
-            info.filename: sha256(target.read(info.filename)).hexdigest()
-            for info in target.infolist()
-        }
-        target.writestr("package-checksums.json", json.dumps(hashes, indent=2, sort_keys=True))
-    return output.getvalue()

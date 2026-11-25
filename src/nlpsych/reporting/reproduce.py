@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from copy import deepcopy
-from pathlib import Path
 
-from nlpsych.shared import AnalysisResult, Diagnostic, dataframe_hash, json_safe
+from nlpsych.shared import AnalysisResult, Diagnostic, dataframe_hash
 
 SUPPORTED = {
     "data_exploration",
@@ -386,11 +384,14 @@ def replay_analysis(project, configuration: dict, *, allow_model_downloads=False
             max_embedding_bytes=settings.get("max_embedding_bytes", 512 * 1024**2),
         )
     else:
+        import pandas as pd
+
         from nlpsych.prediction import (
             CVConfig,
             ModelConfig,
             build_predictor_blocks,
             evaluate_prediction,
+            evaluate_prediction_holdout,
         )
 
         if not {"predictor_definitions", "outcome"}.issubset(settings):
@@ -443,15 +444,43 @@ def replay_analysis(project, configuration: dict, *, allow_model_downloads=False
             if key in settings
         }
         group, permutation_block = settings.get("group"), settings.get("permutation_block")
-        result = evaluate_prediction(
-            blocks,
-            frame[settings["outcome"]],
-            cv=CVConfig(**settings.get("cv", {})),
-            model=ModelConfig(**model_settings),
-            groups=frame[group] if group else None,
-            blocks_for_permutation=frame[permutation_block] if permutation_block else None,
-            **options,
+        comparison = (
+            tuple(settings["primary_comparison"]) if settings.get("primary_comparison") else None
         )
+        if settings.get("evaluation_mode") == "development_holdout":
+            # Re-evaluate on exactly the recorded test rows, never a newly drawn split.
+            test_ids = set(provenance.get("test_ids") or [])
+            if not test_ids:
+                raise ValueError("Hold-out replay requires the recorded test identities.")
+            result = evaluate_prediction_holdout(
+                blocks,
+                frame[settings["outcome"]],
+                task=settings.get("task", "auto"),
+                cv=CVConfig(**settings.get("cv", {})),
+                model=ModelConfig(**model_settings),
+                groups=frame[group] if group else None,
+                test_fraction=settings.get("test_fraction", 0.2),
+                explicit_test=pd.Series(frame.index.isin(test_ids), index=frame.index),
+                primary_metric=settings.get("primary_metric"),
+                n_permutations=settings.get("n_permutations", 0),
+                exchangeability_confirmed=settings.get("exchangeability_confirmed", False),
+                interval_iterations=settings.get("interval_iterations", 0),
+                confidence=settings.get("confidence", 0.95),
+                test_reused=settings.get("test_evaluated_before", False),
+                positive_class=settings.get("positive_class"),
+                primary_comparison=comparison,
+            )
+        else:
+            result = evaluate_prediction(
+                blocks,
+                frame[settings["outcome"]],
+                cv=CVConfig(**settings.get("cv", {})),
+                model=ModelConfig(**model_settings),
+                groups=frame[group] if group else None,
+                blocks_for_permutation=frame[permutation_block] if permutation_block else None,
+                primary_comparison=comparison,
+                **options,
+            )
         result.settings.update(
             {
                 key: settings[key]
@@ -491,261 +520,3 @@ def replay_analysis(project, configuration: dict, *, allow_model_downloads=False
         if key in provenance:
             result.provenance[key] = deepcopy(provenance[key])
     return result
-
-
-def replay_project(
-    manifest, frame, *, analysis_ids=None, allow_model_downloads=False, allow_data_mismatch=False
-):
-    """Rebuild required derived inputs and saved parents, then replay selected analyses.
-
-    Returns `(project, statuses)`. Failed/unsupported analyses remain explicit in
-    statuses and are not represented by copied original numerical results.
-    """
-    from nlpsych.data import derive_text_variables
-    from nlpsych.measures import ScaleSpec, score_scale
-    from nlpsych.project import ProjectState
-
-    if manifest.get("schema_version") != "nlpsych-project-manifest-2.0":
-        raise ValueError("Unsupported reproducibility manifest schema.")
-    expected = manifest.get("dataset", {}).get("data_hash")
-    if expected and dataframe_hash(frame) != expected and not allow_data_mismatch:
-        raise ValueError(
-            "Dataset content, dtypes, or row identities differ from the recorded hash. "
-            "Use the original data or explicitly allow a changed-data rerun."
-        )
-    project = ProjectState(name=manifest.get("project_name", "Reproduced project"))
-    project.load_dataset(frame, manifest.get("dataset", {}).get("name", "dataset"))
-    project.scale_specs = deepcopy(manifest.get("scale_specs", {}))
-    project.predictor_blocks = deepcopy(manifest.get("predictor_blocks", {}))
-    from nlpsych.project import AuditReview, TextLanguage
-
-    project.confirmed_item_families = {
-        name: tuple(columns)
-        for name, columns in manifest.get("confirmed_item_families", {}).items()
-    }
-    project.item_family_decisions = deepcopy(manifest.get("item_family_decisions", {}))
-    project.text_languages = {
-        name: TextLanguage(**record)
-        for name, record in manifest.get("text_languages", {}).items()
-        if name in project.dataset
-    }
-    project.audit_reviews = {
-        name: AuditReview(**record) for name, record in manifest.get("audit_reviews", {}).items()
-    }
-    for name, definition in manifest.get("roles", {}).items():
-        if name in project.roles and name in project.dataset:
-            project.set_role(name, definition["role"])
-    inventory = {entry["id"]: entry for entry in manifest.get("analyses", [])}
-    definitions = manifest.get("derived_variables", {})
-    requested = (
-        list(manifest.get("report_analysis_ids", []))
-        if analysis_ids is None
-        else list(analysis_ids)
-    )
-    statuses, active, completed, failed = [], set(), set(), set()
-    variable_active = set()
-
-    def materialize(name):
-        if name in project.frame:
-            return
-        if name in variable_active:
-            raise ValueError("Derived-variable definitions contain a cycle.")
-        definition = definitions.get(name)
-        if definition is None:
-            raise ValueError(f"No replay definition exists for derived input {name!r}.")
-        variable_active.add(name)
-        try:
-            for source in definition["inputs"]:
-                materialize(source)
-            kind, specification = definition["kind"], definition["definition"]
-            if kind == "scale":
-                spec = ScaleSpec.from_dict(specification["scoring_spec"])
-                values = score_scale(project.frame, spec).tables["scores"][
-                    specification.get("output", name)
-                ]
-                project.scale_specs[spec.name] = spec.to_dict()
-            elif kind == "factor_score":
-                config = dict(specification["settings"])
-                config["parallel_iterations"] = 0
-                result = _efa(project.frame, tuple(definition["inputs"]), config)
-                if "factor_scores" not in result.tables:
-                    raise ValueError(
-                        "The recorded factor-score definition did not produce an admissible replay solution."
-                    )
-                values = result.tables["factor_scores"][specification["factor"]]
-            elif kind == "text_count":
-                values, _ = derive_text_variables(
-                    project.dataset,
-                    [
-                        source
-                        for source, role in project.roles.items()
-                        if role.role == "text" and source in project.dataset
-                    ],
-                )
-                if name not in values:
-                    raise ValueError(
-                        "The recorded text-count definition cannot be reconstructed under the current roles."
-                    )
-                values = values[name]
-            elif kind == "linguistic":
-                from nlpsych.data import analyze_linguistic_descriptives
-                from nlpsych.project import TextLanguage
-
-                source = definition["inputs"][0]
-                settings = specification.get("settings", {})
-                record = settings.get("assignments", {}).get(source)
-                if not record:
-                    raise ValueError(
-                        "The linguistic variable is missing its recorded language assignment."
-                    )
-                options = {
-                    key: settings[key]
-                    for key in (
-                        "alpha_only",
-                        "drop_stopwords",
-                        "use_lemmas",
-                        "mattr_window",
-                        "mtld_threshold",
-                        "hdd_sample",
-                    )
-                    if key in settings
-                }
-                linguistic = analyze_linguistic_descriptives(
-                    project.frame, {source: TextLanguage(**record)}, **options
-                )
-                metric = specification["metric"]
-                rows = linguistic.tables["row_metrics"].xs(source, level="source_column")
-                if metric not in rows:
-                    raise ValueError(
-                        f"The recorded linguistic metric {metric!r} is unavailable with the installed pipeline."
-                    )
-                values = rows[metric].reindex(project.dataset.index)
-            else:
-                raise ValueError(f"Replay of derived variable kind {kind!r} is not implemented.")
-            project.add_derived(
-                name,
-                values,
-                inputs=tuple(definition["inputs"]),
-                definition=specification,
-                kind=kind,
-            )
-        finally:
-            variable_active.remove(name)
-
-    def run(identifier):
-        if identifier in completed:
-            return
-        if identifier in failed:
-            raise ValueError(f"Upstream analysis {identifier!r} failed replay.")
-        if identifier in active:
-            raise ValueError("Saved analysis dependencies contain a cycle.")
-        config = inventory.get(identifier)
-        if config is None:
-            raise ValueError(f"Saved analysis {identifier!r} is absent from the manifest.")
-        if config.get("stale"):
-            raise ValueError(
-                f"Saved analysis {identifier!r} is stale; it is not replayed as a current result."
-            )
-        active.add(identifier)
-        try:
-            provenance = config.get("provenance", {})
-            dependencies = list(provenance.get("analysis_dependencies", []))
-            for key in ("representation_analysis_id", "reference_structure_analysis_id"):
-                if provenance.get(key) and provenance[key] not in dependencies:
-                    dependencies.append(provenance[key])
-            for parent in dependencies:
-                run(parent)
-            for name in config.get("inputs", []):
-                materialize(name)
-            result = replay_analysis(project, config, allow_model_downloads=allow_model_downloads)
-            result.provenance.update(
-                replay_source_data_hash=expected,
-                replay_current_data_hash=project.data_hash,
-                replay_data_match=project.data_hash == expected,
-            )
-            saved = project.save_analysis(result, config.get("name", identifier))
-            del project.analyses[saved.id]
-            saved.id = identifier
-            saved.include_in_report = identifier in requested
-            project.analyses[identifier] = saved
-            completed.add(identifier)
-            statuses.append(
-                {
-                    "id": identifier,
-                    "analysis_type": config["analysis_type"],
-                    "status": "completed",
-                    "requested": identifier in requested,
-                }
-            )
-        except Exception as exc:
-            failed.add(identifier)
-            statuses.append(
-                {
-                    "id": identifier,
-                    "analysis_type": config.get("analysis_type"),
-                    "status": "failed",
-                    "requested": identifier in requested,
-                    "reason": f"{type(exc).__name__}: {exc}",
-                }
-            )
-            raise
-        finally:
-            active.remove(identifier)
-
-    for identifier in requested:
-        try:
-            run(identifier)
-        except Exception as exc:
-            if not any(status["id"] == identifier for status in statuses):
-                statuses.append(
-                    {
-                        "id": identifier,
-                        "status": "failed",
-                        "requested": True,
-                        "reason": f"{type(exc).__name__}: {exc}",
-                    }
-                )
-    return project, statuses
-
-
-def replay_cli(directory):
-    import argparse
-
-    from .dataset import read_dataset
-    from .manifest import safe_artifact_name
-    from .render import render_html, render_markdown
-
-    parser = argparse.ArgumentParser(
-        description="Replay recorded NLPsych analyses through the Python package."
-    )
-    parser.add_argument("--data", type=Path, default=directory / "dataset.json")
-    parser.add_argument("--output", type=Path, default=directory / "reproduced")
-    parser.add_argument("--allow-model-downloads", action="store_true")
-    parser.add_argument("--allow-data-mismatch", action="store_true")
-    args = parser.parse_args()
-    manifest = json.loads((directory / "manifest.json").read_text())
-    frame = read_dataset(args.data)
-    project, statuses = replay_project(
-        manifest,
-        frame,
-        allow_model_downloads=args.allow_model_downloads,
-        allow_data_mismatch=args.allow_data_mismatch,
-    )
-    args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "replay_status.json").write_text(json.dumps(statuses, indent=2))
-    (args.output / "report.html").write_text(render_html(project))
-    (args.output / "report.md").write_text(render_markdown(project))
-    for identifier, saved in project.analyses.items():
-        path = args.output / safe_artifact_name(identifier)
-        path.mkdir(exist_ok=True)
-        (path / "results.json").write_text(
-            json.dumps(json_safe(saved.result.results), indent=2)
-        ) if saved.analysis_type not in {"structure", "structure_stability"} else None
-        for name, table in saved.result.tables.items():
-            table.to_csv(path / (safe_artifact_name(name) + ".csv"))
-    failures = [status for status in statuses if status["status"] == "failed"]
-    print(
-        f"Replayed {len(project.analyses)} analyses; {len(failures)} failed. Statuses: {args.output / 'replay_status.json'}"
-    )
-    if failures:
-        raise SystemExit(1)

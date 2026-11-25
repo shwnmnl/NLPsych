@@ -186,9 +186,7 @@ export interface DataSource {
   ): Promise<ReportResponse | null>;
   exportReport(
     reportId: string,
-    format: "html" | "markdown" | "bundle",
-    includeData: boolean,
-    omitSensitive?: boolean,
+    format: "html" | "markdown",
   ): Promise<{ blob: Blob; filename: string } | null>;
   previewFigure(
     figureId: string,
@@ -857,19 +855,13 @@ export class ApiDataSource implements DataSource {
 
   async exportReport(
     reportId: string,
-    format: "html" | "markdown" | "bundle",
-    includeData: boolean,
-    omitSensitive = false,
+    format: "html" | "markdown",
   ): Promise<{ blob: Blob; filename: string }> {
     const response = await checked(
       await fetch(`/api/v1/reports/export/${format}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          report_id: reportId,
-          include_data: includeData,
-          omit_sensitive: omitSensitive,
-        }),
+        body: JSON.stringify({ report_id: reportId }),
       }),
     );
     return { blob: await response.blob(), filename: contentDispositionFilename(response) };

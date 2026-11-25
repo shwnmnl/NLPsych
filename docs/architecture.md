@@ -30,7 +30,7 @@ Plain Python with no web dependencies; everything the interface does can be scri
 | `language` | Embedding models, representations, projections, representation comparison |
 | `structure` | Topic discovery (`topic_model` wraps BERTopic), diagnostics, stability, materialization |
 | `prediction` | Predictor blocks, cross-validation, held-out evaluation, metrics, inference |
-| `reporting` | Report rendering, manifests, reproduction bundles and analysis replay |
+| `reporting` | Report composition and rendering, project-file manifest, replay and verification |
 | `shared` | `AnalysisResult`, `Diagnostic`, `SavedAnalysis`, hashing and JSON helpers |
 
 ### Project state
@@ -116,21 +116,33 @@ the way it was left. Scientific state is only ever stored by the Python service.
 
 ## Persistence and reproducibility
 
-- **`.nlpsych` archive** (`project_io`): the full project (dataset, roles, derived
-  variables, saved analyses with their arrays, figures, reports and workspace layout).
-  Loading validates checksums and paths and rejects tampered files atomically.
-- **Reproduction bundle** (`reporting.manifest`): exported with a report; contains a manifest
-  of every analysis configuration and a `reproduce.py` script that replays supported
-  analyses with the public Python API. `reporting.reproduce.replay_capability` states, per
-  analysis type, whether replay is supported, conditional (e.g. needs the same model files)
-  or unsupported.
+A project is saved as one **`.nlpsych` file** (`project_io.build_project_archive`): a ZIP of
+JSON, NumPy arrays and Plotly JSON (never pickle) holding the dataset, roles, derived
+variables, every saved analysis with its arrays, figures, reports and the workspace layout.
+Every member is checksummed; loading rejects tampered files atomically. The file also carries
+reviewer-facing members (`reporting.project_file`): a `README.md`, a reproducibility
+`manifest.json` (every analysis configuration, the dataset fingerprint, software versions) and
+a rendered HTML copy of each saved report. Loading ignores these extra members.
+
+**Replay and verification.** `reporting.reproduce.replay_analysis` re-runs one saved
+configuration from its recorded settings and saved upstream results;
+`replay_capability` states per analysis type whether that is supported, conditional (e.g. needs
+the same model files) or unsupported. `reporting.verify.verify_project` re-runs every saved
+analysis and compares the re-run tables with the saved ones (`matches`, `differs`,
+`not replayable`, `failed`, or `not applicable` for containers, figures and reports). The
+`nlpsych-replay PROJECT.nlpsych` command runs it on a file; see
+[for-reviewers.md](for-reviewers.md). `tests/test_web_end_to_end.py` runs a long session
+through the API and requires every computation in the exported file to reproduce exactly.
+
+A report can also be exported on its own as HTML or Markdown; that export contains no dataset.
 
 ## Adding an analysis
 
 1. Implement it in the relevant `nlpsych` package as a function returning `AnalysisResult`,
    with every choice in `settings` and upstream IDs in `provenance["analysis_dependencies"]`.
 2. Add known-answer tests (hand-computed values, published formulas or a reference library).
-3. Add a replay adapter in `reporting.reproduce`, or record why replay is unsupported.
+3. Add a replay adapter in `reporting.reproduce` (record in `settings` everything replay needs),
+   or record why replay is unsupported. The end-to-end test will flag analyses that do not reproduce.
 4. Add the request/response models to `contracts.py` and `types/contracts.ts`, a service
    method in the matching `service/` module, and a route in `api.py`.
 5. Add the interface (workspace controls and a result view) and frontend tests for the flow.

@@ -1253,6 +1253,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
               project={bundle!.project}
               storageNamespace={projectInstanceId}
               onChanged={refresh}
+              onExportProject={exportProject}
               portableDraft={drafts.editorRecords[projectInstanceId]?.reports.activity}
               onPortableDraft={(draft) =>
                 drafts.writeEditor(projectInstanceId, "reports", "activity", draft)
@@ -1295,6 +1296,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
           storageNamespace={projectInstanceId}
           reportId={targetLocation.objectId ?? undefined}
           onChanged={refresh}
+          onExportProject={exportProject}
           portableDraft={drafts.editorRecords[projectInstanceId]?.reports[key]}
           onPortableDraft={(draft) => drafts.writeEditor(projectInstanceId, "reports", key, draft)}
         />

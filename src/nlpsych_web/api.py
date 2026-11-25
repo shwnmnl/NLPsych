@@ -446,12 +446,7 @@ def create_app(
 
     @app.post("/api/v1/reports/export/{export_format}")
     def export_report(export_format: str, request: ReportExportRequest) -> Response:
-        filename, payload, media_type = service.export_report(
-            request.report_id,
-            export_format,
-            include_data=request.include_data,
-            omit_sensitive=request.omit_sensitive,
-        )
+        filename, payload, media_type = service.export_report(request.report_id, export_format)
         return Response(
             payload,
             media_type=media_type,

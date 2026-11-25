@@ -229,11 +229,20 @@ def _tuned_estimator(X, y_train, task, cv, model, seed, groups_train, inner_seed
     )
 
 
+def _best_columns(parameters):
+    """One table column per tuned parameter, e.g. {'model__alpha': 10} -> {'best_alpha': 10}.
+
+    Tables are stored cell by cell in project archives, which cannot hold dicts, and flat
+    columns are also easier to read in reports and CSV exports.
+    """
+    return {f"best_{name.removeprefix('model__')}": value for name, value in parameters.items()}
+
+
 def _tuning_record(fitted):
     """What tuning selected for one fitted estimator, or None if nothing was tuned."""
     if isinstance(fitted, GridSearchCV):
         return {
-            "best_parameters": json_safe(fitted.best_params_),
+            **_best_columns(json_safe(fitted.best_params_)),
             "inner_score": fitted.best_score_,
             "tuning_metric": fitted.scoring,
             "tuning_method": "grid search with inner cross-validation",
@@ -241,7 +250,7 @@ def _tuning_record(fitted):
     final = fitted.named_steps.get("model") if isinstance(fitted, Pipeline) else None
     if isinstance(final, RidgeCV):
         return {
-            "best_parameters": {"model__alpha": float(final.alpha_)},
+            **_best_columns({"model__alpha": float(final.alpha_)}),
             "inner_score": float(final.best_score_),
             "tuning_metric": "neg_mean_squared_error",
             "tuning_method": "efficient leave-one-out (RidgeCV)",
@@ -249,7 +258,7 @@ def _tuning_record(fitted):
     if isinstance(final, LogisticRegressionCV):
         scores = np.mean(next(iter(final.scores_.values())), axis=0)
         return {
-            "best_parameters": {"model__C": float(np.ravel(final.C_)[0])},
+            **_best_columns({"model__C": float(np.ravel(final.C_)[0])}),
             "inner_score": float(scores.max()),
             "tuning_metric": final.scoring,
             "tuning_method": "regularization path with inner cross-validation (LogisticRegressionCV)",
@@ -266,8 +275,10 @@ def _grid_edge_diagnostics(tuning, grid):
         numeric = sorted(v for v in candidates if isinstance(v, (int, float)) and v is not None)
         if len(numeric) < 2:
             continue
-        chosen = [row.get(parameter) for row in tuning["best_parameters"]]
-        chosen = [value for value in chosen if value is not None]
+        column = f"best_{parameter.removeprefix('model__')}"
+        if column not in tuning:
+            continue
+        chosen = [value for value in tuning[column] if value is not None and not pd.isna(value)]
         if not chosen:
             continue
         low = sum(np.isclose(value, numeric[0]) for value in chosen)
@@ -1652,6 +1663,8 @@ def evaluate_prediction_holdout(
         "test_fraction": test_fraction,
         "test_evaluated_before": test_reused,
         "n_permutations": n_permutations,
+        "exchangeability_confirmed": exchangeability_confirmed,
+        "positive_class": classes[1] if len(classes) == 2 else None,
         "permutation_scheme": "fixed_prediction_test_label_shuffle" if n_permutations else None,
         "interval_iterations": interval_iterations,
         "confidence": confidence,

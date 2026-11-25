@@ -1,9 +1,6 @@
 """Structured report safety, provenance and executed package-only replay."""
 
 import json
-import os
-import subprocess
-import sys
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -22,13 +19,13 @@ from nlpsych.measures import (
 from nlpsych.prediction import CVConfig, build_predictor_blocks, evaluate_prediction
 from nlpsych.project import ProjectState
 from nlpsych.reporting import (
-    build_bundle,
     build_manifest,
+    default_blocks,
+    make_report_result,
     methods_text,
-    render_html,
-    render_markdown,
+    render_composed_html,
     replay_analysis,
-    replay_project,
+    verify_project,
 )
 from nlpsych.reporting.dataset import read_dataset, serialize_dataset
 from nlpsych.reporting.manifest import safe_artifact_name
@@ -84,80 +81,61 @@ def numeric_project():
     return project
 
 
-def test_reports_include_data_methods_and_respect_stale_flags(numeric_project):
+def test_reports_state_methods_without_evaluative_language_and_refuse_stale_sources(
+    numeric_project,
+):
     project = numeric_project
-    hidden = project.save_analysis(
-        AnalysisResult("test", inputs=("a",), results={"value": 23}), "Hidden analysis"
+    sources = [entry.id for entry in project.analyses.values()]
+    report = make_report_result(
+        project, analysis_ids=sources, blocks=default_blocks(project, sources)
     )
-    hidden.include_in_report = False
-    stale = project.save_analysis(
-        AnalysisResult("test", inputs=("a",), results={"value": 91}), "Stale result"
-    )
-    stale.stale = True
-    stale.stale_reason = "Input replaced"
-    html, markdown = render_html(project), render_markdown(project)
-    for content in (html, markdown):
-        assert "Dataset" in content
-        assert "Descriptive statistics" in content
-        assert "Scoring specifications" in content
-        assert "principal axis" in content
-        assert "listwise-complete cohort" in content
-        assert "Hidden analysis" not in content
-        assert "Stale analyses excluded" in content
-        assert "Input replaced" in content
+    html = render_composed_html(project, report)
+    assert "principal axis" in html
+    assert "listwise-complete cohort" in html
     assert "good reliability" not in html
     prediction = next(
         e.result for e in project.analyses.values() if e.analysis_type == "prediction"
     )
     assert "3 outer kfold folds" in methods_text(prediction)
-
-
-def test_narrative_report_mode_links_tables_without_inlining_rows():
-    project = ProjectState(name="Narrative report")
-    project.load_dataset(pd.DataFrame({"value": [1, 2, 3]}))
-    result = AnalysisResult(
-        "example",
-        inputs=("value",),
-        results={"statistic": 1.23},
-        tables={"details": pd.DataFrame({"row_level_text": ["do-not-inline-this-row"]})},
+    stale = project.save_analysis(
+        AnalysisResult("efa", inputs=("a",), results={"value": 91}), "Stale result"
     )
-    project.save_analysis(result, "Example analysis")
-    html = render_html(project, inline_tables=False, inline_figures=False)
-    markdown = render_markdown(project, inline_tables=False, inline_figures=False)
-    assert "do-not-inline-this-row" not in html
-    assert "do-not-inline-this-row" not in markdown
-    assert "analyses/" in html
-    assert "details" in markdown
-    bundle = ZipFile(BytesIO(build_bundle(project, inline_tables=False, inline_figures=False)))
-    detail_paths = [
-        name for name in bundle.namelist() if "/tables/details" in name and name.endswith(".csv")
-    ]
-    assert len(detail_paths) == 1
-    assert "do-not-inline-this-row" in bundle.read(detail_paths[0]).decode("utf-8")
+    stale.stale = True
+    with pytest.raises(ValueError):
+        make_report_result(
+            project, analysis_ids=[stale.id], blocks=default_blocks(project, [stale.id])
+        )
 
 
-def test_user_strings_are_escaped_and_artifact_names_are_safe():
+def test_user_strings_are_escaped_and_archive_paths_are_safe():
+    from nlpsych.project_io import build_project_archive
+
     project = ProjectState(name="<script>alert('title')</script>")
     project.load_dataset(pd.DataFrame({"value": [1, 2, 3]}))
     result = AnalysisResult(
-        "example",
+        "data_exploration",
         inputs=("value",),
         settings={"note": "```\n<script>oops</script>"},
         diagnostics=[Diagnostic("x", "<img src=x onerror=alert(1)>")],
         tables={"../../danger": pd.DataFrame({"text": ["<script>bad()</script>"]})},
     )
-    project.save_analysis(result, "<img src=x onerror=alert(1)>")
-    html = render_html(project)
+    saved = project.save_analysis(result, "<img src=x onerror=alert(1)>")
+    report = make_report_result(
+        project,
+        analysis_ids=[saved.id],
+        blocks=default_blocks(project, [saved.id]),
+        researcher_note="<script>note()</script>",
+    )
+    html = render_composed_html(project, report)
     assert "<script>" not in html
     assert "&lt;script&gt;" in html
     assert "<img src" not in html
-    markdown = render_markdown(project)
-    assert "````json" in markdown
-    bundle = ZipFile(BytesIO(build_bundle(project)))
-    assert "dataset.json" not in bundle.namelist()
+    project.save_analysis(report, "<script>report</script>")
+    archive = ZipFile(BytesIO(build_project_archive(project)))
     assert all(
-        ".." not in Path(path).parts and not path.startswith("/") for path in bundle.namelist()
+        ".." not in Path(path).parts and not path.startswith("/") for path in archive.namelist()
     )
+    assert any(path.startswith("reports/") for path in archive.namelist())
     assert "/" not in safe_artifact_name("../../danger")
 
 
@@ -236,65 +214,37 @@ def test_edited_configuration_records_actual_inputs_and_rejects_outcome_leakage(
         replay_analysis(project, prediction)
 
 
-def test_replay_project_reproduces_numeric_results_and_foldwise_factor_prediction(numeric_project):
-    replayed, statuses = replay_project(build_manifest(numeric_project), numeric_project.dataset)
-    assert all(status["status"] == "completed" for status in statuses), statuses
-    for identifier, original in numeric_project.analyses.items():
-        reproduced = replayed.analyses[identifier].result
-        table = {
-            "scale_scoring": "scores",
-            "reliability": "item_statistics",
-            "efa": "loadings",
-            "prediction": "metrics",
-        }[original.analysis_type]
-        pd.testing.assert_frame_equal(
-            original.result.tables[table],
-            reproduced.tables[table],
-            check_exact=False,
-            atol=1e-9,
-            rtol=1e-9,
-        )
-    assert replayed.derived_variables["latent_score"].kind == "factor_score"
+def test_verification_reproduces_numeric_results_and_foldwise_factor_prediction(numeric_project):
+    from nlpsych.project_io import build_project_archive, load_project_archive
+
+    # Verify from the saved file, exactly as a reviewer would.
+    reopened = load_project_archive(build_project_archive(numeric_project))
+    checks = verify_project(reopened)
+    assert set(checks.analysis_type) == {"scale_scoring", "reliability", "efa", "prediction"}
+    assert (checks.status == "matches").all(), checks[["name", "status", "detail"]]
 
 
-def test_generated_script_executes_without_streamlit(tmp_path, numeric_project):
-    with ZipFile(BytesIO(build_bundle(numeric_project, include_data=True))) as archive:
-        archive.extractall(tmp_path)
-    source = (tmp_path / "reproduce.py").read_text()
-    assert "streamlit" not in source.lower()
-    assert "pickle" not in source.lower()
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
-    runner = "import runpy,sys; sys.modules['streamlit']=None; sys.argv=sys.argv[1:]; runpy.run_path(sys.argv[0],run_name='__main__')"
-    outcome = subprocess.run(
-        [sys.executable, "-c", runner, str(tmp_path / "reproduce.py")],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    assert outcome.returncode == 0, outcome.stdout + outcome.stderr
-    statuses = json.loads((tmp_path / "reproduced" / "replay_status.json").read_text())
-    assert len(statuses) == 4 and all(s["status"] == "completed" for s in statuses)
-    assert (tmp_path / "reproduced" / "report.html").exists()
+def test_nlpsych_replay_command_checks_a_saved_project_file(numeric_project, tmp_path, capsys):
+    from nlpsych.project_io import build_project_archive
+    from nlpsych.reporting.verify import main
+
+    path = tmp_path / "study.nlpsych"
+    path.write_bytes(build_project_archive(numeric_project))
+    with pytest.raises(SystemExit) as exit_info:
+        main([str(path), "--json", str(tmp_path / "replay.json")])
+    assert exit_info.value.code == 0
+    printed = capsys.readouterr().out
+    assert "matches" in printed and "differs" not in printed
+    assert json.loads((tmp_path / "replay.json").read_text())
 
 
-def test_replay_hash_mismatch_and_unsupported_are_explicit(numeric_project):
-    manifest = build_manifest(numeric_project)
-    changed = numeric_project.dataset.copy()
-    changed.iloc[0, 0] += 0.1
-    with pytest.raises(ValueError, match="recorded hash"):
-        replay_project(manifest, changed)
-    entry = numeric_project.save_analysis(
+def test_verification_reports_unsupported_and_failed_analyses_explicitly(numeric_project):
+    unknown = numeric_project.save_analysis(
         AnalysisResult("unknown_algorithm", inputs=("a",)), "Unsupported"
     )
-    project, statuses = replay_project(
-        build_manifest(numeric_project), numeric_project.dataset, analysis_ids=[entry.id]
-    )
-    assert not project.analyses
-    assert statuses[0]["status"] == "failed"
-    assert "not implemented" in statuses[0]["reason"]
+    checks = verify_project(numeric_project).set_index("id")
+    assert checks.loc[unknown.id, "status"] == "not replayable"
+    assert "No validated package replay adapter" in checks.loc[unknown.id, "detail"]
 
 
 @pytest.mark.parametrize(
@@ -328,12 +278,13 @@ def test_data_exploration_replay_and_figure_exports(kind):
         assert result.tables["summary"].iloc[0].correlation == pytest.approx(frame.x.corr(frame.y))
     if kind == "Correlation":
         pd.testing.assert_frame_equal(result.tables["summary"], frame.corr())
-    project.save_analysis(result, "Saved exploration")
+    saved = project.save_analysis(result, "Saved exploration")
     if kind == "Scatter":
-        html = render_html(project)
-        assert "sandbox='allow-scripts'" in html
-        bundle = ZipFile(BytesIO(build_bundle(project)))
-        manifest = json.loads(bundle.read("manifest.json"))
-        figures = [artifact for artifact in manifest["artifacts"] if artifact["type"] == "figure"]
-        assert len(figures) == 1 and figures[0]["path"] in bundle.namelist()
+        report = make_report_result(
+            project, analysis_ids=[saved.id], blocks=default_blocks(project, [saved.id])
+        )
+        html = render_composed_html(project, report)
+        # Figures render inline; the Plotly library is embedded exactly once.
+        assert "Plotly.newPlot" in html
+        assert html.count("nlpsych:plotly-library") == 1
     assert build_manifest(project)["analyses"][0]["replay"]["status"] == "supported"

@@ -290,16 +290,17 @@ export const documentationPages: DocumentationPage[] = [
     },
     sections: [
       {
-        title: "What a .nlpsych archive preserves",
+        title: "What a .nlpsych project file contains",
         bullets: [
-          "Source and working data needed to reopen the project.",
-          "Saved analyses, figures, report revisions, dependencies, and scientific provenance.",
-          "Per-area Stack layouts, block names and states, active selections, and compatible unfinished drafts.",
-          "Stable project identity so two projects made from the same dataset do not share browser drafts.",
+          "The dataset exactly as analyzed, with roles and language choices.",
+          "Every saved analysis with its settings, seeds, software versions, dependencies and results; figures and report revisions, with a rendered copy of each report.",
+          "A README and a reproducibility manifest for anyone who receives the file. Running nlpsych-replay on the file re-runs every replayable analysis and reports whether each matches its saved numbers.",
+          "Per-area Stack layouts, selections and unfinished drafts, so the project reopens as you left it.",
+          "Not included: model weights and live fitted objects such as a BERTopic model; analyses are re-run from their recorded settings instead.",
         ],
         note: {
           label: "Privacy",
-          body: ".nlpsych archives may contain source text and row-level outputs. They are portable project files, not encrypted privacy containers.",
+          body: "A project file contains the complete dataset and row-level outputs. Share it only as your data-governance rules allow; a report exported on its own (HTML or Markdown) contains no dataset.",
           tone: "warning",
         },
       },

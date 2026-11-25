@@ -27,6 +27,12 @@ jobs:
         run: |
           ruff check src tests scripts
           ruff format --check src tests scripts
+      - name: Download the small embedding model used by the end-to-end test
+        env:
+          HF_HUB_OFFLINE: "0"
+        run: >
+          python -c "from sentence_transformers import SentenceTransformer;
+          SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
       - name: Test
         run: pytest
 

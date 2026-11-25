@@ -835,8 +835,8 @@ class ReportPreviewRequest(ReportGetRequest):
 
 
 class ReportExportRequest(ReportGetRequest):
-    include_data: bool = False
-    omit_sensitive: bool = False
+    """Export a report on its own (HTML or Markdown). The full project, report included, is
+    exported as a .nlpsych file instead."""
 
 
 class ReportResponse(ContractModel):
@@ -1093,8 +1093,14 @@ class PortableReportDraft(ContractModel):
     note: str = Field(default="", max_length=5000)
     name: str = Field(default="Research report", max_length=120)
     report_id: str | None = Field(default=None, max_length=100)
-    include_data: bool = False
-    omit_sensitive: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_removed_bundle_options(cls, data):
+        # The separate reproducibility ZIP (and its data toggles) was replaced by the .nlpsych file.
+        if isinstance(data, dict):
+            data = {k: v for k, v in data.items() if k not in {"include_data", "omit_sensitive"}}
+        return data
 
 
 class PortableFigureDraft(ContractModel):

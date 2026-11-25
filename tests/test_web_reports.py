@@ -1,9 +1,5 @@
 import json
-import os
-import subprocess
-import sys
 from io import BytesIO
-from pathlib import Path
 from zipfile import ZipFile
 
 import pandas as pd
@@ -14,14 +10,7 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient
 
 from nlpsych.data.exploration import build_exploration_panel
-from nlpsych.project import ProjectState
 from nlpsych.project_io import load_project_archive
-from nlpsych.reporting import (
-    build_composed_bundle,
-    default_blocks,
-    make_report_result,
-    replay_analysis,
-)
 from nlpsych.shared import AnalysisResult
 from nlpsych_web.api import create_app
 from nlpsych_web.demo import PROJECTION_ID
@@ -124,37 +113,28 @@ def test_report_revision_archive_exports_and_sensitive_artifact_disclosure():
         != project.analyses[second_id].result.settings["blocks"]
     )
 
-    html = client.post(
-        "/api/v1/reports/export/html", json={"report_id": second_id, "include_data": False}
-    )
-    markdown = client.post(
-        "/api/v1/reports/export/markdown", json={"report_id": second_id, "include_data": False}
-    )
-    bundle_response = client.post(
-        "/api/v1/reports/export/bundle", json={"report_id": second_id, "include_data": False}
-    )
-    assert html.status_code == markdown.status_code == bundle_response.status_code == 200
+    html = client.post("/api/v1/reports/export/html", json={"report_id": second_id})
+    markdown = client.post("/api/v1/reports/export/markdown", json={"report_id": second_id})
+    assert html.status_code == markdown.status_code == 200
     assert "Supporting appendix" in html.text and "Supporting appendix" in markdown.text
-    with ZipFile(BytesIO(bundle_response.content)) as archive:
-        names = set(archive.namelist())
-        assert {
-            "report.html",
-            "report.md",
-            "manifest.json",
-            "disclosure.json",
-            "reproduce.py",
-        } <= names
-        assert "dataset.json" not in names
-        manifest = json.loads(archive.read("manifest.json"))
-        disclosure = json.loads(archive.read("disclosure.json"))
-        assert manifest["report_analysis_ids"] == selected
+    # The separate reproducibility ZIP was replaced by the .nlpsych project file.
+    retired = client.post("/api/v1/reports/export/bundle", json={"report_id": second_id})
+    assert retired.status_code == 400
+    disclosure = client.post("/api/v1/reports/get", json={"report_id": second_id}).json()[
+        "disclosure"
+    ]
+    assert disclosure["uploaded_dataset_included"] is False
+    assert disclosure["row_level_result_artifacts_present"] is True
+    assert any(
+        item["artifact"] == "table:row_narratives" for item in disclosure["row_level_artifacts"]
+    )
+    assert "may still contain participant-level" in disclosure["warning"]
+    with ZipFile(BytesIO(service.export_archive()[1])) as project_file:
+        names = set(project_file.namelist())
+        assert {"README.md", "reproducibility/manifest.json"} <= names
+        assert any(name.startswith("reports/") and name.endswith(".html") for name in names)
+        manifest = json.loads(project_file.read("reproducibility/manifest.json"))
         assert len(manifest["analyses"]) == len(project.analyses)
-        assert disclosure["uploaded_dataset_included"] is False
-        assert disclosure["row_level_result_artifacts_present"] is True
-        assert any(
-            item["artifact"] == "table:row_narratives" for item in disclosure["row_level_artifacts"]
-        )
-        assert "may still contain participant-level" in disclosure["warning"]
 
     _, archive = service.export_archive()
     reopened = load_project_archive(archive)
@@ -213,62 +193,6 @@ def test_invalid_report_sources_and_figure_pins_fail_without_mutation():
     )
     assert failed.status_code == 400
     assert project.revision == revision_before and len(project.analyses) == count_before
-
-
-def test_composed_package_replays_a_supported_selected_analysis(tmp_path):
-    project = ProjectState("Composed replay")
-    project.load_dataset(
-        pd.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], "y": [1.5, 2.2, 2.7, 4.4, 5.1, 6.3]}),
-        "replay.csv",
-    )
-    configuration = {
-        "analysis_type": "data_exploration",
-        "inputs": ["x", "y"],
-        "settings": {
-            "kind": "Scatter",
-            "x": "x",
-            "y": "y",
-            "method": "pearson",
-            "group": None,
-            "facet": None,
-            "appearance": {"title": "Replay scatter"},
-            "bins": 10,
-            "regression": True,
-            "confidence_interval": False,
-            "confidence": 0.95,
-            "bandwidth": "scott",
-        },
-    }
-    saved = project.save_analysis(
-        replay_analysis(project, configuration), "Replayable descriptive result"
-    )
-    report_result = make_report_result(
-        project, analysis_ids=[saved.id], blocks=default_blocks(project, [saved.id])
-    )
-    with ZipFile(
-        BytesIO(build_composed_bundle(project, report_result, include_data=True))
-    ) as archive:
-        archive.extractall(tmp_path)
-    environment = dict(os.environ)
-    environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
-    outcome = subprocess.run(
-        [sys.executable, str(tmp_path / "reproduce.py")],
-        cwd=tmp_path,
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    assert outcome.returncode == 0, outcome.stdout + outcome.stderr
-    statuses = json.loads((tmp_path / "reproduced" / "replay_status.json").read_text())
-    assert statuses == [
-        {
-            "id": saved.id,
-            "analysis_type": "data_exploration",
-            "status": "completed",
-            "requested": True,
-        }
-    ]
 
 
 def test_report_preview_is_nonmutating_and_figure_revision_update_is_deliberate():
@@ -362,38 +286,48 @@ def test_report_preview_is_nonmutating_and_figure_revision_update_is_deliberate(
     assert "Authored but unsaved." in preview.json()["html"]
 
 
-def test_bundle_can_omit_flagged_row_level_artifacts_and_records_checksums():
-    service, exploration_id = report_project_service()
-    project = service.active_project
-    client = TestClient(create_app(service=service))
-    report = client.post(
-        "/api/v1/reports",
-        json={
-            "name": "Privacy preflight",
-            "analysis_ids": [exploration_id],
-            "researcher_note": "Synthetic participant quote",
-            "expected_revision": project.revision,
-        },
-    ).json()
-    response = client.post(
-        "/api/v1/reports/export/bundle",
-        json={
-            "report_id": report["report_id"],
-            "include_data": False,
-            "omit_sensitive": True,
-        },
+def test_report_pinning_a_topic_solution_survives_save_and_reopen():
+    # A fitted topic model cannot be archived; the archive notes that in provenance, which
+    # must not invalidate reports that pin the topic solution.
+    from nlpsych.project import ProjectState
+    from nlpsych.project_io import build_project_archive, load_project_archive
+    from nlpsych.reporting import default_blocks, make_report_result, render_composed_html
+    from nlpsych.reporting.composition import _source_fingerprint
+    from nlpsych.structure import fit_structure
+    from tests.test_structure import fake_fitter, fixture_data
+
+    texts, embeddings, metadata = fixture_data()
+    project = ProjectState("Topic report")
+    project.load_dataset(pd.DataFrame({"response": texts}))
+    representation = project.save_analysis(
+        AnalysisResult(
+            "representation",
+            inputs=("response",),
+            results={"texts": texts, "embeddings": embeddings, "metadata": metadata},
+        ),
+        "Representation",
     )
-    assert response.status_code == 200, response.text
-    with ZipFile(BytesIO(response.content)) as archive:
-        names = set(archive.namelist())
-        assert "package-checksums.json" in names and "dataset.json" not in names
-        disclosure = json.loads(archive.read("disclosure.json"))
-        manifest = json.loads(archive.read("manifest.json"))
-        assert disclosure["privacy_filter_requested"] is True
-        assert disclosure["authored_report_text_present"] is True
-        assert disclosure["activity_history_present"] is False
-        assert any("row_narratives" in path for path in disclosure["sensitive_artifacts_omitted"])
-        assert (
-            manifest["selection_scope"]["omitted_artifacts"]
-            == disclosure["sensitive_artifacts_omitted"]
-        )
+    settings = {
+        "cluster_reduce_method": "pca",
+        "cluster_reduce_n_components": 2,
+        "hdbscan_min_cluster_size": 2,
+    }
+    structure = project.save_analysis(
+        fit_structure(
+            texts,
+            embeddings,
+            metadata,
+            settings=settings,
+            representation_id=representation.id,
+            inputs=("response",),
+            fitter=fake_fitter,
+        ),
+        "Topics",
+    )
+    report = make_report_result(
+        project, analysis_ids=[structure.id], blocks=default_blocks(project, [structure.id])
+    )
+    saved_report = project.save_analysis(report, "Report")
+    reopened = load_project_archive(build_project_archive(project))
+    assert _source_fingerprint(reopened.analyses[structure.id]) == _source_fingerprint(structure)
+    assert render_composed_html(reopened, reopened.analyses[saved_report.id].result)

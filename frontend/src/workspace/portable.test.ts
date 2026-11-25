@@ -36,8 +36,6 @@ describe("portable workspace metadata", () => {
           blocks: [],
           note: "Interpret later",
           name: "Draft report",
-          includeData: false,
-          omitSensitive: true,
         },
       },
       figures: {},

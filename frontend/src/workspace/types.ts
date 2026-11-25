@@ -49,8 +49,6 @@ export interface ReportEditorDraft {
   note: string;
   name: string;
   reportId?: string;
-  includeData: boolean;
-  omitSensitive: boolean;
 }
 
 export interface FigureEditorDraft {
@@ -126,8 +124,6 @@ export interface PortableWorkspaceSnapshot {
         note: string;
         name: string;
         report_id?: string | null;
-        include_data: boolean;
-        omit_sensitive: boolean;
       }
     >;
     figures: Record<

@@ -2,84 +2,54 @@
 
 ## User guide
 
-The Report workspace assembles structured V2 results. Data audit, available numeric
-descriptives, and saved scoring specifications appear automatically. Select the
-analyses to include in Setup; the same inclusion flags are shared with project
-history. A selected stale analysis is listed as an exclusion with its reason rather
-than being presented as a current result.
+The Report workspace composes a report from saved analyses and figures you select. Each
+block is pinned to the exact saved version it came from; if a source changes later, the report
+shows that instead of silently updating. The report describes each analysis's method from its
+saved configuration, followed by numerical results, tables, diagnostics and provenance. It does
+not generate psychological interpretations or apply universal qualitative thresholds.
 
-Results offers standalone HTML and Markdown reports, a JSON manifest, and a
-reproducibility ZIP. The report uses each analysis's actual saved configuration to
-describe its method, followed by numerical results, tables, recorded diagnostics,
-and provenance. It does not generate psychological interpretations or assign
-universal qualitative thresholds to coefficients or predictive metrics.
+There are two ways to share it:
 
-Under Appearance, control how many table rows the report displays. The ZIP always
-contains full CSV tables. Supported saved Plotly and Matplotlib figures are embedded
-in the HTML report and exported as companion HTML/PNG artifacts in the bundle.
-Markdown links point to these companion artifacts. Data values and user-supplied
-names are escaped in report HTML; artifact filenames use a restricted alphabet and
-a name digest to avoid path traversal and sanitized-name collisions.
+- **The report on its own** (HTML or Markdown). It contains no dataset, but tables, labels,
+  hover data or narrative text may still contain participant-level information; the disclosure
+  panel flags artifacts that look row-level. Interactive figures are embedded, with the Plotly
+  library included once so the HTML works offline.
+- **The project file** (`.nlpsych`). It contains the complete dataset, every saved analysis,
+  a rendered copy of each report, a README and a reproducibility manifest. Anyone with the file
+  can reopen it in NLPsych or check it with `nlpsych-replay` (see
+  [for-reviewers.md](for-reviewers.md)).
 
-Select **Include uploaded dataset for replay** only when the raw dataset should be
-part of the ZIP. It is off by default. Result tables can still contain observation
-identities, document text, assignments or predictions, because they are the selected
-analysis outputs. Review selected artifacts before sharing a report.
-
-### Reproduce a bundle
-
-Install NLPsych and the versions recorded in the manifest, extract the ZIP, and run:
+### Check a project file
 
 ```bash
-python reproduce.py --data dataset.json --output reproduced
+nlpsych-replay study.nlpsych                      # re-run and compare every analysis
+nlpsych-replay study.nlpsych --json checks.json   # also save the results
+nlpsych-replay study.nlpsych --allow-model-downloads
 ```
 
-If raw data was not included, supply the original CSV or a dataset exported through
-`nlpsych.reporting.dataset.serialize_dataset`. The default replay checks the
-content, dtype, and row-identity hash. CSV inference can change dtypes or index
-identities; the dedicated JSON dataset format retains them explicitly.
-
-Models are loaded from local caches by default. To permit required model downloads,
-use the explicit `--allow-model-downloads` option. A missing model or dependency is
-recorded as a replay failure, rather than causing an estimator substitution.
-
-`--allow-data-mismatch` explicitly requests a rerun on changed inputs. The source and
-current data hashes, and whether they match, are then recorded in each reproduced
-analysis. This is a new-data rerun, not a claim to have reproduced the original
-numerical result.
-
-The script writes `replay_status.json`, new reports, and numerical output tables.
-It exits with a nonzero status if any requested analysis fails. It replays required
-upstream analyses before their dependents, even when those parents were not selected
-for inclusion in the original report. The generated script uses the package API and
-does not deserialize opaque fitted-model objects.
+Each analysis is reported as `matches`, `differs` (with the largest difference),
+`not replayable` (no replay procedure, or a missing requirement such as a model file),
+`failed` (with the error), or `not applicable` (a multi-outcome container, figure or report,
+whose sources are checked individually). The command exits with a nonzero status if anything
+differs or fails. Models are loaded from local caches unless downloads are allowed; a missing
+model is reported, never replaced by another estimator.
 
 ### Python API
 
 ```python
-from nlpsych.reporting import (
-    build_manifest, build_bundle, render_html, render_markdown,
-    replay_analysis, replay_project,
-)
+from nlpsych.project_io import build_project_archive, load_project_archive
+from nlpsych.reporting import replay_analysis, verify_project
 
-html = render_html(project, max_table_rows=200)
-markdown = render_markdown(project)
-manifest = build_manifest(project)
-archive_bytes = build_bundle(project, include_data=False)
+data = build_project_archive(project)            # bytes of a .nlpsych file
+project = load_project_archive(data)
 
-# A new result from current project data; existing saved results are unchanged.
-candidate = replay_analysis(project, saved.configuration())
-project.save_analysis(candidate, "Rerun candidate")
-
-# Rebuild selected analyses and required upstream inputs from a manifest.
-reproduced_project, statuses = replay_project(manifest, original_frame)
+checks = verify_project(project)                 # one row per saved analysis
+candidate = replay_analysis(project, saved.configuration())  # a fresh, unsaved result
 ```
 
-`replay_analysis` returns a fresh result without saving it or overwriting derived
-variables. `replay_project` builds a new project, reconstructs needed derived inputs,
-and saves successfully rerun analyses under their original identifiers. Unknown
-analysis types, unsupported derived transformations, missing parents, stale parents,
-and dependency cycles produce explicit failures.
+`replay_analysis` re-runs one saved configuration from its recorded settings and the saved
+upstream results it depends on, without saving anything or overwriting derived variables.
+`verify_project` does this for every saved analysis and compares the tables.
 
 ## Concepts
 
@@ -126,11 +96,11 @@ The schema identifier is `nlpsych-project-manifest-2.0`. The manifest records:
 
 An uncommitted checkout is marked dirty. Its commit alone therefore does not claim
 to identify every local source modification. Preserve the matching source checkout
-alongside a bundle when its dirty flag is true.
+alongside a project file when its dirty flag is true.
 
 ### Data and artifact encoding
 
-The optional dataset uses `nlpsych-dataframe-v1`: JSON values plus explicit column
+The project file stores the dataset as `nlpsych-dataframe-v1`: JSON values plus explicit column
 and index dtypes, category levels/order, and a small allowlist of scalar tags for
 missingness, infinities, dates, timestamps and timedeltas. Standard JSON float
 serialization preserves Python float roundtrips; no fixed decimal truncation is
@@ -138,10 +108,10 @@ applied. The reader constructs object values before restoring dtypes, preserving
 object-column integers separately from floating-point values. Unsupported scalar
 types fail explicitly. The format is not an arbitrary object serializer.
 
-The ZIP includes `report.html`, `report.md`, `manifest.json`, `reproduce.py`, full
-tables, per-analysis configuration JSON, available figure artifacts, and optionally
-`dataset.json`. Saved opaque topic/model objects are not exported as executable
-state. Numerical result arrays are recomputed through the package during replay.
+Result tables are stored with the same encoding, so a table cell must be a scalar (no
+dicts or lists; tuning results therefore use one column per parameter). Saved opaque
+topic/model objects are not exported as executable state; the archive notes their omission
+in provenance, and replay recomputes results from recorded settings.
 
 ### Replay adapters
 
@@ -157,11 +127,12 @@ state. Numerical result arrays are recomputed through the package during replay.
 | Representation comparison | `compare_representations` | Ordered parent identifiers and labels; unrecorded external cluster-label inputs cannot be silently reconstructed. |
 | Structure | `fit_structure` | Parent representation and exact saved settings. Bootstrap candidate solutions apply recorded sample positions to the original representation. |
 | Structure stability | `run_stability` | Saved reference discovery and declared rerun specifications; failed reruns remain in diagnostics. |
-| Prediction | `build_predictor_blocks`, `evaluate_prediction` | Recorded predictor definitions, outcome/group/block columns, CV, estimator, resolved search grid, permutation choices and uncertainty settings. |
+| Structure search | `search_solutions` | Parent representation, base settings, candidate sizes and seeds. |
+| Prediction | `build_predictor_blocks`, `evaluate_prediction` or `evaluate_prediction_holdout` | Recorded predictor definitions, outcome/group/block columns, CV, estimator, resolved search grid, permutation and uncertainty settings; hold-out results re-evaluate exactly the recorded test rows. |
 
 Prediction results created directly through the package must record
 `settings.predictor_definitions` and `settings.outcome` to be replayable. These are
-recorded automatically by the V2 Modeling page. Raw matrix hashes alone cannot
+recorded automatically by the Modeling workspace. Raw matrix hashes alone cannot
 reconstruct unnamed feature engineering.
 
 Deterministic scale and text-count inputs are reconstructed from their definitions.
@@ -177,12 +148,14 @@ report tables and figures can still be exported.
 
 ### Verification
 
-Numerical tests rebuild scoring, reliability, EFA, and paired prediction with
-training-fold factor features from a fresh project and compare output tables with
-the originals. A generated `reproduce.py` is executed in a separate process. Dataset tests compare values, dtypes, categories,
-timestamps, row identities and exact hashes across JSON roundtrips. Report tests
-cover selected/stale handling, escaped user text, bounded rendered tables, safe ZIP
-paths, Data exploration replay and explicit unsupported replay states.
+`verify_project` is tested on a reopened project file containing scoring, reliability,
+EFA and prediction with training-fold factor features: every table must match. The
+end-to-end test runs a long session through the web API (two representations, a topic
+search and fit, cross-validated and hold-out modeling, a figure revision, a report), exports
+the project file, and requires every computation in it to reproduce exactly. Dataset tests
+compare values, dtypes, categories, timestamps, row identities and exact hashes across JSON
+roundtrips. Report tests cover stale sources, escaped user text, safe archive paths, Data
+exploration replay and explicit unsupported states.
 
 Downloaded language models and full BERTopic optimization are dependency-conditional
 replay paths. Their presence in the adapter list does not imply that every remote

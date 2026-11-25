@@ -894,7 +894,7 @@ describe("object workspace", () => {
       "Revised context",
       project.revision + 1,
     );
-    expect(screen.getAllByText(/participant-level information/)).toHaveLength(2);
+    expect(screen.getAllByText(/participant-level information/)).toHaveLength(1);
   });
 
   it("previews presentation in Python and saves a separate figure revision", async () => {

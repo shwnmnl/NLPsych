@@ -13,6 +13,9 @@ from threading import Timer
 def main() -> None:
     # Numba and Matplotlib need writable caches in packaged/managed runtimes.
     # This changes only local compilation caches, never model inputs or methods.
+    # Permutation tests start worker processes; Hugging Face tokenizers must not be
+    # multithreaded when that happens (avoids deadlock warnings and stalls).
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ.setdefault(
         "NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "nlpsych-numba-cache")
     )

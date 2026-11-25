@@ -48,7 +48,7 @@ class ReportsMixin:
             researcher_note=str(result.settings.get("researcher_note", "")),
             html=render_composed_html(project, result),
             markdown=render_composed_markdown(project, result),
-            disclosure=export_disclosure(project, result, include_data=False),
+            disclosure=export_disclosure(project, result),
             eligible_analyses=[
                 {
                     "id": entry.id,
@@ -155,19 +155,9 @@ class ReportsMixin:
                 "report_preview_invalid", str(error), field_errors={"blocks": str(error)}
             ) from error
 
-    def export_report(
-        self,
-        report_id: str,
-        export_format: str,
-        *,
-        include_data: bool = False,
-        omit_sensitive: bool = False,
-    ) -> tuple[str, bytes, str]:
-        from nlpsych.reporting import (
-            build_composed_bundle,
-            render_composed_html,
-            render_composed_markdown,
-        )
+    def export_report(self, report_id: str, export_format: str) -> tuple[str, bytes, str]:
+        """The report on its own, without data. The full project is exported as .nlpsych."""
+        from nlpsych.reporting import render_composed_html, render_composed_markdown
 
         project = self._require_project()
         saved = self._resolve_report(report_id)
@@ -184,12 +174,4 @@ class ReportsMixin:
                 render_composed_markdown(project, saved.result).encode("utf-8"),
                 "text/markdown",
             )
-        if export_format == "bundle":
-            return (
-                f"{stem}-reproducibility.zip",
-                build_composed_bundle(
-                    project, saved.result, include_data=include_data, omit_sensitive=omit_sensitive
-                ),
-                "application/zip",
-            )
-        raise WebServiceError("report_export_invalid", "Choose HTML, Markdown or bundle export.")
+        raise WebServiceError("report_export_invalid", "Choose HTML or Markdown export.")
