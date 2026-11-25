@@ -48,5 +48,16 @@ def borrow_parent_plotly(html: str) -> str:
     if start < 0:
         return html
     end = html.index("</script>", start) + len("</script>")
-    borrowed = "<script>window.Plotly = window.parent && window.parent.NLPSYCH_PLOTLY;</script>"
+    # The parent's Plotly resolves element ids in the parent document, so ids are looked up
+    # here, in the report's own document, before each call.
+    borrowed = (
+        "<script>(function () {"
+        "var P = window.parent && window.parent.NLPSYCH_PLOTLY; if (!P) return;"
+        "var el = function (gd) { return typeof gd === 'string' ? document.getElementById(gd) : gd; };"
+        "var shim = Object.create(P);"
+        "['newPlot', 'react', 'relayout', 'restyle', 'purge'].forEach(function (name) {"
+        "shim[name] = function (gd) { var args = [].slice.call(arguments, 1);"
+        "return P[name].apply(P, [el(gd)].concat(args)); }; });"
+        "window.Plotly = shim; })();</script>"
+    )
     return html[:start] + PLOTLY_MARKER + borrowed + html[end:]
