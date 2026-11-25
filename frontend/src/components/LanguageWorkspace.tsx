@@ -178,21 +178,22 @@ export function LanguageWorkspace({
       <section className="language-workspace language-shell" aria-labelledby="language-title">
         <header className="language-header">
           <div>
-            <p className="overline">Prepared offline demonstration</p>
+            <p className="overline">Example project</p>
             <h2 id="language-title">Language representations</h2>
             <p>
-              Inspect authentic precomputed synthetic objects. This build performs no inference,
-              uploads, API calls, or model downloads.
+              These representations were computed in advance. This demo runs no models and downloads
+              nothing.
             </p>
           </div>
           <span className="badge">Read-only</span>
         </header>
         <div className="language-static-grid">
           <section className="card">
-            <p className="overline">Verified representation</p>
+            <p className="overline">Representation</p>
             <h3>{representations[0]?.name ?? "Prepared representation"}</h3>
             <p>
-              Saved embeddings retain source-field and row identity, model provenance and coverage.
+              Each response's numerical representation, with the model, text field and coverage
+              recorded.
             </p>
             {representations[0] && (
               <button
@@ -204,12 +205,9 @@ export function LanguageWorkspace({
             )}
           </section>
           <section className="card">
-            <p className="overline">Prepared comparison</p>
+            <p className="overline">Comparison</p>
             <h3>{comparisons[0]?.name ?? "Representation sensitivity"}</h3>
-            <p>
-              Compatible representations can be compared using aligned rows and their genuine
-              high-dimensional relationships.
-            </p>
+            <p>How similarly two representations arrange the same responses.</p>
             {comparisons[0] && (
               <button className="button" onClick={() => onOpenResult(comparisons[0].id)}>
                 Inspect comparison
@@ -357,7 +355,7 @@ export function LanguageWorkspace({
           <h2 id="language-title">Language representations</h2>
           <p>
             Create a reusable representation from one text field, then compare how another model
-            represents the same narratives. Text stays in this local Python process.
+            represents the same texts. Text never leaves this computer.
           </p>
         </div>
         <span className="badge">Local models</span>
@@ -381,10 +379,7 @@ export function LanguageWorkspace({
                     : "Downloading and verifying the selected model"}
             …
           </strong>
-          <span>
-            Scientific computations run locally. Duplicate submission is disabled while this
-            operation is active.
-          </span>
+          <span>Running on this computer. You can keep working elsewhere.</span>
         </div>
       )}
       <div className="language-journey simplified">
@@ -476,7 +471,7 @@ export function LanguageWorkspace({
                   ? "Installed"
                   : activeModel.available
                     ? `Download required · ${formatDownloadSize(activeModel.approx_download_mb)}`
-                    : "Not available in this runtime"}
+                    : "Not installed"}
               </span>
               {activeModel.available && !activeModel.installed && (
                 <button

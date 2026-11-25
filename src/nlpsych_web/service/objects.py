@@ -36,6 +36,13 @@ from .core import (
     WebServiceError,
 )
 
+# Plain names for the predeclared comparison tests, as shown next to their p-values.
+TEST_NAMES = {
+    "paired_test_observation_squared_loss_t_test": "paired t-test on test-set squared errors",
+    "corrected_repeated_kfold": "corrected repeated cross-validation t-test",
+    "exact_mcnemar": "exact McNemar test on test-set errors",
+}
+
 
 class ObjectsMixin:
     """Object lifecycle (archive, rename, delete) and typed object views. Mixed into WebProjectService."""
@@ -447,6 +454,71 @@ class ObjectsMixin:
             runtime_limitation=runtime_limitation,
         )
 
+    @staticmethod
+    def _comparison_summary(project, experiment) -> pd.DataFrame | None:
+        """One row per outcome answering "does the candidate predictor set add to the reference?".
+
+        Collects what each outcome's result already saved: the two models' scores, the paired
+        difference with its interval, and the predeclared test. Nothing is recomputed.
+        """
+        settings = experiment.result.settings
+        reference, candidate = (
+            settings.get("comparison_reference"),
+            settings.get("comparison_candidate"),
+        )
+        if not reference or not candidate:
+            return None
+        rows = []
+        for outcome, child_id in experiment.result.results.get("outcome_analysis_ids", {}).items():
+            child = project.analyses.get(child_id)
+            if child is None:
+                continue
+            tables = child.result.tables
+            scores = tables.get("test_metrics", tables.get("metrics"))
+            metric = child.result.settings.get("primary_metric") or (
+                "r2" if child.result.settings.get("task") == "regression" else "balanced_accuracy"
+            )
+            row = {"outcome": outcome, "reference": reference, "candidate": candidate}
+            if scores is not None:
+                for name, model in (("reference", reference), ("candidate", candidate)):
+                    match = scores.loc[scores["model"].eq(model)]
+                    for score in dict.fromkeys(["r2", metric]):
+                        if score in match and len(match):
+                            row[f"{name}_{score}"] = float(match[score].iloc[0])
+            interval = tables.get("paired_conditional_intervals")
+            corrected = tables.get("corrected_cv_comparisons")
+            if interval is not None and len(interval) and bool(interval["supported"].iloc[0]):
+                record = interval.iloc[0]
+                row.update(
+                    difference_metric=record["metric"],
+                    difference=float(record["difference"]),
+                    lower=float(record.get("lower", float("nan"))),
+                    upper=float(record.get("upper", float("nan"))),
+                    interval_method="paired bootstrap over test observations",
+                )
+            elif corrected is not None and len(corrected) and bool(corrected["supported"].iloc[0]):
+                record = corrected.iloc[0]
+                row.update(
+                    difference_metric=record["metric"],
+                    difference=float(record["mean_difference"]),
+                    lower=float(record["lower"]),
+                    upper=float(record["upper"]),
+                    interval_method="corrected repeated cross-validation t interval",
+                )
+            inference = tables.get("inference")
+            if inference is not None and "hypothesis_family" in inference:
+                test = inference.loc[inference["hypothesis_family"].eq("incremental_performance")]
+                if len(test):
+                    record = test.iloc[0]
+                    scheme = str(record.get("scheme", ""))
+                    row.update(
+                        p_value=float(record["p_value"]),
+                        p_adjusted=float(record.get("p_adjusted_family", record["p_value"])),
+                        test=TEST_NAMES.get(scheme, scheme.replace("_", " ")),
+                    )
+            rows.append(row)
+        return pd.DataFrame(rows) if rows else None
+
     def _object_view(
         self,
         object_id: str,
@@ -470,8 +542,8 @@ class ObjectsMixin:
             "representation": "Saved numerical representation of source text",
             "projection": "Exact saved low-dimensional projection",
             "representation_comparison": "Aligned descriptive comparison of saved high-dimensional representations",
-            "prediction_experiment": "Multi-outcome predictive experiment overview",
-            "prediction": "Outcome-specific cross-validated prediction result",
+            "prediction_experiment": "Predictive modeling experiment",
+            "prediction": "Cross-validated prediction for one outcome",
             "scale_scoring": "Saved scale-scoring execution",
             "reliability": "Saved internal-consistency analysis",
             "factor_assessment": "Saved dimensionality assessment",
@@ -1081,7 +1153,7 @@ class ObjectsMixin:
                 if runtime_limitation:
                     notices = [notice for notice in notices if notice != runtime_limitation]
                     notices.append(
-                        "The live fitted BERTopic object was intentionally omitted from the safe archive. Saved assignments, terms, figures, annotations and comparisons remain inspectable; no silent refit occurs."
+                        "New topic-model figures can't be built for a reopened project, because project files don't store the fitted model. Everything saved here (topics, labels, figures) is available."
                     )
                 if topic_table.empty:
                     notices.append("No persisted topic summary is available for this saved result.")
@@ -1134,13 +1206,21 @@ class ObjectsMixin:
                 )
             )
         if analysis_type == "prediction_experiment":
+            comparison = self._comparison_summary(project, project.analyses[object_id])
+            if comparison is not None:
+                tables["comparison"] = self._table_preview(comparison)
             # The parent summarizes outcomes; each child owns its contextual
             # saved figure. Hiding parent figure objects here prevents the same
             # persisted source from being presented twice without deleting it.
             related = [candidate for candidate in related if candidate.kind != "figure"]
         return ObjectViewPayload(
             view_type=view_type,
-            purpose=purposes.get(analysis_type, purposes.get(view_type, "Saved project object")),
+            purpose=(
+                "Prediction on the held-out test set"
+                if analysis_type == "prediction"
+                and "test_metrics" in project.analyses[object_id].result.tables
+                else purposes.get(analysis_type, purposes.get(view_type, "Saved project object"))
+            ),
             metrics=metrics,
             sections=sections,
             tables=tables,

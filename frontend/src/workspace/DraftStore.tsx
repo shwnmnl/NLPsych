@@ -166,6 +166,16 @@ export function useActivityDraft<T>(projectId: string, activityId: ActivityId, d
     replace(next: T, status: DraftStatus = "modified") {
       store.write(projectId, activityId, next, status, record?.savedResultId);
     },
+    /** Fill in defaults (e.g. the first available source) without marking the draft modified. */
+    prefill(change: Partial<T>) {
+      store.write(
+        projectId,
+        activityId,
+        { ...values, ...change },
+        record?.status ?? "pristine",
+        record?.savedResultId,
+      );
+    },
     mark(status: DraftStatus, savedResultId?: string) {
       store.write(projectId, activityId, values, status, savedResultId ?? record?.savedResultId);
     },

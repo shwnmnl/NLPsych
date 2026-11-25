@@ -43,7 +43,7 @@ export function StructureResultViewer({
   if (detail.analysis_type === "structure_comparison")
     return (
       <section className="object-viewer structure-result" data-viewer-type="structure-comparison">
-        <div className="eyebrow">Topic solution comparison / saved</div>
+        <div className="eyebrow">Topic solution comparison</div>
         <div className="title-row">
           <div>
             <h1>{detail.object.name}</h1>
@@ -61,7 +61,6 @@ export function StructureResultViewer({
         </div>
         {view.sections.map((section) => (
           <section className="card" key={section.title}>
-            <p className="overline">Scientific boundary</p>
             <h2>{section.title}</h2>
             <ul>
               {section.items.map((item) => (
@@ -74,11 +73,7 @@ export function StructureResultViewer({
           {["topic_matches", "topic_overlaps", "changed_assignments"].map(
             (name) =>
               view.tables[name] && (
-                <ScientificTable
-                  key={name}
-                  name={name.replaceAll("_", " ")}
-                  table={view.tables[name]}
-                />
+                <ScientificTable key={name} name={name} table={view.tables[name]} />
               ),
           )}
         </div>
@@ -98,13 +93,12 @@ export function StructureResultViewer({
   if (detail.analysis_type === "structure_stability")
     return (
       <section className="object-viewer structure-result" data-viewer-type="structure-stability">
-        <div className="eyebrow">Topic sensitivity / saved</div>
+        <div className="eyebrow">Topic stability</div>
         <div className="title-row">
           <div>
             <h1>{detail.object.name}</h1>
             <p>{view.purpose}</p>
           </div>
-          <span className="badge">Bounded reruns</span>
         </div>
         <div className="viewer-metrics">
           {view.metrics.map((metric) => (
@@ -124,21 +118,42 @@ export function StructureResultViewer({
             </ul>
           </section>
         ))}
-        {Object.entries(view.tables).map(([name, table]) => (
-          <ScientificTable key={name} name={name.replaceAll("_", " ")} table={table} />
-        ))}
+        {["topic_stability", "reruns"]
+          .filter((name) => view.tables[name])
+          .map((name) => (
+            <ScientificTable key={name} name={name} table={view.tables[name]} />
+          ))}
+        <details className="card raw-details">
+          <summary>All other result tables</summary>
+          {Object.entries(view.tables)
+            .filter(([name]) => !["topic_stability", "reruns"].includes(name))
+            .map(([name, table]) => (
+              <ScientificTable key={name} name={name} table={table} />
+            ))}
+        </details>
       </section>
     );
 
   const topicRows = view.tables.topics?.records ?? [];
+  const topicVariables = (project?.objects ?? [])
+    .filter(
+      (item) =>
+        item.kind === "derived_variable" && (item.parent_ids ?? []).includes(detail.object.id),
+    )
+    .map((item) => item.name);
   const assignmentRows = view.tables.assignments?.records ?? [];
-  const annotations = new Map(
-    (view.tables.annotations?.records ?? []).map((row) => [Number(row.topic_id), row]),
+  const annotationRecords = view.tables.annotations?.records;
+  const annotations = useMemo(
+    () => new Map((annotationRecords ?? []).map((row) => [Number(row.topic_id), row])),
+    [annotationRecords],
   );
   const firstTopic = Number(
     topicRows.find((row) => Number(row.topic_id) !== -1)?.topic_id ?? topicRows[0]?.topic_id ?? -1,
   );
   const [selectedTopic, setSelectedTopic] = useState(firstTopic);
+  // The map highlights a topic only once the user picks one; the first topic is preselected
+  // only so the document list and label editor have something to show.
+  const [highlighting, setHighlighting] = useState(false);
   const [showOnly, setShowOnly] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState("");
   const [label, setLabel] = useState("");
@@ -172,12 +187,19 @@ export function StructureResultViewer({
     () =>
       (selectedSavedFigure?.data ?? []).map((trace) => {
         if (selectedFigure !== "document_map") return trace;
+        const topicMatch = /^Topic (-?\d+)$/.exec(String(trace.name ?? ""));
+        const researcherName = topicMatch
+          ? String(annotations.get(Number(topicMatch[1]))?.researcher_name ?? "")
+          : "";
+        const name = researcherName || trace.name;
+        if (!highlighting || selectedTopic === -999) return { ...trace, name };
         const isSelected =
           selectedTopic === -1
             ? String(trace.name).startsWith("Noise")
             : trace.name === `Topic ${selectedTopic}`;
         return {
           ...trace,
+          name,
           visible: showOnly && !isSelected ? false : true,
           marker: {
             ...((trace.marker as Record<string, unknown>) ?? {}),
@@ -186,7 +208,7 @@ export function StructureResultViewer({
           },
         };
       }),
-    [selectedSavedFigure, selectedFigure, selectedTopic, showOnly],
+    [selectedSavedFigure, selectedFigure, selectedTopic, showOnly, highlighting, annotations],
   );
   async function saveAnnotation() {
     if (!source || !project || !onChanged) return;
@@ -250,13 +272,12 @@ export function StructureResultViewer({
   }
   return (
     <section className="object-viewer structure-result" data-viewer-type="structure">
-      <div className="eyebrow">Topic discovery / saved</div>
+      <div className="eyebrow">Topics</div>
       <div className="title-row">
         <div>
           <h1>{detail.object.name}</h1>
           <p>{view.purpose}</p>
         </div>
-        <span className="badge">Revision {detail.object.revision}</span>
       </div>
       {view.notices.map((item) => (
         <div className="inline-note warning" key={item}>
@@ -304,6 +325,7 @@ export function StructureResultViewer({
             className={`topic-row ${selectedTopic === -999 ? "active" : ""}`}
             onClick={() => {
               setSelectedTopic(-999);
+              setHighlighting(false);
               setShowOnly(false);
             }}
           >
@@ -316,7 +338,10 @@ export function StructureResultViewer({
               <button
                 className={`topic-row ${selectedTopic === id ? "active" : ""}`}
                 key={id}
-                onClick={() => setSelectedTopic(id)}
+                onClick={() => {
+                  setSelectedTopic(id);
+                  setHighlighting(true);
+                }}
               >
                 <span>
                   <strong>
@@ -343,7 +368,6 @@ export function StructureResultViewer({
             <section className="card viewer-figure">
               <div className="viewer-card-head">
                 <div>
-                  <p className="overline">Python Plotly · saved with solution</p>
                   <h2>{figureLabel(selectedFigure)}</h2>
                   <p>
                     {selectedFigure === "document_map"
@@ -427,8 +451,7 @@ export function StructureResultViewer({
             </div>
             {view.tables.assignments?.truncated && (
               <p className="small muted">
-                This viewer is bounded to the first {assignmentRows.length} persisted rows; the
-                complete table remains in the project archive.
+                Showing the first {assignmentRows.length} responses; the project file has them all.
               </p>
             )}
           </section>
@@ -440,9 +463,8 @@ export function StructureResultViewer({
             <p className="overline">Additional topic figures</p>
             <h2>Explore the fitted solution</h2>
             <p>
-              Build the same model-dependent views available in the legacy app. Generated figures
-              stay with this topic result and its project export; they are not added to Figure
-              Studio.
+              Build another view of the fitted topic model. Figures are saved with this topic result
+              and its project file; they are not added to Figure Studio.
             </p>
           </div>
           <div className="model-fields">
@@ -536,8 +558,9 @@ export function StructureResultViewer({
           <p className="overline">Explicit working-data action</p>
           <h2>Use assignments as variables</h2>
           <p>
-            No topic column was created during fitting. This action adds aligned derived fields with
-            saved-solution provenance; missing source rows remain missing and noise keeps raw ID −1.
+            {topicVariables.length
+              ? `Already created from this solution: ${topicVariables.join(", ")}. Creating them again with another prefix adds a second set.`
+              : "Adds each response's topic as working variables linked to this solution. Responses without a topic keep ID −1; rows without text stay missing."}
           </p>
           <div className="language-action-row">
             <label>
@@ -590,17 +613,13 @@ export function StructureResultViewer({
           ].map(
             (name) =>
               view.tables[name] && (
-                <ScientificTable
-                  key={name}
-                  name={name.replaceAll("_", " ")}
-                  table={view.tables[name]}
-                />
+                <ScientificTable key={name} name={name} table={view.tables[name]} />
               ),
           )}
         </div>
       </details>
       <details className="card raw-details">
-        <summary>Technical settings and provenance</summary>
+        <summary>All settings (technical)</summary>
         <pre className="object-json">
           {JSON.stringify({ settings: detail.settings, provenance: detail.provenance }, null, 2)}
         </pre>

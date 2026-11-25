@@ -265,6 +265,10 @@ def objects_from_project(project: ProjectState, *, project_id: str) -> list[dict
         )
     for name, variable in project.derived_variables.items():
         parents = [variable_object_id(item) for item in variable.inputs]
+        # Topic variables also descend from the topic solution that created them.
+        source_analysis = variable.definition.get("structure_analysis_id")
+        if source_analysis in project.analyses:
+            parents.append(source_analysis)
         objects.append(
             {
                 "id": "derived:" + quote(name, safe=""),

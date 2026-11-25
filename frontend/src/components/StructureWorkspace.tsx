@@ -119,7 +119,7 @@ export function StructureWorkspace({
       draft.update({ mode: seedMode, referenceId: seed });
       sessionStorage.removeItem(key);
     } else if (!values.representationId && representations[0])
-      draft.update({ representationId: representations[0].id });
+      draft.prefill({ representationId: representations[0].id });
   }, [projectInstanceId, representations.length, solutions.length]);
 
   async function loadResult(id: string) {
@@ -216,12 +216,12 @@ export function StructureWorkspace({
   const preflight = [
     !values.representationId ? "Choose a saved representation." : "",
     representationDetail && !verified
-      ? "This representation is not explicitly verified; provisional and display-only objects cannot be clustered."
+      ? "This representation has not been verified yet; preview-only representations cannot be used for topics."
       : "",
     runtime && !runtime.bertopic_available ? "BERTopic is unavailable in this runtime." : "",
     runtime && !runtime.hdbscan_available ? "HDBSCAN is unavailable in this runtime." : "",
     values.reducer === "umap" && runtime && !runtime.umap_available
-      ? "UMAP/Numba is unavailable. Choose PCA explicitly or repair the runtime; no substitution will occur."
+      ? "UMAP is not installed. Choose PCA instead, or install UMAP."
       : "",
     documents > 0 && documents < 4 ? "At least four eligible texts are required." : "",
     documents > 0 && (values.minClusterSize ?? 0) > documents
@@ -317,11 +317,10 @@ export function StructureWorkspace({
     <section className="structure-workspace" aria-labelledby="structure-title">
       <header className="language-header">
         <div>
-          <p className="overline">Local exploratory workflow</p>
           <h2 id="structure-title">Topic discovery & structure</h2>
           <p>
-            Fit genuine BERTopic solutions from verified saved embeddings, then inspect, compare or
-            materialize them explicitly.
+            Find topics in a saved representation, then label them, compare solutions and check
+            their stability.
           </p>
         </div>
         <span className="badge">Local · manual start</span>
@@ -338,7 +337,7 @@ export function StructureWorkspace({
               ? "Fitting reducer, HDBSCAN and c-TF-IDF…"
               : busy === "compare"
                 ? "Matching saved memberships…"
-                : "Running bounded sensitivity fits…"}
+                : "Running the stability check…"}
           </strong>
           <span>
             This synchronous local operation has no safe mid-fit cancellation. Duplicate submission
@@ -353,21 +352,21 @@ export function StructureWorkspace({
           onClick={() => draft.update({ mode: "discover" })}
         >
           <strong>Discover topics</strong>
-          <span>Fit one new saved solution</span>
+          <span>Fit and save a topic solution</span>
         </button>
         <button
           className={values.mode === "compare" ? "active" : ""}
           onClick={() => draft.update({ mode: "compare" })}
         >
           <strong>Compare solutions</strong>
-          <span>Arbitrary identity-aligned pair</span>
+          <span>How two saved solutions differ</span>
         </button>
         <button
           className={values.mode === "stability" ? "active" : ""}
           onClick={() => draft.update({ mode: "stability" })}
         >
-          <strong>Sensitivity</strong>
-          <span>Bounded user-initiated reruns</span>
+          <strong>Stability</strong>
+          <span>Refit with other seeds or samples</span>
         </button>
       </div>
       {savedResults.length > 0 && (
@@ -707,7 +706,7 @@ export function StructureWorkspace({
       ) : (
         <section className="card structure-pair">
           <p className="overline">
-            {values.mode === "compare" ? "Saved-solution comparison" : "Bounded sensitivity"}
+            {values.mode === "compare" ? "Compare solutions" : "Stability check"}
           </p>
           <h3>
             {values.mode === "compare"

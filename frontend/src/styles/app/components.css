@@ -89,7 +89,7 @@
 .object-management code {
   color: var(--color-text-subtle);
   font-size: var(--font-size-1);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .impact-row.blocking {
@@ -457,6 +457,14 @@
   font-weight: 680;
 }
 
+/* Checkboxes inside field grids sit beside their label and span the row. */
+.model-fields label.check {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  color: var(--color-text);
+}
+
 .topic-search-table tr.shortlisted td:first-child {
   font-weight: 700;
   color: var(--color-accent);
@@ -647,7 +655,7 @@
   margin-top: 4px;
   color: var(--color-text-strong);
   font-size: 15px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .language-disclosure {

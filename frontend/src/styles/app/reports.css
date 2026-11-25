@@ -71,9 +71,10 @@
   overflow: auto;
 }
 
+/* The preview takes the full width; the section list sits below it. */
 .report-builder-grid {
   display: grid;
-  grid-template-columns: minmax(330px, 0.72fr) minmax(0, 1.28fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -110,7 +111,7 @@
 .report-block-list small {
   display: block;
   margin-top: 3px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--color-text-muted);
 }
 
@@ -145,7 +146,7 @@
 
 .report-preview iframe {
   width: 100%;
-  min-height: 760px;
+  min-height: 78vh;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: white;
@@ -153,4 +154,14 @@
 
 .disclosure-card {
   margin-top: var(--space-4);
+}
+
+.report-outline > summary {
+  cursor: pointer;
+  list-style: revert;
+}
+
+.report-outline > summary h3 {
+  display: inline;
+  margin: 0;
 }

@@ -78,6 +78,8 @@ class ModelingMixin:
         row_ids = np.asarray(result.results["row_ids"], dtype=object)[
             values.index.to_numpy(dtype=int)
         ]
+        holdout = "test_metrics" in result.tables
+        prediction_label = "Test-set prediction" if holdout else "Mean out-of-fold prediction"
         if result.settings["task"] == "regression":
             lower = float(np.nanmin(np.r_[values["observed"], values["prediction"]]))
             upper = float(np.nanmax(np.r_[values["observed"], values["prediction"]]))
@@ -89,7 +91,9 @@ class ModelingMixin:
                         customdata=row_ids,
                         mode="markers",
                         name=model,
-                        hovertemplate="Row %{customdata}<br>Observed %{x:.3g}<br>OOF prediction %{y:.3g}<extra></extra>",
+                        hovertemplate="Row %{customdata}<br>Observed %{x:.3g}<br>"
+                        + ("Test prediction" if holdout else "Out-of-fold prediction")
+                        + " %{y:.3g}<extra></extra>",
                     ),
                     go.Scatter(
                         x=[lower, upper],
@@ -101,9 +105,7 @@ class ModelingMixin:
                     ),
                 ]
             )
-            figure.update_layout(
-                xaxis_title=f"Observed {outcome}", yaxis_title="Mean out-of-fold prediction"
-            )
+            figure.update_layout(xaxis_title=f"Observed {outcome}", yaxis_title=prediction_label)
         else:
             matrix = result.tables[f"confusion::{model}"]
             figure = go.Figure(

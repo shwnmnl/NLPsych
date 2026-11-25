@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+// Loads Plotly and exposes it to the report preview iframe (see plotlyScientific.ts).
+import "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
 import type { ProjectResponse, ReportBlock, ReportResponse } from "../types/contracts";
 import type { ReportEditorDraft } from "../workspace/types";
@@ -173,13 +175,13 @@ export function ReportWorkspace({
     try {
       const loaded = await source.createReport(name, selected, note, project.revision);
       if (!loaded) {
-        setStatus("Report generation requires the local Python application.");
+        setStatus("Building reports requires the local app.");
         return;
       }
       setReport(loaded);
       setBlocks(loaded.blocks);
       setName(loaded.name);
-      setStatus("Saved a source-pinned report composition.");
+      setStatus("Report saved.");
       onCompleted?.(loaded.report_id);
       await onChanged();
     } catch (reason) {
@@ -314,7 +316,7 @@ export function ReportWorkspace({
         setBlocks(loaded.blocks);
         setNote(loaded.researcher_note);
         setName(loaded.name);
-        setStatus("Restored the saved revision. Scientific sources were unchanged.");
+        setStatus("Restored the saved version.");
       }
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
@@ -340,7 +342,7 @@ export function ReportWorkspace({
       setReport(loaded);
       setBlocks(loaded.blocks);
       setName(loaded.name);
-      setStatus(`Saved immutable report revision ${loaded.report_revision}.`);
+      setStatus(`Saved version ${loaded.report_revision}.`);
       await onChanged();
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
@@ -356,7 +358,7 @@ export function ReportWorkspace({
     try {
       const artifact = await source.exportReport(report.report_id, format);
       if (artifact) download(artifact.filename, artifact.blob);
-      setStatus(`Prepared the ${format.toUpperCase()} report from pinned sources.`);
+      setStatus(`Prepared the ${format.toUpperCase()} report.`);
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -368,11 +370,11 @@ export function ReportWorkspace({
     <section className="workflow report-workspace" aria-labelledby="report-workspace-title">
       <div className="workflow-head">
         <div>
-          <p className="eyebrow">Report / reproducibility</p>
-          <h2 id="report-workspace-title">Build a factual, source-pinned research report</h2>
+          <p className="eyebrow">Report</p>
+          <h2 id="report-workspace-title">Build a report</h2>
           <p>
-            Python renders saved facts and figures. Researcher notes remain visibly separate from
-            generated methods and results.
+            Methods, results and figures are written from the saved analyses. Your own notes are
+            marked as yours.
           </p>
         </div>
         <span className="badge">
@@ -454,16 +456,17 @@ export function ReportWorkspace({
       ) : (
         <>
           <div className="report-builder-grid">
-            <section className="card report-outline">
-              <div className="section-title">
-                <div>
-                  <p className="overline">Composition</p>
-                  <h3>Report blocks</h3>
-                </div>
-                <span className="chip">
-                  {blocks.filter((block) => block.visible).length} visible
-                </span>
-              </div>
+            <section className="card report-preview">
+              <h3 className="sr-only">Preview</h3>
+              <iframe title="Research report preview" srcDoc={report.html} />
+            </section>
+            <details className="card report-outline" open={!readOnly}>
+              <summary className="section-title">
+                <h3>
+                  {readOnly ? "Contents" : "Edit sections"} (
+                  {blocks.filter((block) => block.visible).length})
+                </h3>
+              </summary>
               {readOnly ? (
                 <>
                   <div className="prepared-report-note">
@@ -477,14 +480,10 @@ export function ReportWorkspace({
                         <li key={block.id}>
                           <div className="prepared-report-block-title">
                             <strong>{block.title}</strong>
-                            <span className="chip">{block.placement}</span>
+                            {block.placement === "appendix" && (
+                              <span className="chip">appendix</span>
+                            )}
                           </div>
-                          {block.caption && <p>{block.caption}</p>}
-                          <small>
-                            {block.kind.replaceAll("_", " ")} · pinned {block.source_id}
-                            {block.figure_name ? ` / ${block.figure_name}` : ""}
-                            {block.source_revision ? ` · revision ${block.source_revision}` : ""}
-                          </small>
                         </li>
                       ))}
                   </ol>
@@ -544,15 +543,15 @@ export function ReportWorkspace({
                         )}
                         <div>
                           <small>
-                            {block.kind} · {block.placement} · pinned {block.source_id}
+                            {block.kind.replaceAll("_", " ")} · {block.placement}
                             {block.figure_name ? ` / ${block.figure_name}` : ""}
                             {block.source_revision ? ` · revision ${block.source_revision}` : ""}
                           </small>
                           {block.source_status === "newer_revision_available" && (
                             <div className="inline-note">
-                              A newer saved figure revision exists. This report remains pinned.{" "}
+                              A newer version of this figure exists; the report still uses this one.{" "}
                               <button className="button small" onClick={() => updateToNewer(block)}>
-                                Update deliberately
+                                Use the newer version
                               </button>
                             </div>
                           )}
@@ -620,21 +619,10 @@ export function ReportWorkspace({
                   </div>
                 </>
               )}
-            </section>
-            <section className="card report-preview">
-              <div className="section-title">
-                <div>
-                  <p className="overline">Python render</p>
-                  <h3>Readable report preview</h3>
-                </div>
-                <span className="chip">Main + appendix</span>
-              </div>
-              <iframe title="Research report preview" srcDoc={report.html} />
-            </section>
+            </details>
           </div>
           <section className="card disclosure-card">
-            <p className="overline">Pre-export disclosure</p>
-            <h3>Data and artifact scope</h3>
+            <h3>What a shared report contains</h3>
             <p>{report.disclosure.warning}</p>
             <p>{report.disclosure.project_archive_note}</p>
             {report.disclosure.row_level_result_artifacts_present && (

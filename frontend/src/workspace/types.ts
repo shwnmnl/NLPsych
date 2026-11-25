@@ -60,6 +60,8 @@ export interface FigureEditorDraft {
   columns: number;
   multiName: string;
   intentionalFork: boolean;
+  /** True once the appearance differs from the saved figure. */
+  dirty?: boolean;
 }
 
 export interface PortableDraftRecord<T> {

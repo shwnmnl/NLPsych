@@ -32,9 +32,8 @@ export function ActivityCatalog({
     <section className="activity-catalog" aria-labelledby="catalog-title">
       <div className="focus-heading">
         <div>
-          <p className="eyebrow">Focus workspace</p>
           <h1 id="catalog-title">New analysis</h1>
-          <p>Choose one scientific activity. Opening a workspace never starts computation.</p>
+          <p>Choose what to do next. Opening a form never runs anything.</p>
         </div>
         <button className="button" onClick={onClose}>
           Close

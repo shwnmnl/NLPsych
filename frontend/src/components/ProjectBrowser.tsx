@@ -40,7 +40,7 @@ export function ProjectBrowser({
         <span aria-hidden="true">＋</span>
         <span>
           <strong>New analysis</strong>
-          <small>Choose a canonical activity</small>
+          <small>Score, model, map, report…</small>
         </span>
       </button>
       <div className="area-list">
@@ -65,7 +65,7 @@ export function ProjectBrowser({
       {openAreas.length > 0 && (
         <section className="open-blocks global-open-blocks" aria-labelledby="open-blocks-title">
           <div id="open-blocks-title" className="nav-head">
-            Open blocks{" "}
+            Open panels{" "}
             <span>
               {openAreas.reduce((total, area) => total + visiblePanels(area.id).length, 0)}
             </span>
@@ -100,10 +100,7 @@ export function ProjectBrowser({
         </section>
       )}
       <div className="browser-note">
-        <strong>Workspace state</strong>
-        <br />
-        Block layout and compatible drafts stay local between exports and travel with the next
-        `.nlpsych` project archive.
+        Open panels and unsaved settings are saved in the project file.
       </div>
     </nav>
   );

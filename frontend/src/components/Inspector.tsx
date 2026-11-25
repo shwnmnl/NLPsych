@@ -59,8 +59,8 @@ export function Inspector({
               <dd>{context.status ?? "pristine"}</dd>
             </div>
             <div>
-              <dt>Execution</dt>
-              <dd>Only explicit Run actions compute</dd>
+              <dt>Runs</dt>
+              <dd>Only when you press Run</dd>
             </div>
           </dl>
         </>
@@ -104,7 +104,7 @@ function SavedContext({
         <>
           <dl className="details">
             <div>
-              <dt>Scientific subtype</dt>
+              <dt>Type</dt>
               <dd>{detail.analysis_type.replaceAll("_", " ")}</dd>
             </div>
             <div>

@@ -29,10 +29,7 @@ export function VariablesInventory({
         <div>
           <p className="eyebrow">Project / collection</p>
           <h1 id="variables-title">Variables</h1>
-          <p>
-            A bounded inventory of source and derived variables. Stable object IDs and lineage
-            remain available.
-          </p>
+          <p>Every column in your data and every variable NLPsych derived from it.</p>
         </div>
         <span className="badge">{variables.length} variables</span>
       </div>

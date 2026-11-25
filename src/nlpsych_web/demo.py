@@ -231,10 +231,13 @@ def build_demo_project() -> ProjectState:
     frame["age"] = rng.integers(19, 65, len(frame))
     project = ProjectState(name="Narratives & affect — prepared demonstration")
     project.load_dataset(frame, name="synthetic_narratives.csv")
-    # Keep the example's variable list readable: drop the automatic text-count variables.
+    # Keep a few automatic text descriptives so the example shows them, without listing all 122.
+    keep = {"word_count", "character_count", "sentence_count", "mean_word_length", "log_word_count"}
     for name, variable in list(project.derived_variables.items()):
-        if variable.kind in {"text_count", "linguistic"}:
+        if variable.kind in {"text_count", "linguistic"} and name.split("__")[-1] not in keep:
             project.remove_derived(name)
+            removed = project.configurations.setdefault("data.linguistic_removed", [])
+            removed.append(name)  # as the interface does, so a refresh does not bring it back
     project.set_role("participant_id", "identifier")
     project.set_role("group", "categorical")
     project.set_role("GAD_Total", "outcome")

@@ -50,7 +50,11 @@ export function StackWorkspace({
     if (!panel) return;
     const frame = requestAnimationFrame(() => {
       if (!panel.isConnected) return;
-      panel.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      // Scroll only when the panel's top is out of view; a tall panel that already starts on
+      // screen (as on first load) stays put instead of jumping past the page header.
+      const top = panel.getBoundingClientRect?.().top ?? 0;
+      if (top < 0 || top > window.innerHeight * 0.75)
+        panel.scrollIntoView?.({ block: "start", behavior: "smooth" });
       panel.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
@@ -117,14 +121,7 @@ export function StackWorkspace({
     >
       {!managedCommunicationArea && (
         <div className="stack-heading">
-          <div>
-            <p className="eyebrow">Research area</p>
-            <h1 id="stack-title">{areaLabel}</h1>
-            <p>
-              Open work and saved views remain arranged in this area. Export project includes this
-              layout and compatible unfinished drafts.
-            </p>
-          </div>
+          <h1 id="stack-title">{areaLabel}</h1>
           <button
             className="button primary"
             aria-expanded={choices.length > 1 ? chooserOpen : undefined}
@@ -132,14 +129,14 @@ export function StackWorkspace({
             title={choices.length === 1 ? `Open ${choices[0].label}` : undefined}
             onClick={addBlock}
           >
-            {choices.length === 1 ? `Add ${choices[0].label}` : "Add block"}
+            {choices.length === 1 ? `Open ${choices[0].label}` : "Add panel"}
           </button>
         </div>
       )}
       {chooserOpen && (
         <div className="stack-chooser">
           <label>
-            Find an available view or activity
+            Find a view or analysis
             <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
           <div className="stack-choices">
@@ -172,8 +169,8 @@ export function StackWorkspace({
           </h2>
           <p>
             {managedCommunicationArea
-              ? "The source-centered workspace opens automatically when this area is selected."
-              : "Add an activity here, or open a saved result from Project Library. Closing a block never deletes its scientific object or draft settings."}
+              ? "This workspace opens automatically."
+              : "Start a new analysis here, or open a saved result from the Project Library. Closing a panel never deletes anything."}
           </p>
         </div>
       )}
@@ -333,12 +330,11 @@ function identityFor(
 ) {
   if (location.kind === "activity")
     return drafts?.[location.activityId] && drafts[location.activityId] !== "pristine"
-      ? { icon: "●", label: `Draft settings · ${drafts[location.activityId]}`, tone: "draft" }
-      : { icon: "＋", label: "New activity", tone: "draft" };
-  if (location.kind === "catalog") return { icon: "＋", label: "Launcher", tone: "temporary" };
-  if (location.kind === "explore") return { icon: "▤", label: "Working context", tone: "working" };
-  if (location.kind === "variables")
-    return { icon: "ƒ", label: "Working collection", tone: "working" };
+      ? { icon: "●", label: "Unsaved changes", tone: "draft" }
+      : { icon: "＋", label: "New analysis", tone: "draft" };
+  if (location.kind === "catalog") return { icon: "＋", label: "Choose", tone: "temporary" };
+  if (location.kind === "explore") return { icon: "▤", label: "Data", tone: "working" };
+  if (location.kind === "variables") return { icon: "ƒ", label: "Variables", tone: "working" };
   const object = objects.find((item) => item.id === location.objectId);
   return {
     icon: "◇",
@@ -346,8 +342,8 @@ function identityFor(
       object?.status === "stale"
         ? "Saved result · stale"
         : object?.status === "prepared_demo"
-          ? "Prepared demo result"
-          : "Saved scientific result",
+          ? "Example result"
+          : "Saved result",
     tone: object?.status === "stale" ? "stale" : "saved",
   };
 }

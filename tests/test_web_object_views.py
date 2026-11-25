@@ -146,7 +146,11 @@ def test_example_report_spans_every_workflow_and_the_static_demo_has_everything(
     assert report.blocks[0].kind == "researcher_text"
     assert "About this example" in report.html and "nlpsych-report-figure-" in report.html
     static = service.static_bundle()
-    assert static["reports"][report_id]["html"] == report.html
+    # The static demo borrows the app's Plotly instead of embedding a 4.5 MB copy per report.
+    static_html = static["reports"][report_id]["html"]
+    assert "window.parent.NLPSYCH_PLOTLY" in static_html and len(static_html) < len(report.html) / 5
+    figure_ids = report.html.count("nlpsych-report-figure-")
+    assert figure_ids > 0 and static_html.count("nlpsych-report-figure-") == figure_ids
     for kind in ("figure", "multipanel"):
         identifier = _by_type(project, kind)
         assert static["saved_figures"][identifier]["object_id"] == identifier

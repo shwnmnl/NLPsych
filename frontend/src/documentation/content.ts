@@ -308,24 +308,22 @@ export const documentationPages: DocumentationPage[] = [
         title: "Close, archive, and delete mean different things",
         terms: [
           {
-            term: "Close block",
-            definition:
-              "Removes a viewer or draft surface from the current Stack. It does not change the scientific object.",
+            term: "Close a panel",
+            definition: "Removes the panel from the current area. The saved result is not changed.",
           },
           {
             term: "Archive",
             definition:
-              "Hides a supported saved object while retaining it and its dependencies. It can be restored later and survives export/import.",
+              "Hides a saved result while keeping it and everything that depends on it. It can be restored later and is kept in the project file.",
           },
           {
             term: "Delete",
             definition:
-              "A guarded permanent mutation. NLPsych inspects the scientific dependency graph, rechecks it at execution, and refuses unsupported or referenced deletions.",
+              "Permanent. NLPsych first checks which results depend on it and refuses to delete anything that is still used.",
           },
           {
             term: "Rename",
-            definition:
-              "Changes an eligible saved object's scientific name. A Stack block title is only a workspace label.",
+            definition: "Changes a saved result's name everywhere it appears.",
           },
         ],
       },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import type {
   DatasetReview,
   FigureResponse,
@@ -99,9 +99,14 @@ export function WorkingDataWorkspace({
   const effectiveView: View = mapApplicable ? view : "table";
   const provisionalReady =
     provisionalState === "ready" && Boolean(provisionalPreview?.provisional_figure);
-  const mapStatus = figure
-    ? `Saved projection · review ${completed ? "complete" : "incomplete"}`
-    : `Preliminary · review ${completed ? "complete" : "incomplete"} · not saved`;
+  const mapStatus = figure ? "Saved map" : "Preview · not saved";
+  const workingColumnNames = useMemo(
+    () =>
+      project.objects
+        .filter((item) => item.kind === "variable" || item.kind === "derived_variable")
+        .map((item) => item.name),
+    [project.objects],
+  );
   const representations = project.objects.filter(
     (item) =>
       item.kind === "representation" && item.status !== "archived" && item.status !== "stale",
@@ -187,20 +192,15 @@ export function WorkingDataWorkspace({
 
   return (
     <section aria-labelledby="explorer-title" className="working-data-workspace">
-      <div className="eyebrow">Project / Working Data</div>
       <div className="title-row">
         <div>
-          <h1 id="explorer-title">
-            {project.synthetic ? "Explore prepared narratives" : "Explore project observations"}
-          </h1>
+          <h1 id="explorer-title">Explore the data</h1>
           <p>
-            Inspect the saved projection, retain one record as context, and browse every column in
-            the current working dataframe.
+            Browse every response and column, and see where each response sits on the map. Select a
+            row or point to see its details.
           </p>
         </div>
-        <span className="badge">
-          {project.synthetic ? "Synthetic demonstration" : "Local source data"}
-        </span>
+        {project.synthetic && <span className="badge">Synthetic example</span>}
       </div>
       <section
         className={`review-status-card ${completed ? "complete" : "open"}`}
@@ -268,8 +268,7 @@ export function WorkingDataWorkspace({
       >
         <div className="explorer-toolbar">
           <div>
-            <p className="overline">Observation explorer</p>
-            <h2 id="observation-explorer-title">Map and narrative table</h2>
+            <h2 id="observation-explorer-title">Responses and map</h2>
             <p>
               {loading
                 ? "Loading the next bounded page…"
@@ -396,7 +395,7 @@ export function WorkingDataWorkspace({
         <div className="explorer-footer">
           <span>
             {hasMore
-              ? "Scroll downward to load the next bounded page."
+              ? "Scroll down to load more rows."
               : `All ${filteredTotal} observations are available.`}
           </span>
           {figure && (
@@ -473,6 +472,7 @@ export function WorkingDataWorkspace({
             observations={observations.observations}
             review={review}
             textField={textField}
+            workingColumns={workingColumnNames}
             projectRevision={project.revision}
             onSaved={onQuickPlotSaved}
           />
@@ -480,7 +480,7 @@ export function WorkingDataWorkspace({
         <div className="explorer-footer">
           <span>
             {hasMore
-              ? "Scroll downward to load the next bounded page; scroll sideways to inspect every column."
+              ? "Scroll down to load more rows, and sideways to see every column."
               : `All ${filteredTotal} working rows are available.`}
           </span>
         </div>

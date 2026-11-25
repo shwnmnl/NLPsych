@@ -14,9 +14,7 @@ export interface ActivityDefinition {
 }
 
 const localOnly = (reason: string) => (_project: ProjectResponse, mode: "local" | "static") =>
-  mode === "local"
-    ? { enabled: true, reason: "Ready in local Python mode." }
-    : { enabled: false, reason };
+  mode === "local" ? { enabled: true, reason: "Ready." } : { enabled: false, reason };
 
 export const activityRegistry: ActivityDefinition[] = [
   {
@@ -25,27 +23,22 @@ export const activityRegistry: ActivityDefinition[] = [
     family: "Data",
     description: "Resolve dataset checks and save the first reusable text representation.",
     keywords: ["audit", "quality", "roles", "missing", "language", "representation"],
-    availability: localOnly(
-      "Data review requires the local Python workspace; static mode is read-only.",
-    ),
+    availability: localOnly("Data review needs the local app; this demo is read-only."),
   },
   {
     id: "measures",
     title: "Measures",
     family: "Measurement",
-    description:
-      "Score scales, assess reliability, and run explicitly exploratory factor analyses.",
+    description: "Score scales, check reliability, and run exploratory factor analyses.",
     keywords: ["scale", "reliability", "omega", "factor", "efa", "questionnaire"],
-    availability: localOnly(
-      "Measures require the local Python workspace; static mode cannot compute scores.",
-    ),
+    availability: localOnly("Measures needs the local app; this demo is read-only."),
   },
   {
     id: "language",
     title: "Language",
     family: "Representations",
     description:
-      "Preview text limits, encode real representations, and create source-linked projections.",
+      "Turn texts into representations with a language model, map them, and compare models.",
     keywords: ["text", "embedding", "encoder", "pca", "umap", "tsne"],
     availability: (project, mode) =>
       mode === "static"
@@ -61,8 +54,7 @@ export const activityRegistry: ActivityDefinition[] = [
     id: "structure",
     title: "Topic discovery",
     family: "Structure",
-    description:
-      "Discover, inspect, compare, annotate, and explicitly materialize topics from verified saved representations.",
+    description: "Find topics in your texts, label them, and check how stable they are.",
     keywords: ["topic", "bertopic", "cluster", "hdbscan", "structure", "stability"],
     availability: (project, mode) => {
       const saved = project.objects.some(
@@ -97,15 +89,13 @@ export const activityRegistry: ActivityDefinition[] = [
       "cross validation",
       "cv",
     ],
-    availability: localOnly(
-      "Modeling requires the local Python workspace; static mode shows prepared results only.",
-    ),
+    availability: localOnly("Modeling needs the local app; this demo shows saved results only."),
   },
   {
     id: "figures",
     title: "Figure Studio",
     family: "Communication",
-    description: "Edit, version, combine, and export authentic saved Python Plotly figures.",
+    description: "Restyle, combine and export figures from your analyses.",
     keywords: ["figure", "plot", "chart", "multipanel", "publication", "export"],
     availability: (project, mode) => {
       const count = project.objects.filter(
@@ -126,13 +116,13 @@ export const activityRegistry: ActivityDefinition[] = [
     id: "report",
     title: "Report",
     family: "Communication",
-    description: "Compose a factual report from explicit saved analyses and figures.",
+    description: "Write a report from your saved analyses and figures.",
     keywords: ["write", "export", "reproducibility", "html", "markdown"],
     availability: (project, mode) =>
       mode === "static"
         ? {
             enabled: false,
-            reason: "Report generation and export require the local Python workspace.",
+            reason: "Building reports needs the local app.",
           }
         : project.objects.some(
               (item) =>

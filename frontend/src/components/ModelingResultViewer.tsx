@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { ObjectDetailResponse, Scalar } from "../types/contracts";
+import { formatP, metricLabel } from "./labels";
 import { ScientificTable } from "./ScientificTable";
 
 const Plot = createPlotlyComponent(Plotly);
@@ -11,7 +12,7 @@ const tabs: Array<{ id: ResultTab; label: string }> = [
   { id: "predictions", label: "Predictions" },
   { id: "validation", label: "Validation" },
   { id: "evidence", label: "Statistical evidence" },
-  { id: "methods", label: "Methods & provenance" },
+  { id: "methods", label: "Methods" },
 ];
 const value = (entry: Scalar | undefined) =>
   entry === null || entry === undefined || entry === ""
@@ -19,6 +20,19 @@ const value = (entry: Scalar | undefined) =>
     : typeof entry === "number"
       ? entry.toLocaleString(undefined, { maximumFractionDigits: 3 })
       : String(entry);
+const LOWER_IS_BETTER = new Set(["mae", "rmse", "mse", "log_loss", "brier"]);
+const EVALUATION_LABELS: Record<string, string> = {
+  all_data_cv: "Cross-validation on all data",
+  development_holdout: "Development set + held-out test",
+};
+/** The predictor set an outcome result is about: the comparison candidate, else the first model. */
+function primaryRow(rows: Array<Record<string, Scalar>>, candidate: string) {
+  return (
+    rows.find((row) => candidate && String(row.model) === candidate) ??
+    rows.find((row) => !String(row.model).startsWith("Dummy:")) ??
+    rows[0]
+  );
+}
 const present = (table: ObjectDetailResponse["view"]["tables"][string] | undefined) =>
   Boolean(table && table.rows > 0 && table.records.length > 0);
 
@@ -73,7 +87,6 @@ function FigureGallery({
     <section className="model-figure-stage" aria-label="Saved figure gallery">
       <div className="model-figure-toolbar">
         <div>
-          <span className="overline">Python Plotly · saved output</span>
           <h3>{selected.replaceAll("_", " ")}</h3>
         </div>
         <div className="button-row">
@@ -116,6 +129,59 @@ function FigureGallery({
   );
 }
 
+/** The one-line answer to "does the candidate predictor set add to the reference?". */
+function ComparisonAnswer({ answer }: { answer: Record<string, Scalar> }) {
+  const reference = String(answer.reference);
+  const candidate = String(answer.candidate);
+  const differenceMetric = String(answer.difference_metric ?? "");
+  const difference = typeof answer.difference === "number" ? answer.difference : undefined;
+  const lowerIsBetter = LOWER_IS_BETTER.has(differenceMetric);
+  const better = difference !== undefined && difference > 0;
+  const direction = lowerIsBetter ? (better ? "lower" : "higher") : better ? "higher" : "lower";
+  const hasInterval = typeof answer.lower === "number" && typeof answer.upper === "number";
+  return (
+    <section className="model-answer card" aria-label="Comparison result">
+      <p className="overline">Answer · {String(answer.outcome)}</p>
+      <h2>
+        {candidate} compared with {reference}
+      </h2>
+      <ul className="model-answer-facts">
+        {typeof answer.reference_r2 === "number" && typeof answer.candidate_r2 === "number" && (
+          <li>
+            <span>R²</span>
+            <strong>
+              {value(answer.reference_r2)} → {value(answer.candidate_r2)}
+            </strong>
+          </li>
+        )}
+        {difference !== undefined && (
+          <li>
+            <span>{metricLabel(differenceMetric)}</span>
+            <strong>
+              {direction} by {value(Math.abs(difference))}
+            </strong>
+            {hasInterval && (
+              <small>
+                95% interval {value(answer.lower)} to {value(answer.upper)}
+              </small>
+            )}
+          </li>
+        )}
+        {typeof answer.p_value === "number" && (
+          <li>
+            <span>Paired test</span>
+            <strong>p {formatP(answer.p_adjusted ?? answer.p_value)}</strong>
+            <small>{String(answer.test ?? "")}</small>
+          </li>
+        )}
+      </ul>
+      {answer.interval_method && (
+        <p className="small muted">Interval: {String(answer.interval_method)}.</p>
+      )}
+    </section>
+  );
+}
+
 function ExperimentOverview({
   detail,
   onOpenObject,
@@ -136,11 +202,17 @@ function ExperimentOverview({
     related.find((item) => item.name.includes(selected));
   const selectedRows = rows.filter((row) => String(row.outcome) === selected);
   const comparisonCandidate = String(detail.settings.comparison_candidate ?? "");
-  const primary =
-    selectedRows.find((row) => comparisonCandidate && String(row.model) === comparisonCandidate) ??
-    selectedRows.find((row) => !String(row.model).startsWith("Dummy:")) ??
-    selectedRows[0];
-  const comparisonRows = selectedRows.filter((row) => !String(row.model).startsWith("Dummy:"));
+  const comparisonReference = String(detail.settings.comparison_reference ?? "");
+  const primary = primaryRow(selectedRows, comparisonCandidate);
+  const blockRows = selectedRows.filter((row) => !String(row.model).startsWith("Dummy:"));
+  const answer = (detail.view.tables.comparison?.records ?? []).find(
+    (row) => String(row.outcome) === selected,
+  );
+  const permutations = Number(detail.settings.n_permutations ?? 0);
+  const tests = [
+    permutations > 0 ? `Permutation test (${permutations})` : "",
+    comparisonCandidate ? "paired comparison" : "",
+  ].filter(Boolean);
   const metric = ["r2", "mae", "balanced_accuracy", "accuracy", "f1_macro"].find(
     (name) => typeof primary?.[name] === "number",
   );
@@ -149,17 +221,9 @@ function ExperimentOverview({
     <section className="model-result-shell" data-viewer-type="prediction_experiment">
       <header className="model-result-header">
         <div>
-          <p className="eyebrow">Modeling experiment · saved</p>
+          <p className="eyebrow">Modeling experiment</p>
           <h1>{detail.object.name}</h1>
-          <p>
-            {String(
-              (detail.summary.results &&
-                (detail.summary.results as Record<string, unknown>).validation_scope) ||
-                detail.view.purpose,
-            )}
-          </p>
         </div>
-        <span className="model-status">Complete</span>
       </header>
       {detail.view.notices.map((notice) => (
         <div className="inline-note warning" key={notice}>
@@ -168,24 +232,26 @@ function ExperimentOverview({
       ))}
       <div className="model-kpi-row">
         <div>
-          <span>Outcomes</span>
-          <strong>{outcomes.length}</strong>
+          <span>Design</span>
+          <strong>{comparisonCandidate ? "Compare predictor sets" : "Predict outcomes"}</strong>
         </div>
         <div>
           <span>Evaluation</span>
           <strong>
-            {String(detail.settings.evaluation_mode ?? "all-data CV").replaceAll("_", " ")}
+            {EVALUATION_LABELS[String(detail.settings.evaluation_mode ?? "all_data_cv")] ??
+              String(detail.settings.evaluation_mode).replaceAll("_", " ")}
           </strong>
         </div>
         <div>
-          <span>Estimator</span>
-          <strong>{String(detail.settings.estimator ?? "multiple")}</strong>
+          <span>Outcomes</span>
+          <strong>{outcomes.length}</strong>
         </div>
         <div>
-          <span>Estimated fits</span>
-          <strong>{value(detail.settings.estimated_fits as Scalar)}</strong>
+          <span>Statistical tests</span>
+          <strong>{tests.length ? tests.join(" + ") : "None requested"}</strong>
         </div>
       </div>
+      {answer && <ComparisonAnswer answer={answer} />}
       <section className="model-outcome-overview card">
         <div className="model-section-heading">
           <div>
@@ -218,8 +284,7 @@ function ExperimentOverview({
           <div className="model-outcome-list" role="listbox" aria-label="Experiment outcomes">
             {outcomes.map((outcome) => {
               const records = rows.filter((row) => String(row.outcome) === outcome);
-              const row =
-                records.find((item) => !String(item.model).startsWith("Dummy:")) ?? records[0];
+              const row = primaryRow(records, comparisonCandidate);
               const score = ["r2", "mae", "balanced_accuracy", "accuracy", "f1_macro"].find(
                 (name) => typeof row?.[name] === "number",
               );
@@ -242,13 +307,13 @@ function ExperimentOverview({
                     <small>
                       N {value(row?.n)} · {value(row?.model)}
                       {typeof row?.p_adjusted === "number"
-                        ? ` · adjusted p ${value(row.p_adjusted)}`
-                        : " · evidence not run"}
+                        ? ` · adjusted p ${formatP(row.p_adjusted)}`
+                        : " · no test"}
                     </small>
                   </span>
                   <b>
                     {score ? value(row?.[score]) : "—"}
-                    <small>{score?.replaceAll("_", " ")}</small>
+                    <small>{metricLabel(score)}</small>
                   </b>
                 </button>
               );
@@ -261,7 +326,7 @@ function ExperimentOverview({
                 <strong>{selected}</strong>
               </div>
               <div>
-                <span>{metric?.replaceAll("_", " ") ?? "Primary metric"}</span>
+                <span>{metricLabel(metric)}</span>
                 <strong>{value(primary?.[metric ?? ""] as Scalar)}</strong>
               </div>
               <div>
@@ -269,22 +334,25 @@ function ExperimentOverview({
                 <strong>{value(primary?.n as Scalar)}</strong>
               </div>
               <div>
-                <span>Evidence</span>
+                <span>Prediction test</span>
                 <strong>
-                  {typeof adjustedP === "number" ? `p ${value(adjustedP as Scalar)}` : "Not run"}
+                  {typeof adjustedP === "number" ? `p ${formatP(adjustedP as Scalar)}` : "Not run"}
                 </strong>
               </div>
             </div>
-            {comparisonRows.length > 1 && (
-              <div className="model-block-results" aria-label="Predictor block results">
-                {comparisonRows.map((row) => (
+            {blockRows.length > 1 && (
+              <div className="model-block-results" aria-label="Predictor set results">
+                {blockRows.map((row) => (
                   <div
                     key={String(row.model)}
                     className={String(row.model) === comparisonCandidate ? "primary" : ""}
                   >
                     <span>{value(row.model)}</span>
                     <strong>{metric ? value(row[metric] as Scalar) : "—"}</strong>
-                    <small>{metric?.replaceAll("_", " ")}</small>
+                    <small>
+                      {metricLabel(metric)}
+                      {String(row.model) === comparisonReference ? " · reference" : ""}
+                    </small>
                   </div>
                 ))}
               </div>
@@ -312,7 +380,7 @@ function ExperimentOverview({
         </div>
       </section>
       <details className="model-disclosure">
-        <summary>Experiment diagnostics and provenance</summary>
+        <summary>Methods and checks</summary>
         {detail.view.sections.map((section) => (
           <div key={section.title}>
             <h3>{section.title}</h3>
@@ -338,7 +406,12 @@ function OutcomeResult({
   const [tab, setTab] = useState<ResultTab>("overview");
   const parent = detail.view.related.find((item) => item.analysis_type === "prediction_experiment");
   const metrics = detail.view.tables.metrics?.records ?? [];
-  const primary = metrics.find((row) => !String(row.model).startsWith("Dummy:")) ?? metrics[0];
+  const pairing = (detail.settings.primary_comparison as unknown as string[] | undefined) ?? [];
+  const [reference, candidate] = pairing.length === 2 ? pairing : ["", ""];
+  const primary = primaryRow(metrics, candidate);
+  const referenceRow = reference
+    ? metrics.find((row) => String(row.model) === reference)
+    : undefined;
   const preferredFigure =
     tab === "evidence"
       ? "permutation_null"
@@ -349,7 +422,7 @@ function OutcomeResult({
     present(detail.view.tables.inference) || present(detail.view.tables.conditional_intervals);
   const tabTables = useMemo(
     () => ({
-      overview: ["metrics", "paired_comparisons", "corrected_cv_comparisons"],
+      overview: ["metrics"],
       predictions: [
         "predictions",
         ...Object.keys(detail.view.tables).filter(
@@ -360,6 +433,7 @@ function OutcomeResult({
         ),
       ],
       validation: [
+        "paired_comparisons",
         "repeat_metrics",
         "fold_metrics",
         "development_metrics",
@@ -385,7 +459,7 @@ function OutcomeResult({
     <section className="model-result-shell" data-viewer-type={detail.view.view_type}>
       <header className="model-result-header">
         <div>
-          <p className="eyebrow">{detail.analysis_type.replaceAll("_", " ")} · saved</p>
+          <p className="eyebrow">Result for one outcome</p>
           <h1>{detail.object.name}</h1>
           <p>{detail.view.purpose}</p>
         </div>
@@ -395,7 +469,6 @@ function OutcomeResult({
               ← Experiment
             </button>
           )}
-          <span className="model-status">Revision {detail.object.revision}</span>
         </div>
       </header>
       {detail.view.notices.map((notice) => (
@@ -407,6 +480,7 @@ function OutcomeResult({
         <div>
           <span>Model</span>
           <strong>{value(primary?.model)}</strong>
+          {referenceRow && <small>compared with {value(referenceRow.model)}</small>}
         </div>
         <div>
           <span>Eligible N</span>
@@ -419,8 +493,13 @@ function OutcomeResult({
           .slice(0, 2)
           .map((name) => (
             <div key={name}>
-              <span>{name.replaceAll("_", " ")}</span>
+              <span>{metricLabel(name)}</span>
               <strong>{value(primary[name])}</strong>
+              {referenceRow && typeof referenceRow[name] === "number" && (
+                <small>
+                  {value(referenceRow.model)}: {value(referenceRow[name])}
+                </small>
+              )}
             </div>
           ))}
       </div>
@@ -521,7 +600,7 @@ function OutcomeResult({
             <div className="model-view-intro">
               <div>
                 <p className="overline">Reproducibility</p>
-                <h2>Methods and provenance</h2>
+                <h2>Methods</h2>
                 <p>Exact saved settings, source lineage, seeds and interpretation limits.</p>
               </div>
             </div>
@@ -539,7 +618,7 @@ function OutcomeResult({
               ))}
             </div>
             <details className="model-disclosure">
-              <summary>Technical settings and provenance</summary>
+              <summary>All settings (technical)</summary>
               <div className="object-detail-grid">
                 <section>
                   <h3>Settings</h3>
@@ -552,10 +631,9 @@ function OutcomeResult({
               </div>
             </details>
             <details className="model-disclosure">
-              <summary>All saved table records</summary>
+              <summary>All result tables</summary>
               <p className="small muted">
-                These are bounded previews of the immutable saved tables. Full records remain in the
-                exported `.nlpsych` project archive.
+                Long tables show their first rows; the project file has every row.
               </p>
               {Object.entries(detail.view.tables)
                 .filter(([, table]) => present(table))

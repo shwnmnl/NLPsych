@@ -504,11 +504,7 @@ class ServiceCore:
             name=project.name,
             description="Active local NLPsych project backed by the Python ProjectState.",
             synthetic=self._synthetic,
-            source_label=(
-                "Synthetic example · local Python objects"
-                if self._synthetic
-                else "Local research project · data remain on this machine"
-            ),
+            source_label=("Synthetic example" if self._synthetic else "Local project"),
             default_object_id="dataset:source",
             text_fields=text_fields,
             objects=self._objects(),
@@ -748,6 +744,13 @@ figure.write_html("projection-figure-v1.html", include_plotlyjs=True)
             source_instructions="Place the exported project beside this script as project.nlpsych. No raw data are embedded in the code.",
         )
 
+    def _static_report(self, report_id: str) -> dict[str, Any]:
+        from nlpsych.reporting.html_figures import borrow_parent_plotly
+
+        payload = self.report(report_id).model_dump(mode="json")
+        payload["html"] = borrow_parent_plotly(payload["html"])
+        return payload
+
     def static_bundle(self) -> dict[str, Any]:
         project = self.project()
         return {
@@ -760,7 +763,7 @@ figure.write_html("projection-figure-v1.html", include_plotlyjs=True)
                 if item.kind not in {"figure", "report"}
             },
             "reports": {
-                item.id: self.report(item.id).model_dump(mode="json")
+                item.id: self._static_report(item.id)
                 for item in project.objects
                 if item.kind == "report"
             },

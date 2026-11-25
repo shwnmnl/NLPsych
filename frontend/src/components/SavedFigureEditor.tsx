@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
+import { humanize } from "./labels";
 import type {
   FigureSourceSpec,
   ProjectResponse,
@@ -185,6 +186,7 @@ export function SavedFigureEditor({
       active = false;
     };
   }, [source, selectedId]);
+  const dirty = Boolean(draft && baseline && JSON.stringify(draft) !== JSON.stringify(baseline));
   useEffect(() => {
     if (!selectedId) return;
     portableDraftCallback.current?.({
@@ -196,9 +198,9 @@ export function SavedFigureEditor({
       columns,
       multiName,
       intentionalFork,
+      dirty: dirty || panels.length > 0,
     });
-  }, [columns, draft, intentionalFork, mode, multiName, name, panels, selectedId]);
-  const dirty = Boolean(draft && baseline && JSON.stringify(draft) !== JSON.stringify(baseline));
+  }, [columns, dirty, draft, intentionalFork, mode, multiName, name, panels, selectedId]);
   useEffect(() => {
     if (mode !== "single" || !dirty || !draft || source.mode !== "local") return;
     const timer = window.setTimeout(() => {
@@ -208,7 +210,7 @@ export function SavedFigureEditor({
         .then((response) => {
           if (response) {
             setFigure(response);
-            setStatus("Live Python preview · frozen scientific source, presentation changes only.");
+            setStatus("Preview updated. Only the appearance changes; the results do not.");
           }
         })
         .catch((reason) => setStatus(reason instanceof Error ? reason.message : String(reason)))
@@ -227,7 +229,7 @@ export function SavedFigureEditor({
           <h1 id="empty-figure-studio-title">Figure Studio</h1>
           <p>
             There are no saved Plotly sources to edit yet. Save a plot from an analysis or create an
-            eligible quick plot; its scientific source will then appear here automatically.
+            eligible quick plot, and it will appear here.
           </p>
         </div>
         <span className="chip">Source-linked editing</span>
@@ -297,9 +299,7 @@ export function SavedFigureEditor({
       );
       if (response) {
         setMultiPreview(response);
-        setStatus(
-          `Python composed ${panels.length} frozen source panels without rerunning an analysis.`,
-        );
+        setStatus(`Combined ${panels.length} panels without rerunning any analysis.`);
       }
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
@@ -319,9 +319,7 @@ export function SavedFigureEditor({
         project.revision,
       );
       if (response) {
-        setStatus(
-          `Saved immutable ${panels.length}-panel figure ${response.analysis_id?.slice(0, 12)}.`,
-        );
+        setStatus(`Saved the ${panels.length}-panel figure.`);
         await onChanged();
       }
     } catch (reason) {
@@ -337,7 +335,7 @@ export function SavedFigureEditor({
       const response = await source.previewSavedFigure(selectedId, draft!);
       if (response) {
         setFigure(response);
-        setStatus("Python regenerated the presentation from unchanged scientific results.");
+        setStatus("Figure redrawn from the unchanged results.");
       }
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
@@ -354,9 +352,7 @@ export function SavedFigureEditor({
         : await source.saveFigureRevision(selectedId, name, draft!, project.revision);
       if (response) {
         setBaseline(draft);
-        setStatus(
-          `Saved immutable figure revision ${response.analysis_id?.slice(0, 12)}. The source analysis was not rerun.`,
-        );
+        setStatus(`Saved a new version of the figure. The analysis was not rerun.`);
         await onChanged();
       }
     } catch (reason) {
@@ -405,8 +401,8 @@ export function SavedFigureEditor({
         <div>
           <h1 id="saved-figure-title">Figure Studio</h1>
           <p>
-            Edit authentic Python Plotly results, preserve their source identity, and save explicit
-            presentation revisions.
+            Restyle figures from your analyses and combine them into panels. Saving keeps the
+            original.
           </p>
         </div>
         <span className={`badge ${dirty ? "warning" : ""}`}>
@@ -431,9 +427,9 @@ export function SavedFigureEditor({
       </div>
       <section className="card figure-source-bar">
         <label>
-          Authentic figure source
+          Figure
           <select
-            aria-label="Authentic figure source"
+            aria-label="Figure to edit"
             value={selectedId}
             onChange={(event) => setSelectedId(event.target.value)}
           >
@@ -447,9 +443,8 @@ export function SavedFigureEditor({
         <div>
           <h2>{figure.name}</h2>
           <span>
-            {String(figure.provenance.analysis_type ?? "saved figure").replaceAll("_", " ")} ·{" "}
-            {String(figure.provenance.effective_n ?? "—")} plotted rows · source{" "}
-            {figure.analysis_id.slice(0, 12)}
+            {humanize(String(figure.provenance.analysis_type ?? "figure"))} ·{" "}
+            {String(figure.provenance.effective_n ?? "—")} rows plotted
           </span>
           {mode === "multipanel" && (
             <button className="button small" onClick={addCurrent}>
@@ -583,8 +578,7 @@ export function SavedFigureEditor({
           )}
           <div className="inline-note">
             Only compatible 2D Plotly xy traces are combined. Nested panels, 3D scenes, secondary
-            axes and source annotations fail with an explicit reason; no raster is mislabeled as
-            editable.
+            axes and annotations can't be combined; you'll be told why.
           </div>
           <div className="button-row">
             <button
@@ -592,7 +586,7 @@ export function SavedFigureEditor({
               disabled={Boolean(busy) || !panels.length}
               onClick={() => void previewMulti()}
             >
-              Preview multipanel with Python
+              Preview panels
             </button>
             <button
               className="button primary"
@@ -948,7 +942,7 @@ export function SavedFigureEditor({
               disabled={Boolean(busy) || !dirty || mode === "multipanel"}
               onClick={() => void previewNow()}
             >
-              Preview with Python
+              Preview
             </button>
             <button
               type="button"
@@ -966,7 +960,7 @@ export function SavedFigureEditor({
             <>
               <hr />
               <label>
-                New immutable revision name
+                Name for the new version
                 <input value={name} onChange={(event) => setName(event.target.value)} />
               </label>
               <label className="check">
@@ -996,8 +990,7 @@ export function SavedFigureEditor({
           <p className="overline">Reproducible output</p>
           <h2>Export exact visible specification</h2>
           <p>
-            JSON, self-contained HTML, and Python reconstruction remain source-linked. Browser
-            PNG/SVG uses the current Plotly renderer.
+            Download as image, interactive HTML, Plotly JSON, or a Python script that redraws it.
           </p>
         </div>
         <div className="button-row">
@@ -1019,14 +1012,12 @@ export function SavedFigureEditor({
           <button
             className="button"
             disabled={dirty || (mode === "multipanel" && Boolean(multiPreview))}
-            title={
-              dirty ? "Save this revision before downloading a pinned reconstruction." : undefined
-            }
+            title={dirty ? "Save this version before downloading its script." : undefined}
             onClick={() =>
               download("reproduce_figure.py", activeFigure.reproduction_code, "text/x-python")
             }
           >
-            Python recipe
+            Python script
           </button>
           <button
             className="button"

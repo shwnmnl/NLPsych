@@ -168,3 +168,13 @@ def test_projection_pairwise_diagnostics_use_declared_bounded_support():
     )
     assert result["sample_positions"] == repeated["sample_positions"]
     assert all(0 <= position < len(embeddings) for position in result["sample_positions"])
+
+
+def test_category_axes_stay_categorical():
+    """Box, violin, bar and count plots by group must keep a category axis (they rendered blank)."""
+    from nlpsych.data.plotting import exploration_figure
+
+    frame = pd.DataFrame({"group": ["a", "b", "c"] * 4, "score": np.arange(12.0)})
+    for kind in ("Box", "Violin", "Bar", "Count"):
+        figure = exploration_figure(frame, kind=kind, x="score", group="group")
+        assert figure.layout.xaxis.type in (None, "category"), kind

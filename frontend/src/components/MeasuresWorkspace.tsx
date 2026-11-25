@@ -138,7 +138,7 @@ export function MeasuresWorkspace({
   if (review === null)
     return (
       <section className="card">
-        <h2>Measures requires the local Python workspace</h2>
+        <h2>Measures needs the local app</h2>
       </section>
     );
   const currentReview = review;
@@ -244,7 +244,6 @@ export function MeasuresWorkspace({
             analysis from individual items across instruments.
           </p>
         </div>
-        <span className="badge">Revision {revision}</span>
       </header>
       {error && (
         <div className="inline-note error" role="alert">
@@ -253,11 +252,7 @@ export function MeasuresWorkspace({
       )}
       {busy && (
         <div className="operation-status">
-          <strong>
-            {busy === "preview"
-              ? "Calculating a non-mutating preview…"
-              : "Running the declared scientific operation…"}
-          </strong>
+          <strong>{busy === "preview" ? "Calculating a non-mutating preview…" : "Running…"}</strong>
           <span>
             No background execution or invented progress is claimed. Duplicate submission is
             disabled.
@@ -323,7 +318,7 @@ export function MeasuresWorkspace({
                 <span>
                   {item.name}
                   <small>
-                    {item.role} · {item.missing} missing
+                    {item.role.replaceAll("_", " ")} · {item.missing} missing
                   </small>
                 </span>
               </label>

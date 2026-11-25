@@ -12,21 +12,26 @@ vi.mock("react-plotly.js/factory", () => ({
 }));
 
 describe("ScientificTable", () => {
-  it("reports visible, loaded, total rows and bounded available columns accurately", () => {
-    const records = Array.from({ length: 25 }, (_, row) =>
-      Object.fromEntries(
+  it("says how much of a long table is shown and hides a plain 0..n index", () => {
+    const records = Array.from({ length: 25 }, (_, row) => ({
+      index: row,
+      ...Object.fromEntries(
         Array.from({ length: 14 }, (_unused, column) => [`column_${column}`, row * 100 + column]),
       ),
-    );
+    }));
     render(
       <ScientificTable
         name="results"
         table={{ rows: 60, columns: Object.keys(records[0]), records, truncated: true }}
       />,
     );
-    expect(screen.getByText(/20 visible of 25 loaded · 60 total rows/)).toHaveTextContent(
-      "12 visible of 14 available columns",
-    );
+    expect(
+      screen.getByText(
+        /Showing 20 of 60 rows and 12 of 14 columns\. The project file has the full table\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Index" })).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Column 0" })).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(21);
     expect(within(screen.getByRole("table")).getAllByRole("columnheader")).toHaveLength(12);
   });
@@ -113,7 +118,7 @@ describe("RepresentationComparisonViewer", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Global geometry showed strong agreement.")).toBeInTheDocument();
     expect(screen.getByText("No independent-pair p-values are reported.")).not.toBeVisible();
-    fireEvent.click(screen.getByText("Technical metrics, diagnostics and provenance"));
+    fireEvent.click(screen.getByText("All metrics and checks"));
     expect(screen.getByText("No independent-pair p-values are reported.")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Complete comparison metrics" }),
@@ -172,15 +177,15 @@ describe("ModelingResultViewer", () => {
     expect(
       screen.getByRole("heading", { name: "Held-out predictive performance" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "fold metrics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Fold metrics" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Figure")).toHaveValue("observed_vs_predicted");
     fireEvent.click(screen.getByRole("button", { name: "Validation" }));
-    expect(screen.getByRole("heading", { name: "fold metrics" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "predictions" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fold metrics" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Predictions" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Statistical evidence" }));
     expect(screen.getByRole("heading", { name: "Saved evidence" })).toBeInTheDocument();
     expect(screen.getByLabelText("Figure")).toHaveValue("permutation_null");
-    expect(screen.getByRole("heading", { name: "inference" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Statistical tests" })).toBeInTheDocument();
   });
 
   it("updates contextual inspection from an experiment outcome without opening a new result", () => {

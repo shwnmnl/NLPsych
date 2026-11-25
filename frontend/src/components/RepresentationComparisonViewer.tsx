@@ -41,7 +41,6 @@ export function RepresentationComparisonViewer({
           <h1 id="object-title">{detail.object.name}</h1>
           <p>How consistently two text models organize the same documents.</p>
         </div>
-        <span className="badge">Revision {detail.object.revision}</span>
       </div>
       <section className="object-actions" aria-label="Object actions">
         {onAddToReport && (
@@ -160,7 +159,7 @@ export function RepresentationComparisonViewer({
       </section>
 
       <details className="card comparison-technical">
-        <summary>Technical metrics, diagnostics and provenance</summary>
+        <summary>All metrics and checks</summary>
         {limits && (
           <section>
             <h2>Interpretation limits</h2>
@@ -181,7 +180,7 @@ export function RepresentationComparisonViewer({
           />
         ))}
         <details className="raw-details">
-          <summary>Raw settings and provenance</summary>
+          <summary>All settings (technical)</summary>
           <div className="object-detail-grid">
             <section>
               <h2>Settings</h2>

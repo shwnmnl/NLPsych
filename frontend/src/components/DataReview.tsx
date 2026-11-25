@@ -125,7 +125,7 @@ export function DataReview({
         <h2 ref={headingRef} tabIndex={-1}>
           Dataset review
         </h2>
-        <p>Available in the local Python application.</p>
+        <p>Available in the local app.</p>
       </section>
     );
   const activeReview = review;
@@ -306,7 +306,7 @@ export function DataReview({
             </h3>
             <p>
               {actionableChecks
-                ? "Source values remain immutable; these are project metadata and review decisions."
+                ? "Your data are never changed; these decisions only describe them."
                 : "Detected roles and confirmed language are ready. Expand only if you want to inspect or change them."}
             </p>
           </div>
@@ -572,7 +572,7 @@ export function DataReview({
           </strong>
           <p>
             {preview && textField
-              ? "Saves a reusable scientific object with the selected long-text and normalization settings, then returns to Working Data."
+              ? "Saves the representation with the chosen length and normalization settings, then returns to Working Data."
               : textField
                 ? "No representation is ready. Finishing now records metadata decisions only."
                 : "Records the current role, language, finding and questionnaire-family decisions."}

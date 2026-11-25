@@ -517,8 +517,8 @@ export function ModelingWorkspace({
           <p className="eyebrow">Modeling · new experiment</p>
           <h1 id="modeling-title">Predictive modeling</h1>
           <p>
-            Frame the research question, define the evaluation boundary, then run one immutable
-            Python experiment.
+            Choose the outcomes and predictors, decide how results are evaluated, then run the
+            experiment.
           </p>
         </div>
         <span className="draft-status modified">Editable draft</span>
@@ -530,7 +530,7 @@ export function ModelingWorkspace({
       )}
       {busy && (
         <div className="operation-status" role="status">
-          <strong>Running the declared Python experiment…</strong>
+          <strong>Running the experiment…</strong>
           <span>
             Preprocessing, tuning and scoring are being fitted within their validation boundaries.
             Duplicate submission is disabled. This local request has no safe mid-fit cancellation;
@@ -1010,8 +1010,7 @@ export function ModelingWorkspace({
                   <div className="advanced-modeling-intro">
                     <p>
                       These controls change the estimator search and fold-local preprocessing. They
-                      do not expose arbitrary Python parameters, and they never fit preprocessing on
-                      held-out observations.
+                      never fit preprocessing on held-out observations.
                     </p>
                     <button
                       type="button"
@@ -1342,10 +1341,10 @@ export function ModelingWorkspace({
             disabled={busy || preflight.length > 0}
             onClick={() => void run()}
           >
-            {busy ? "Running Python models…" : "Run experiment"}
+            {busy ? "Running…" : "Run experiment"}
           </button>
           <p className="small muted">
-            Creates an immutable saved experiment. Draft choices remain editable afterward.
+            Saves the experiment and its results. You can change these settings and run again.
           </p>
         </aside>
       </div>
@@ -1357,10 +1356,7 @@ export function ModelingWorkspace({
             <div>
               <p className="overline">Experiment saved</p>
               <h2>{outcomes.length}-outcome run complete</h2>
-              <p>
-                Open the canonical saved experiment for predictions, validation, statistical
-                evidence and provenance.
-              </p>
+              <p>Open it for predictions, validation, statistical tests and methods.</p>
             </div>
           </div>
           {result.analysis_id && onOpenResult && (
@@ -1413,7 +1409,7 @@ export function ModelingWorkspace({
           </div>
           {outcomes.length > 1 && (
             <details className="model-disclosure">
-              <summary>Build a source-linked outcome figure</summary>
+              <summary>Build a figure from these outcomes</summary>
               <div className="figure-board">
                 <div className="model-fields">
                   <label>
@@ -1448,7 +1444,7 @@ export function ModelingWorkspace({
                   disabled={figureBusy || !panels.length}
                   onClick={() => void buildMultipanel()}
                 >
-                  {figureBusy ? "Composing with Python…" : `Save ${panels.length}-panel figure`}
+                  {figureBusy ? "Composing…" : `Save ${panels.length}-panel figure`}
                 </button>
               </div>
             </details>

@@ -147,11 +147,11 @@ function Acquisition({
       <section className="acquisition-card" aria-labelledby="acquisition-title">
         <p className="eyebrow">Local scientific workspace</p>
         <h1 id="acquisition-title">
-          {replacing ? "Switch the active project" : "Begin with real project material"}
+          {replacing ? "Switch the active project" : "Open or start a project"}
         </h1>
         <p>
-          Dataset files are parsed by the local Python process. Restoring an `.nlpsych` archive is a
-          separate, checksum-validated action.
+          Everything runs on this computer. Start from a data file, reopen a saved project, or
+          explore the example.
         </p>
         {error && (
           <div className="inline-note error" role="alert">
@@ -219,13 +219,13 @@ function Acquisition({
           </div>
           <button className="acquisition-option" disabled={busy} onClick={onExample}>
             <strong>Load example project</strong>
-            <span>Computed PCA over conspicuously synthetic prepared features</span>
+            <span>A synthetic study with every analysis already run</span>
           </button>
         </div>
         {source.mode === "static" && (
           <div className="callout">
-            Static demonstration mode cannot read local files or run Python. Open the prepared
-            synthetic example to inspect the interface.
+            This online demo can't open files or run analyses. Open the example project to explore
+            the interface.
           </div>
         )}
         <div className="button-row">
@@ -276,7 +276,8 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
   const [provisionalAttempt, setProvisionalAttempt] = useState(0);
   const [observationLoading, setObservationLoading] = useState(false);
   const [observationEpoch, setObservationEpoch] = useState(0);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  // Closed by default so the main column has room; selecting a row or point opens it.
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [browserOpen, setBrowserOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dismissedReminders, setDismissedReminders] = useState<string[]>([]);
@@ -386,7 +387,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     );
     setFilter("");
     setView(portable?.explorer.view ?? saved.view ?? "split");
-    setInspectorOpen(portable?.explorer.inspector_open ?? saved.inspectorOpen ?? true);
+    setInspectorOpen(portable?.explorer.inspector_open ?? saved.inspectorOpen ?? false);
     setBrowserOpen(portable?.explorer.browser_open ?? saved.browserOpen ?? true);
     setScope({
       ...emptyWorkingDataScope(),
@@ -781,7 +782,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     try {
       const result = await dataSource.exportArchive(snapshot);
       if (!result) {
-        setStatus("Project export requires the local Python application.");
+        setStatus("Saving a project file requires the local app.");
         return;
       }
       downloadBlob(result.filename, result.blob);
@@ -823,6 +824,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     }
   }
   async function selectObservation(id: string) {
+    setInspectorOpen(true);
     const request = ++observationSelectionRequest.current;
     const priorId = selectedId;
     setSelectedId(id);
@@ -942,9 +944,11 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
   );
   const reminderKey = (draft: (typeof currentDrafts)[number]) =>
     draft ? `activity:${draft.activityId}:${draft.status}:${draft.updatedAt}` : "";
-  const reminderDrafts = currentDrafts.filter(
-    (draft) => draft && !dismissedReminders.includes(reminderKey(draft)),
-  );
+  // The read-only demo cannot run anything, so it never offers to continue a draft.
+  const reminderDrafts =
+    dataSource.mode === "static"
+      ? []
+      : currentDrafts.filter((draft) => draft && !dismissedReminders.includes(reminderKey(draft)));
   const activeArea = areaStacks.activeArea;
   const currentStack = activeArea === "library" ? null : areaStacks.stacks[activeArea];
   function updateStack(
@@ -1022,7 +1026,11 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
       setStatus("Restore this archived object in Project Library before opening it in a Stack.");
       return;
     }
-    if (location.kind === "figure" && id !== activeObject) {
+    if (
+      location.kind === "figure" &&
+      id !== activeObject &&
+      drafts.editorRecords[projectInstanceId]?.figures[activeObject]?.dirty
+    ) {
       setResumeObject(activeObject);
       sessionStorage.setItem(`nlpsych-draft:${projectInstanceId}`, activeObject);
     }
@@ -1418,7 +1426,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
           </button>
           <span className={`mode-pill ${dataSource.mode}`}>
             <i />
-            {dataSource.mode === "local" ? "Local Python" : "Static prepared demo"}
+            {dataSource.mode === "local" ? "Local" : "Read-only demo"}
           </span>
           <button
             className="button small compact-action"
@@ -1455,15 +1463,11 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
         </div>
       </header>
       <div className="truth-banner">
-        <strong>
-          {dataSource.mode === "local"
-            ? "Functional alpha · local mode"
-            : "Public demonstration · no backend"}
-        </strong>
+        <strong>{dataSource.mode === "local" ? "Alpha" : "Online demo"}</strong>
         <span>
           {dataSource.mode === "local"
-            ? `${bundle.project.source_label}. Python is authoritative; source data stay local.`
-            : "Prepared synthetic fixtures only. No API calls, uploads, computation, or external data transmission."}
+            ? `${bundle.project.source_label}. Your data stay on this computer.`
+            : "Synthetic example only. Nothing is uploaded or computed."}
         </span>
       </div>
       {(reminderDrafts.length > 0 ||

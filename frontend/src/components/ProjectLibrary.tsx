@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { humanize } from "./labels";
 import type { DataSource } from "../services/dataSource";
 import type { ObjectImpactResponse, ObjectKind, ProjectObject } from "../types/contracts";
 import { areaDefinitions, areaForObject } from "../workspace/areas";
@@ -43,56 +44,27 @@ export function ProjectLibrary({
   const [message, setMessage] = useState("");
   const [rename, setRename] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const { roots, children, visibleIds } = useMemo(() => {
-    const byId = new Map(objects.map((object) => [object.id, object]));
-    const parentById = new Map<string, string>();
-    const childMap = new Map<string, ProjectObject[]>();
-    for (const object of objects) {
-      const parent =
-        object.parent_id && byId.has(object.parent_id)
-          ? object.parent_id
-          : object.parent_ids.find((id) => byId.has(id));
-      if (parent) parentById.set(object.id, parent);
-    }
-    const rootId = (id: string) => {
-      const visited = new Set<string>();
-      let current = id;
-      while (parentById.has(current) && !visited.has(current)) {
-        visited.add(current);
-        current = parentById.get(current)!;
-      }
-      return current;
-    };
-    const rootRows = objects.filter((object) => rootId(object.id) === object.id);
-    for (const object of objects) {
-      const root = rootId(object.id);
-      if (root !== object.id) childMap.set(root, [...(childMap.get(root) ?? []), object]);
-    }
+  const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const archivedVisible = showArchived || status === "archived" || Boolean(needle);
-    const matching = new Set(
-      objects
-        .filter(
-          (object) =>
-            (archivedVisible || object.status !== "archived") &&
-            (kind === "all" || object.kind === kind) &&
-            (status === "all" || object.status === status) &&
-            (!needle || searchText(object).includes(needle)),
-        )
-        .map((object) => object.id),
+    const matching = objects.filter(
+      (object) =>
+        (archivedVisible || object.status !== "archived") &&
+        (kind === "all" || object.kind === kind) &&
+        (status === "all" || object.status === status) &&
+        (!needle || searchText(object).includes(needle)),
     );
-    const visible = new Set(matching);
-    for (const id of matching) visible.add(rootId(id));
-    return {
-      roots: rootRows.filter(
-        (object) =>
-          visible.has(object.id) ||
-          (childMap.get(object.id) ?? []).some((child) => visible.has(child.id)),
-      ),
-      children: childMap,
-      visibleIds: visible,
-    };
+    // One list per research area, newest first (the project lists objects oldest first).
+    // Results first; the (often long) list of data columns comes last.
+    return [...areaDefinitions.filter((area) => area.id !== "working-data"), areaDefinitions[0]]
+      .filter((area) => area.id !== "library")
+      .map((area) => ({
+        area,
+        items: matching.filter((object) => areaForObject(object) === area.id).reverse(),
+      }))
+      .filter((group) => group.items.length > 0);
   }, [objects, query, kind, status, showArchived]);
+  const byId = useMemo(() => new Map(objects.map((object) => [object.id, object])), [objects]);
   const statuses = [...new Set(objects.map((object) => object.status))];
   const kinds = [...new Set(objects.map((object) => object.kind))];
 
@@ -156,14 +128,14 @@ export function ProjectLibrary({
     <section className="project-library" aria-labelledby="library-title">
       <header className="library-header">
         <div>
-          <p className="eyebrow">Canonical saved inventory</p>
+          <p className="eyebrow">Everything saved in this project</p>
           <h1 id="library-title">Project Library</h1>
           <p>
-            Manage saved object visibility and identity here. Stack display titles remain
-            presentation-only and Close block never changes a scientific object.
+            Find, rename, archive or delete saved results. Closing a panel only hides it; it never
+            deletes anything.
           </p>
         </div>
-        <span className="chip">{objects.length} records</span>
+        <span className="chip">{objects.length} saved items</span>
       </header>
       <div className="library-filters">
         <label>
@@ -223,10 +195,7 @@ export function ProjectLibrary({
           <div className="management-operations">
             <section>
               <h3>Archive / restore</h3>
-              <p>
-                Hides this result from normal workflows and active Stacks without deleting its
-                scientific content.
-              </p>
+              <p>Hides this result from lists and open panels without deleting it.</p>
               <button
                 className="button"
                 disabled={!impact.can_archive || Boolean(busy)}
@@ -240,8 +209,8 @@ export function ProjectLibrary({
               </button>
             </section>
             <section>
-              <h3>Scientific object name</h3>
-              <p>This changes the saved object name, not any custom Stack block title.</p>
+              <h3>Name</h3>
+              <p>Renames the saved result everywhere it appears.</p>
               <label>
                 Saved object name
                 <input
@@ -336,74 +305,56 @@ export function ProjectLibrary({
       )}
       {busy === "inspect" && (
         <p className="status" role="status">
-          Inspecting authoritative dependencies…
+          Checking what depends on this…
         </p>
       )}
       <div className="library-groups">
-        {roots.map((root) => {
-          const nested = (children.get(root.id) ?? []).filter((child) => visibleIds.has(child.id));
-          const area = areaDefinitions.find((item) => item.id === areaForObject(root))!;
-          return (
-            <details key={root.id} className="library-parent" open={query ? true : undefined}>
-              <summary>
-                <span className="library-kind" aria-hidden="true">
-                  {area.icon}
-                </span>
-                <span>
-                  <strong>{root.name}</strong>
-                  <small>
-                    {kindLabels[root.kind] ?? root.kind.replaceAll("_", " ")} · {root.status} ·{" "}
-                    {area.label}
-                  </small>
-                </span>
-                <span className={`object-status ${root.status}`}>
-                  {root.status.replaceAll("_", " ")}
-                </span>
-                <b>
-                  {nested.length ? `${nested.length} child${nested.length === 1 ? "" : "ren"}` : ""}
-                </b>
-              </summary>
-              {rowActions(root)}
-              {nested.length > 0 && (
-                <div className="library-children">
-                  {nested.map((child) => (
-                    <div className="library-child" key={child.id}>
-                      <div>
-                        <span aria-hidden="true">↳</span>
-                        <span>
-                          <strong>{child.name}</strong>
-                          <small>
-                            {child.analysis_type?.replaceAll("_", " ") ||
-                              child.kind.replaceAll("_", " ")}{" "}
-                            · {child.status}
-                          </small>
-                        </span>
-                        <span className={`object-status ${child.status}`}>
-                          {child.status.replaceAll("_", " ")}
-                        </span>
-                      </div>
-                      {rowActions(child)}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </details>
-          );
-        })}
+        {groups.map(({ area, items }) => (
+          <section key={area.id} className="library-group" aria-label={area.label}>
+            <h2>
+              <span className="library-kind" aria-hidden="true">
+                {area.icon}
+              </span>
+              {area.label}
+              <small>{items.length}</small>
+            </h2>
+            <ul>
+              {items.map((object) => {
+                const parent = [object.parent_id, ...object.parent_ids]
+                  .map((id) => (id ? byId.get(id) : undefined))
+                  .find((candidate) => candidate && candidate.kind !== "dataset");
+                const quiet = ["saved", "source", "derived"].includes(object.status);
+                return (
+                  <li className="library-row" key={object.id}>
+                    <span>
+                      <strong>{object.name}</strong>
+                      <small>
+                        {humanize(object.analysis_type || object.kind)}
+                        {parent ? ` · from ${parent.name}` : ""}
+                      </small>
+                    </span>
+                    {!quiet && (
+                      <span className={`object-status ${object.status}`}>
+                        {humanize(object.status)}
+                      </span>
+                    )}
+                    {rowActions(object)}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
-      {roots.length === 0 && (
+      {groups.length === 0 && (
         <div className="empty-state">
-          <h2>No matching project objects</h2>
-          <p>
-            Clear a filter, show archived objects, or search for a result by scientific name, type
-            or source.
-          </p>
+          <h2>Nothing matches</h2>
+          <p>Clear a filter, show archived results, or search by name, type or source.</p>
         </div>
       )}
       <div className="inline-note">
-        <strong>Operation boundaries:</strong> Close block changes only the workspace. Archive is
-        reversible. Delete result and Remove derived variable are distinct, dependency-checked and
-        irreversible.
+        Closing a panel only hides it. Archiving can be undone. Deleting a result or removing a
+        variable is permanent, and NLPsych first checks what depends on it.
       </div>
     </section>
   );

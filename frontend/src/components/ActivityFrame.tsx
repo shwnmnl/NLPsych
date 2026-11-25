@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { activityById } from "../workspace/activityRegistry";
+import { humanize } from "./labels";
 import type { ActivityId, DraftStatus } from "../workspace/types";
 
 export function ActivityFrame({
@@ -17,31 +17,31 @@ export function ActivityFrame({
   onOpenResult: (id: string) => void;
   children: ReactNode;
 }) {
-  const activity = activityById(activityId);
+  // The bar appears only when it has something to act on; a fresh form needs no status strip.
+  const changed = Boolean(status && status !== "pristine");
   return (
     <section className="activity-frame" data-activity={activityId}>
-      <div className="activity-frame-bar">
-        <div>
-          <span className="activity-family">{activity.family}</span>
-        </div>
-        <div className="activity-frame-actions">
-          {status && (
+      {(changed || savedResultId) && (
+        <div className="activity-frame-bar">
+          {changed && (
             <span className={`draft-status ${status}`}>
-              {status === "pristine" ? "No draft changes" : `${status} draft`}
+              {status === "modified" ? "Unsaved changes" : humanize(String(status))}
             </span>
           )}
-          {savedResultId && (
-            <button className="button small" onClick={() => onOpenResult(savedResultId)}>
-              Open saved result
-            </button>
-          )}
-          {onDiscard && status && status !== "pristine" && (
-            <button className="button small danger" onClick={onDiscard}>
-              Discard draft
-            </button>
-          )}
+          <div className="activity-frame-actions">
+            {savedResultId && (
+              <button className="button small" onClick={() => onOpenResult(savedResultId)}>
+                Open saved result
+              </button>
+            )}
+            {onDiscard && changed && (
+              <button className="button small danger" onClick={onDiscard}>
+                Discard changes
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {children}
     </section>
   );

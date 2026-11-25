@@ -161,13 +161,14 @@ def exploration_figure(
     fig.update_xaxes(
         showgrid=appearance.get("show_grid", True),
         gridcolor=appearance.get("grid_color", "#E5E7EB"),
-        type=appearance.get("x_scale", "linear"),
+        # None lets Plotly keep category axes categorical; forcing "linear" blanks them.
+        type=appearance.get("x_scale"),
         range=appearance.get("x_range"),
     )
     fig.update_yaxes(
         showgrid=appearance.get("show_grid", True),
         gridcolor=appearance.get("grid_color", "#E5E7EB"),
-        type=appearance.get("y_scale", "linear"),
+        type=appearance.get("y_scale"),
         range=appearance.get("y_range"),
     )
     if appearance.get("x_label"):

@@ -64,6 +64,41 @@ def _appearance(title: str, **overrides) -> SavedFigureAppearance:
     )
 
 
+REVIEW_NOTES = {
+    "candidate_identifier": "participant_id identifies each of the 48 participants; one row per person.",
+    "duplicate_text": "Expected: each recruitment wave reuses the same 16 scene descriptions.",
+    "item_families": "The four anxiety items form one scale; anxiety_3r is reverse-keyed.",
+}
+
+
+def _complete_review(service, project) -> None:
+    """Resolve the dataset review the way a researcher would, with a note for each decision."""
+    review = service.dataset_review()
+    for column in review.columns:
+        if column["role"] == "text" and not column["language_confirmed"]:
+            service.set_text_language(
+                column["name"],
+                "English",
+                "researcher-confirmed",
+                expected_revision=project.revision,
+            )
+    for family in service.dataset_review().item_families:
+        service.decide_item_family(
+            family["name"], "accept", family["columns"], expected_revision=project.revision
+        )
+    for diagnostic in service.dataset_review().diagnostics:
+        if diagnostic["review_status"] != "Open":
+            continue
+        service.set_audit_review(
+            diagnostic["key"],
+            status="Reviewed—keep as is",
+            note=REVIEW_NOTES.get(diagnostic["code"], "Reviewed for the example."),
+            fingerprint=diagnostic["fingerprint"],
+            expected_revision=project.revision,
+        )
+    service.finish_dataset_review(expected_revision=project.revision)
+
+
 def build_showcase():
     """Return a WebProjectService holding the complete example project."""
     from nlpsych.reporting import default_blocks, make_report_result
@@ -279,6 +314,9 @@ def build_showcase():
             expected_revision=revision(),
         )
     ).analysis_id
+
+    # Last, because scoring and topic variables add columns that reopen the review.
+    _complete_review(service, project)
 
     for saved in project.analyses.values():
         saved.result.provenance.setdefault("synthetic", True)

@@ -226,11 +226,6 @@
   border-radius: var(--radius-md);
 }
 
-.activity-family {
-  padding-left: 0;
-  border-left: 0;
-}
-
 .model-fields,
 .language-setup-grid,
 .language-compare-grid,
@@ -547,4 +542,11 @@
   .measure-config .section-heading {
     align-items: flex-start;
   }
+}
+
+/* Figures keep their white, print-ready background; in dark mode they sit on a framed card. */
+:root[data-theme="dark"] .js-plotly-plot {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--color-border);
 }

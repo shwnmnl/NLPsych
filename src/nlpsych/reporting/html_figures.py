@@ -35,3 +35,18 @@ def with_plotly_library(html: str) -> str:
 
     script = f"{PLOTLY_MARKER}<script type='text/javascript'>{get_plotlyjs()}</script>"
     return html.replace("</head>", script + "</head>", 1)
+
+
+def borrow_parent_plotly(html: str) -> str:
+    """Replace the embedded Plotly library with one borrowed from the embedding page.
+
+    For the read-only web demo only: its report preview is an iframe inside an app that already
+    loads Plotly and exposes it as ``window.NLPSYCH_PLOTLY``. Saves about 4.5 MB per report.
+    Exported reports keep the embedded library so they work offline.
+    """
+    start = html.find(PLOTLY_MARKER)
+    if start < 0:
+        return html
+    end = html.index("</script>", start) + len("</script>")
+    borrowed = "<script>window.Plotly = window.parent && window.parent.NLPSYCH_PLOTLY;</script>"
+    return html[:start] + PLOTLY_MARKER + borrowed + html[end:]

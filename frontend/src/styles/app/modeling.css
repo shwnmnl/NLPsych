@@ -411,17 +411,6 @@
   gap: 8px;
 }
 
-.model-status {
-  flex: 0 0 auto;
-  padding: 5px 9px;
-  border: 1px solid var(--color-selected-border);
-  border-radius: 99px;
-  background: var(--color-selected);
-  color: var(--color-accent);
-  font-size: var(--font-size-1);
-  font-weight: 780;
-}
-
 .model-kpi-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -450,7 +439,7 @@
 .model-kpi-row strong {
   display: block;
   margin-top: 3px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--color-text-strong);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
@@ -713,7 +702,7 @@
 .model-focus-summary strong {
   display: block;
   margin-top: 2px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
 }
 
@@ -738,11 +727,57 @@
 .model-block-results small {
   display: block;
   color: var(--color-text-subtle);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .model-block-results strong {
   display: block;
   margin: 3px 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* The answer to a comparison experiment, shown before anything else. */
+.model-answer {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.model-answer h2 {
+  margin: 0;
+  font-size: var(--font-size-7);
+}
+
+.model-answer-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-answer-facts li {
+  display: grid;
+  gap: 2px;
+}
+
+.model-answer-facts span {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-1);
+  font-weight: 760;
+  text-transform: uppercase;
+}
+
+.model-answer-facts strong {
+  color: var(--color-text-strong);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-answer-facts small,
+.model-kpi-row small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-1);
 }

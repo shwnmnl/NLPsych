@@ -93,6 +93,7 @@ export function WorkingDataQuickPlot({
   observations,
   review,
   textField,
+  workingColumns,
   projectRevision,
   onSaved,
 }: {
@@ -100,6 +101,8 @@ export function WorkingDataQuickPlot({
   observations: Observation[];
   review: DatasetReview | null | undefined;
   textField: string;
+  /** Every working column the project has; word-count options are offered only when present. */
+  workingColumns: string[];
   projectRevision: number;
   onSaved: (figureId: string) => Promise<void> | void;
 }) {
@@ -114,12 +117,15 @@ export function WorkingDataQuickPlot({
         [textField, ...observations.flatMap((item) => Object.keys(item.texts))].filter(Boolean),
       ),
     ];
-    const wordCounts = textNames.map((sourceName) => ({
-      name: `${sourceName}__word_count`,
-      label: `${labelFor(sourceName)} · word count`,
-      numeric: true,
-      textSource: sourceName,
-    }));
+    const available = new Set(workingColumns);
+    const wordCounts = textNames
+      .filter((sourceName) => available.has(`${sourceName}__word_count`))
+      .map((sourceName) => ({
+        name: `${sourceName}__word_count`,
+        label: `${labelFor(sourceName)} · word count`,
+        numeric: true,
+        textSource: sourceName,
+      }));
     const metadata = metadataNames
       .filter((name) => !wordCounts.some((item) => item.name === name))
       .map((name) => {
@@ -140,7 +146,7 @@ export function WorkingDataQuickPlot({
           Number(right.numeric) - Number(left.numeric) || left.label.localeCompare(right.label),
       ),
     ];
-  }, [observations, review, textField]);
+  }, [observations, review, textField, workingColumns]);
   const [column, setColumn] = useState("");
   const [kind, setKind] = useState<SimpleKind>("Histogram");
   const [plot, setPlot] = useState<QuickPlotResponse>();
@@ -156,8 +162,13 @@ export function WorkingDataQuickPlot({
   }, [column, options]);
 
   useEffect(() => {
-    if (textField && (!column || column.endsWith("__word_count")))
-      setColumn(`${textField}__word_count`);
+    const wordCount = `${textField}__word_count`;
+    if (
+      textField &&
+      (!column || column.endsWith("__word_count")) &&
+      workingColumns.includes(wordCount)
+    )
+      setColumn(wordCount);
   }, [textField]);
 
   useEffect(() => {
@@ -303,17 +314,13 @@ export function WorkingDataQuickPlot({
       <div className="working-quick-plot-footer">
         <p className="working-quick-note">
           {source.mode === "local"
-            ? "Computed from all working rows by the local Python backend."
+            ? "Computed from all rows."
             : "Computed from the prepared demonstration rows in this browser."}
         </p>
         <button
           className="button primary"
           disabled={source.mode !== "local" || busy || saving || !plot}
-          title={
-            source.mode === "static"
-              ? "Saving figures requires the local Python application."
-              : undefined
-          }
+          title={source.mode === "static" ? "Saving figures requires the local app." : undefined}
           onClick={() => void addToFigureStudio()}
         >
           {saving ? "Adding…" : savedFigureId ? "Open in Figure Studio" : "Add to Figure Studio"}

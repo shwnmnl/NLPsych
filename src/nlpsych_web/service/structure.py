@@ -185,7 +185,7 @@ class StructureMixin:
         if model is None:
             raise WebServiceError(
                 "structure_runtime_unavailable",
-                "This project retains the saved topic solution, but its live fitted BERTopic model was intentionally omitted from the safe archive. Existing figures remain available; rerun discovery only if you need a new model-dependent figure.",
+                "Project files don't store the fitted topic model, so new topic-model figures need the topics to be fitted again. Saved figures are still available.",
             )
         available = {
             int(value)
