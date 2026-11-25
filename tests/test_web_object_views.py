@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from nlpsych.shared import AnalysisResult
 from nlpsych_web.api import create_app
-from nlpsych_web.demo import REPORT_ID, STRUCTURE_ID
 from nlpsych_web.service import WebProjectService
 
 
@@ -16,21 +15,36 @@ def prepared():
     return service, TestClient(create_app(service=service))
 
 
-def test_demo_exposes_typed_real_scientific_viewers_without_mutating(prepared):
+def _by_type(project, analysis_type):
+    return next(
+        identifier
+        for identifier, saved in project.analyses.items()
+        if saved.analysis_type == analysis_type
+    )
+
+
+def test_example_has_a_typed_viewer_for_every_workflow_without_mutating(prepared):
     service, client = prepared
     project = service.active_project
     before = (project.revision, len(project.analyses), tuple(project.analyses))
     objects = client.get("/api/v1/project").json()["objects"]
     wanted = {
+        "data_exploration",
         "representation",
         "projection",
+        "representation_comparison",
         "scale_scoring",
         "reliability",
         "factor_assessment",
         "efa",
+        "structure_search",
         "structure",
+        "structure_stability",
         "prediction",
         "prediction_experiment",
+        "figure",
+        "multipanel",
+        "report",
     }
     by_type = {}
     for item in objects:
@@ -38,43 +52,61 @@ def test_demo_exposes_typed_real_scientific_viewers_without_mutating(prepared):
             continue
         subtype = project.analyses[item["id"]].analysis_type
         if subtype in wanted and subtype not in by_type:
-            by_type[subtype] = client.get(f"/api/v1/objects/{item['id']}").json()
-    assert wanted <= set(by_type)
+            response = client.get(f"/api/v1/objects/{item['id']}")
+            assert response.status_code == 200, (subtype, response.text)
+            by_type[subtype] = response.json()
+    assert wanted == set(by_type)
     assert by_type["representation"]["view"]["metrics"][1]["label"] == "Dimensions"
     assert by_type["projection"]["view"]["figure"]["data"]
     assert by_type["reliability"]["view"]["metrics"][0]["label"] == "Alpha"
-    assert "Not computed" in {
-        metric.get("note") for metric in by_type["reliability"]["view"]["metrics"]
-    }
-    assert by_type["prediction_experiment"]["view"]["tables"]["outcomes"]["rows"] >= 3
-    assert by_type["structure"]["object"]["id"] == STRUCTURE_ID
-    assert by_type["structure"]["view"]["metrics"][-1]["value"] == 3
-    assert set(by_type["structure"]["view"]["figures"]) == {
-        "document_map",
-        "topic_sizes",
-        "barchart",
-        "intertopic_map",
-        "heatmap",
-        "hierarchy",
-        "term_rank",
-        "documents",
-    }
-    assert by_type["structure"]["view"]["tables"]["assignments"]["rows"] == 48
-    assert (
-        "No separate untouched final test set is claimed."
-        in by_type["prediction"]["view"]["sections"][-1]["items"]
+    structure = by_type["structure"]["view"]
+    assert structure["metrics"][-1]["value"] == 3
+    # Model-dependent figures were built before saving; project files do not keep the model.
+    assert {"barchart", "intertopic_map", "heatmap", "hierarchy", "term_rank", "documents"} <= set(
+        structure["figures"]
     )
+    assert structure["tables"]["assignments"]["rows"] == 48
+    annotations = project.configurations["structure_topic_annotations"][
+        _by_type(project, "structure")
+    ]
+    assert {item["label"] for item in annotations.values()} == {
+        "Scanning for threat",
+        "Making sense of reactions",
+        "Staying grounded",
+    }
+    assert {"topic_id", "topic_label", "synthetic_anxiety", "age", "wave"} <= set(project.frame)
     assert (project.revision, len(project.analyses), tuple(project.analyses)) == before
+
+
+def test_example_modeling_carries_its_statistical_tests(prepared):
+    service, _ = prepared
+    project = service.active_project
+    experiments = {
+        saved.name: saved
+        for saved in project.analyses.values()
+        if saved.analysis_type == "prediction_experiment"
+    }
+    assert len(experiments) == 2
+    for experiment in experiments.values():
+        for child_id in experiment.result.results["outcome_analysis_ids"].values():
+            inference = project.analyses[child_id].result.tables["inference"]
+            assert inference["p_value"].notna().any()
+    holdout = next(
+        saved.result
+        for saved in project.analyses.values()
+        if "paired_conditional_intervals" in saved.result.tables
+    )
+    incremental = holdout.tables["inference"].query(
+        "hypothesis_family == 'incremental_performance'"
+    )
+    assert len(incremental) == 1 and incremental["p_value"].iloc[0] < 0.05
+    assert bool(holdout.tables["paired_conditional_intervals"]["supported"].iloc[0])
 
 
 def test_parent_child_navigation_and_static_contract_match(prepared):
     service, _ = prepared
     project = service.active_project
-    parent_id = next(
-        identifier
-        for identifier, saved in project.analyses.items()
-        if saved.analysis_type == "prediction_experiment"
-    )
+    parent_id = _by_type(project, "prediction_experiment")
     parent = service.object_detail(parent_id)
     child_ids = set(project.analyses[parent_id].result.results["outcome_analysis_ids"].values())
     assert child_ids <= {item.id for item in parent.view.related}
@@ -83,40 +115,60 @@ def test_parent_child_navigation_and_static_contract_match(prepared):
     child = service.object_detail(next(iter(child_ids)))
     assert parent_id in {item.id for item in child.view.related}
     assert child.view.figure is not None
-    assert any("grouped cross-validation" in notice for notice in child.view.notices)
     static = service.static_bundle()
     assert static["object_details"][parent_id]["analysis_type"] == "prediction_experiment"
     assert static["object_details"][parent_id]["view"] == parent.view.model_dump(mode="json")
 
 
-def test_prepared_report_spans_demo_workflows_and_is_static_loadable(prepared):
+def test_example_report_spans_every_workflow_and_the_static_demo_has_everything(prepared):
     service, _ = prepared
-    report = service.report(REPORT_ID)
+    project = service.active_project
+    report_id = _by_type(project, "report")
+    report = service.report(report_id)
     source_types = {
-        service.active_project.analyses[identifier].analysis_type
-        for identifier in report.analysis_ids
+        project.analyses[identifier].analysis_type for identifier in report.analysis_ids
     }
     assert source_types == {
+        "data_exploration",
         "representation",
         "projection",
-        "structure",
+        "representation_comparison",
         "scale_scoring",
         "reliability",
         "efa",
+        "structure_search",
+        "structure",
+        "structure_stability",
         "prediction_experiment",
+        "figure",
+        "multipanel",
     }
-    assert len(report.blocks) == 12
-    assert sum(block.kind == "figure" for block in report.blocks) == 1
-    assert sum(block.kind == "researcher_text" for block in report.blocks) == 1
-    assert "Prepared demonstration scope" in report.html
-    assert "no statistical-significance filter was applied" in report.html
+    assert report.blocks[0].kind == "researcher_text"
+    assert "About this example" in report.html and "nlpsych-report-figure-" in report.html
     static = service.static_bundle()
-    assert static["reports"][REPORT_ID]["html"] == report.html
-    assert "nlpsych-report-figure-" in report.html
-    assert any(
-        item["id"] == REPORT_ID and item["kind"] == "report"
-        for item in static["project"]["objects"]
-    )
+    assert static["reports"][report_id]["html"] == report.html
+    for kind in ("figure", "multipanel"):
+        identifier = _by_type(project, kind)
+        assert static["saved_figures"][identifier]["object_id"] == identifier
+    assert static["dataset_review"]["source_rows"] == 48
+    assert "load_project_archive" in static["reproduction"]["code"]
+
+
+def test_example_project_reproduces(prepared):
+    """The shipped example must replay exactly with the current code (regenerate it if not)."""
+    from nlpsych.reporting import verify_project
+
+    service, _ = prepared
+    table = verify_project(service.active_project)
+    status = dict(zip(table["analysis_type"] + ":" + table["name"], table["status"]))
+    expected_unreplayable = {"representation", "factor_assessment"}
+    problems = {
+        key: value
+        for key, value in status.items()
+        if value not in {"matches", "not applicable"}
+        and not (value == "not replayable" and key.split(":")[0] in expected_unreplayable)
+    }
+    assert not problems, table.loc[~table["status"].isin(["matches", "not applicable"])]
 
 
 def test_project_contract_exposes_analysis_subtypes_for_explicit_ui_hierarchy(prepared):
@@ -134,7 +186,9 @@ def test_project_contract_exposes_analysis_subtypes_for_explicit_ui_hierarchy(pr
         item["id"] for item in objects if item.get("analysis_type") == "prediction"
     }
     assert all(
-        item.get("analysis_type") == "figure" for item in objects if item["kind"] == "figure"
+        item.get("analysis_type") in {"figure", "multipanel", "data_exploration"}
+        for item in objects
+        if item["kind"] == "figure"
     )
 
 

@@ -210,7 +210,7 @@ function readyPreview(projectRevision = 1): LanguagePreviewResponse {
     provisional_message: "Computed locally from eligible text.",
     provisional_strategy: "truncate",
     provisional_figure: {
-      data: [{ x: [0], y: [0], customdata: [['row:str:"P211"', "reflection", "P211"]] }],
+      data: [{ x: [0], y: [0], customdata: [['row:str:"P006"', "reflection", "P006"]] }],
       layout: { title: { text: "Preliminary map" } },
     },
   };
@@ -301,15 +301,15 @@ describe("object workspace", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens the genuine prepared topic solution as an entirely read-only static workspace", async () => {
+  it("opens the example topic solution as an entirely read-only static workspace", async () => {
     render(<App dataSource={new StaticFixtureDataSource()} />);
     await screen.findByRole("heading", { name: "Explore prepared narratives" });
     fireEvent.click(screen.getByRole("button", { name: /Structure Topic solutions/ }));
     await screen.findByRole("heading", { name: "Topic discovery & structure" });
-    await screen.findByRole("heading", { name: "Prepared synthetic topic solution" });
-    expect(screen.getByText("Reflective meaning-making")).toBeInTheDocument();
-    expect(screen.getByText("Evidence-oriented grounding")).toBeInTheDocument();
-    expect(screen.getByText("Vigilance under uncertainty")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Topics in reflections" });
+    expect(screen.getByText("Making sense of reactions")).toBeInTheDocument();
+    expect(screen.getByText("Staying grounded")).toBeInTheDocument();
+    expect(screen.getByText("Scanning for threat")).toBeInTheDocument();
     expect(screen.getByLabelText("Figure")).toHaveValue("document_map");
     expect(screen.getByRole("option", { name: "Term bars" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "BERTopic document view" })).toBeInTheDocument();
@@ -1482,9 +1482,9 @@ describe("object workspace", () => {
   it("synchronizes dataframe selection with Inspector and exposes every working column", async () => {
     render(<App dataSource={fixtureSource()} />);
     await screen.findByRole("heading", { name: "Explore prepared narratives" });
-    fireEvent.click(screen.getByRole("button", { name: "Select observation P087" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select observation P002" }));
     const inspector = screen.getByRole("complementary", { name: "Context inspector" });
-    expect(within(inspector).getByRole("heading", { name: "P087" })).toBeInTheDocument();
+    expect(within(inspector).getByRole("heading", { name: "P002" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Text field"), {
       target: { value: "scene_description" },
     });
@@ -1499,7 +1499,7 @@ describe("object workspace", () => {
     expect(
       within(workingDataframe).getByRole("button", { name: /scene description/i }),
     ).toBeInTheDocument();
-    expect(within(inspector).getByRole("heading", { name: "P087" })).toBeInTheDocument();
+    expect(within(inspector).getByRole("heading", { name: "P002" })).toBeInTheDocument();
   });
 
   it("opens Working Data with a word-count distribution and allows another column", async () => {
@@ -1560,15 +1560,15 @@ describe("object workspace", () => {
   it("synchronizes a map-point action back to the table and inspector", async () => {
     render(<App dataSource={fixtureSource()} />);
     await screen.findByRole("heading", { name: "Explore prepared narratives" });
-    fireEvent.click(screen.getByRole("button", { name: "Select map point P211" }));
-    expect(screen.getByRole("button", { name: "Select observation P211" })).toHaveAttribute(
+    fireEvent.click(screen.getByRole("button", { name: "Select map point P006" }));
+    expect(screen.getByRole("button", { name: "Select observation P006" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(
       within(screen.getByRole("complementary", { name: "Context inspector" })).getByRole(
         "heading",
-        { name: "P211" },
+        { name: "P006" },
       ),
     ).toBeInTheDocument();
   });
@@ -1682,7 +1682,7 @@ describe("object workspace", () => {
     useSystemTheme(false);
     render(<App dataSource={fixtureSource()} />);
     await screen.findByRole("heading", { name: "Explore prepared narratives" });
-    fireEvent.click(screen.getByRole("button", { name: "Select observation P087" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select observation P002" }));
     fireEvent.change(screen.getByLabelText("Text field"), {
       target: { value: "scene_description" },
     });
@@ -1697,7 +1697,7 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(screen.getByLabelText("Text field")).toHaveValue("scene_description");
     expect(screen.getByRole("heading", { name: "Working dataframe" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select observation P087" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Select observation P002" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

@@ -1,2 +1,2 @@
 recursive-include src/nlpsych_web/web_assets *
-recursive-include src/nlpsych_web/fixtures *.json
+recursive-include src/nlpsych_web/fixtures *.nlpsych

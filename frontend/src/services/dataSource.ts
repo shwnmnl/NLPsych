@@ -1093,8 +1093,9 @@ export class StaticFixtureDataSource implements DataSource {
   async exportArchive(): Promise<null> {
     return null;
   }
-  async loadDatasetReview(): Promise<null> {
-    return null;
+  async loadDatasetReview(): Promise<DatasetReview | null> {
+    if (!this.bundle) await this.loadWorkspace();
+    return structuredClone(this.bundle!.dataset_review ?? null);
   }
   async updateRole(): Promise<void> {
     return this.unavailable();
@@ -1180,8 +1181,9 @@ export class StaticFixtureDataSource implements DataSource {
   async runModeling(): Promise<null> {
     return null;
   }
-  async loadSavedFigure(): Promise<null> {
-    return null;
+  async loadSavedFigure(objectId: string): Promise<SavedFigureResponse | null> {
+    if (!this.bundle) await this.loadWorkspace();
+    return structuredClone(this.bundle!.saved_figures?.[objectId] ?? null);
   }
   async previewSavedFigure(): Promise<null> {
     return null;
@@ -1220,8 +1222,9 @@ export class StaticFixtureDataSource implements DataSource {
   ): Promise<FigureResponse> {
     return staticPreview(current, spec);
   }
-  async reproduction(): Promise<null> {
-    return null;
+  async reproduction(): Promise<ReproductionResponse | null> {
+    if (!this.bundle) await this.loadWorkspace();
+    return structuredClone(this.bundle!.reproduction ?? null);
   }
   async htmlExport(): Promise<null> {
     return null;

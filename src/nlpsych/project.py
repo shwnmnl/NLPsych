@@ -99,7 +99,11 @@ class ProjectState:
     def group_columns(self) -> list[str]:
         return [name for name, role in self.roles.items() if role.role in {"identifier", "group"}]
 
-    def load_dataset(self, frame: pd.DataFrame, name: str = "dataset") -> bool:
+    def load_dataset(
+        self, frame: pd.DataFrame, name: str = "dataset", *, derive_text: bool = True
+    ) -> bool:
+        """Replace the dataset. ``derive_text=False`` skips the automatic text variables, for
+        callers (archive loading) that restore their own."""
         from nlpsych.data import audit_dataset, derive_text_variables
 
         # Parse/validate atomically before changing any project state.
@@ -109,7 +113,8 @@ class ProjectState:
         if fingerprint == self.data_hash and self.dataset is not None:
             self.dataset_name = name
             return False
-        derive_text_variables(frame, [c for c, r in audit.roles.items() if r == "text"])
+        if derive_text:
+            derive_text_variables(frame, [c for c, r in audit.roles.items() if r == "text"])
         for saved in self.analyses.values():
             saved.stale = True
             saved.stale_reason = "The uploaded dataset changed."
@@ -125,7 +130,8 @@ class ProjectState:
         self.audit_reviews.clear()
         self.configurations.clear()
         self.revision += 1
-        self.refresh_text_variables()
+        if derive_text:
+            self.refresh_text_variables()
         return True
 
     def set_role(self, column: str, role: str) -> None:

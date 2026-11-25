@@ -25,22 +25,18 @@ from ..adapters import (
 )
 from ..contracts import (
     AnalysisRunResponse,
-    FactorRunRequest,
     FigureProvenance,
     FigureResponse,
     FigureSpec,
-    ModelingRunRequest,
     Observation,
     ObservationsResponse,
     PortableWorkspaceState,
     ProjectObject,
     ProjectResponse,
-    ReliabilityRunRequest,
     ReproductionResponse,
-    ScaleApplyRequest,
     TextField,
 )
-from ..demo import FIGURE_ID, PROJECTION_ID, add_prepared_report, build_demo_project
+from ..demo import DEMO_PROJECT_FILE, FIGURE_ID, PROJECTION_ID
 from ..figures import build_projection_figure
 
 MAX_DATASET_BYTES = 64 * 1024 * 1024
@@ -108,83 +104,16 @@ class ServiceCore:
 
     @classmethod
     def prepared_demo(cls) -> Self:
-        project = build_demo_project()
+        """The example project, loaded from the precomputed showcase file."""
+        if not DEMO_PROJECT_FILE.is_file():
+            raise WebServiceError(
+                "example_missing",
+                "The example project file is missing; run scripts/generate_demo_project.py.",
+                status_code=500,
+            )
+        project = load_project_archive(DEMO_PROJECT_FILE.read_bytes())
         source = projection_source_from_project(project, PROJECTION_ID)
-        service = cls(source, project=project, synthetic=True, dirty=False)
-        items = ["anxiety_1", "anxiety_2", "anxiety_3r", "anxiety_4"]
-        service.apply_scale(
-            ScaleApplyRequest(
-                name="synthetic_anxiety",
-                items=items,
-                minimum=1,
-                maximum=5,
-                reverse_items=["anxiety_3r"],
-                scoring="mean",
-                max_missing_fraction=0.25,
-                expected_revision=project.revision,
-            )
-        )
-        service.run_reliability(
-            ReliabilityRunRequest(
-                name="Synthetic anxiety internal consistency",
-                items=items,
-                scale_name="synthetic_anxiety",
-                omega=False,
-                expected_revision=project.revision,
-            )
-        )
-        service.run_factor(
-            FactorRunRequest(
-                name="Synthetic anxiety factor assessment",
-                items=items,
-                operation="assessment",
-                parallel_iterations=20,
-                seed=73,
-                apply_scores=False,
-                expected_revision=project.revision,
-            )
-        )
-        service.run_factor(
-            FactorRunRequest(
-                name="Synthetic anxiety one-factor EFA",
-                items=items,
-                operation="fit",
-                n_factors=1,
-                rotation="none",
-                parallel_iterations=20,
-                seed=73,
-                apply_scores=False,
-                expected_revision=project.revision,
-            )
-        )
-        service.run_modeling_experiment(
-            ModelingRunRequest(
-                name="Synthetic three-outcome prediction",
-                submission_id="m2a-demo-20261026",
-                outcomes=["GAD_Total", "reflection_score", "ambiguity_score"],
-                predictor_sets=[
-                    {"name": "Prepared covariates", "variables": ["occasion", "synthetic_anxiety"]}
-                ],
-                task="regression",
-                estimator="linear",
-                validation_scheme="kfold",
-                folds=3,
-                repeats=1,
-                inner_folds=2,
-                tune=False,
-                scale=True,
-                seed=26,
-                expected_revision=project.revision,
-            )
-        )
-        for saved in project.analyses.values():
-            saved.result.provenance.setdefault("synthetic", True)
-            saved.result.provenance.setdefault(
-                "demo_note", "Computed by NLPsych from deterministic synthetic inputs."
-            )
-        add_prepared_report(project)
-        service._dirty = False
-        return service
+        return cls(source, project=project, synthetic=True, dirty=False)
 
     @property
     def has_project(self) -> bool:
@@ -835,4 +764,11 @@ figure.write_html("projection-figure-v1.html", include_plotlyjs=True)
                 for item in project.objects
                 if item.kind == "report"
             },
+            "saved_figures": {
+                item.id: self.saved_figure(item.id).model_dump(mode="json")
+                for item in project.objects
+                if item.kind == "figure" and item.id != FIGURE_ID
+            },
+            "dataset_review": self.dataset_review().model_dump(mode="json"),
+            "reproduction": self.reproduction(FIGURE_ID).model_dump(mode="json"),
         }

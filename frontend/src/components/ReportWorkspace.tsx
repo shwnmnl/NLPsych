@@ -57,6 +57,10 @@ export function ReportWorkspace({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const readOnly = source.mode === "static";
+  // The read-only demo cannot compose reports, so it opens the saved example report.
+  const exampleReportId = readOnly
+    ? project.objects.find((item) => item.kind === "report")?.id
+    : undefined;
   const initialPortableDraft = useRef(portableDraft);
   const portableDraftCallback = useRef(onPortableDraft);
   const draftKey = `nlpsych-report-draft:${storageNamespace ?? project.id}`;
@@ -81,7 +85,7 @@ export function ReportWorkspace({
       if (typeof saved?.note === "string") setNote(saved.note);
       if (saved?.name) setName(saved.name);
       if (saved?.blocks) setBlocks(saved.blocks);
-      const reportToOpen = saved?.reportId || localStorage.getItem(currentKey);
+      const reportToOpen = saved?.reportId || localStorage.getItem(currentKey) || exampleReportId;
       if (reportToOpen)
         source
           .loadReport(reportToOpen)
@@ -102,7 +106,16 @@ export function ReportWorkspace({
     if (seed && available.some((item) => item.id === seed))
       setSelected((items) => (items.includes(seed) ? items : [...items, seed]));
     sessionStorage.removeItem(seedKey);
-  }, [available, currentKey, draftKey, project.id, reportId, source, storageNamespace]);
+  }, [
+    available,
+    currentKey,
+    draftKey,
+    exampleReportId,
+    project.id,
+    reportId,
+    source,
+    storageNamespace,
+  ]);
 
   useEffect(() => {
     sessionStorage.setItem(
@@ -368,9 +381,8 @@ export function ReportWorkspace({
       </div>
       {readOnly && (
         <div className="inline-note">
-          Prepared synthetic report · read-only. Its facts, tables and figure were rendered by
-          Python from exact saved demo objects. Editing, revision and reproducibility export require
-          the local application.
+          Example report · read-only. Everything in it was computed and rendered by NLPsych from the
+          saved example analyses. Editing, revising and exporting require the local application.
         </div>
       )}
       {status && (

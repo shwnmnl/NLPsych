@@ -43,6 +43,12 @@ def replay_capability(result):
             "status": "unsupported",
             "reason": "External cluster-label comparisons require replayable label inputs; these were not recorded.",
         }
+    if result.analysis_type == "representation" and "model_id" not in result.settings:
+        return {
+            "status": "unsupported",
+            "reason": "These features were not produced by an embedding model, so there is "
+            "nothing to re-encode.",
+        }
     if result.analysis_type == "representation":
         revision = result.settings.get("revision")
         return {

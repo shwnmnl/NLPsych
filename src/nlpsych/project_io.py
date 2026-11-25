@@ -276,13 +276,11 @@ def load_project_archive(data: bytes) -> ProjectState:
     reader = _ArchiveReader(members)
     dataset = deserialize_dataset(reader.read("data/original.dataframe.json"))
     project = ProjectState(name=str(state.get("name") or "Untitled project"))
-    project.load_dataset(dataset, str(state.get("dataset_name") or "dataset"))
+    # The archive carries its own derived variables, languages and configurations.
+    project.load_dataset(dataset, str(state.get("dataset_name") or "dataset"), derive_text=False)
     if project.data_hash != state.get("data_hash"):
         raise ValueError("Project dataset fingerprint does not match the archive metadata.")
     roles = state.get("roles", {})
-    # Loading a dataset may prepare automatic linguistic variables in newer
-    # releases. Validate against the archive's own inventory so older archives
-    # do not acquire unexpected required roles during restoration.
     expected_role_names = set(dataset.columns) | set(state.get("derived_variables", {}))
     if set(roles) != expected_role_names:
         raise ValueError("Project variable roles do not match the archived dataset.")

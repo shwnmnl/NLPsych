@@ -939,8 +939,9 @@ class ObjectsMixin:
                     figure = figures.get(preferred, next(iter(figures.values())))
                 if self._synthetic:
                     notices.append(
-                        "Prepared synthetic fixture: repeated observations originate from 16 base individuals. "
-                        "Non-grouped cross-validation demonstrates software behavior, not out-of-person generalization."
+                        "Synthetic data: idealized text features and outcomes generated to relate to "
+                        "them. The result shows what this workflow reports when text carries a strong "
+                        "signal; it is not an empirical finding."
                     )
             elif analysis_type == "scale_scoring":
                 metrics = [

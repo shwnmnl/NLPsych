@@ -68,7 +68,7 @@ package-dir = {"" = "src"}
 include-package-data = true
 
 [tool.setuptools.package-data]
-nlpsych_web = ["web_assets/*", "web_assets/assets/*", "fixtures/*.json"]
+nlpsych_web = ["web_assets/*", "web_assets/assets/*", "fixtures/*.nlpsych"]
 
 [project.scripts]
 nlpsych-web = "nlpsych_web.launch:main"

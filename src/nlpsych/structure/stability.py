@@ -184,6 +184,9 @@ def representative_consistency(
     matches, reference_representatives, candidate_representatives, shared_ids
 ):
     """Identity overlap of geometric representatives on comparison support."""
+    # Topic keys become strings when a project is saved and reopened (JSON objects).
+    reference_representatives = {int(k): v for k, v in reference_representatives.items()}
+    candidate_representatives = {int(k): v for k, v in candidate_representatives.items()}
     rows = []
     for match in matches.to_dict("records"):
         if match["status"] != "matched":

@@ -176,6 +176,10 @@ export interface WorkspaceBundle {
   figure: FigureResponse | null;
   object_details?: Record<string, ObjectDetailResponse>;
   reports?: Record<string, ReportResponse>;
+  /** Static demo only: precomputed responses the read-only build cannot request. */
+  saved_figures?: Record<string, SavedFigureResponse>;
+  dataset_review?: DatasetReview;
+  reproduction?: ReproductionResponse;
 }
 export interface DatasetReview {
   project_id: string;

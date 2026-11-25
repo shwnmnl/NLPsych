@@ -100,18 +100,23 @@ format check and tests (with model downloads disabled), then the frontend format
 type-checked build and tests. It mirrors the commands above, so a green local run should mean
 a green CI run.
 
-## Regenerating demo fixtures
+## Regenerating the example project
 
-The prepared example project and the static demo are generated from the real Python code,
-so regenerate them after changing analysis outputs:
+The example project (**Load example** in the app) and the public read-only demo show the same
+results, computed once by `nlpsych_web/showcase.py`: every workflow run on the synthetic
+dataset in `nlpsych_web/demo.py`, through the same service methods the interface calls.
+Regenerate both after changing an analysis, its outputs or the example itself:
 
 ```bash
-# Prepared topic solution used by the example project
-python scripts/generate_demo_topic_fixture.py src/nlpsych_web/fixtures/prepared_topic_solution_v1.json
+# The example project file shipped with the package (about a minute)
+python scripts/generate_demo_project.py
 
-# Static demo data used by the public site and static build
+# The static demo data used by the public site, built from that file
 python scripts/generate_web_fixture.py frontend/src/fixtures/static-demo.json
 ```
+
+`tests/test_web_object_views.py` replays every analysis in the shipped file, so a code change
+that alters results fails there until the example is regenerated.
 
 ## Building a release
 

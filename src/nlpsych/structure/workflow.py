@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import json
 from dataclasses import dataclass, field
 from html import escape
 from textwrap import wrap
@@ -519,7 +520,8 @@ def run_stability(
             "kind": specification.kind,
             "random_state": specification.random_state,
             "fit_random_state": fit_seed,
-            "parameters": dict(specification.parameters),
+            # A string, not a dict: result tables must hold scalars to be saved.
+            "parameters": json.dumps(dict(specification.parameters), sort_keys=True),
             "status": "completed",
         }
         try:

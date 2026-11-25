@@ -73,7 +73,7 @@ export function areaForObject(object?: ProjectObject): StackArea {
     object.analysis_type === "representation_comparison"
   )
     return "language";
-  if (object.kind === "structure" || String(object.analysis_type ?? "").startsWith("topic_"))
+  if (object.kind === "structure" || /^(topic_|structure)/.test(object.analysis_type ?? ""))
     return "structure";
   if (
     object.kind === "scale_spec" ||
