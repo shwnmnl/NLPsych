@@ -472,3 +472,33 @@ def test_group_level_permutation_runs_and_row_level_shuffling_is_refused_for_gro
     child = next(iter(accepted.json()["results"]["outcome_analysis_ids"].values()))
     inference = project.analyses[child].result.tables["inference"]
     assert inference["scheme"].iloc[0] == "group_level"
+
+
+def test_grouped_permutation_accepts_repeated_measures_with_varying_outcomes():
+    """Repeated measures (outcome differs by occasion) run with whole-participant permutation."""
+    project = modeling_project()
+    frame = project.dataset
+    participant = pd.Series(np.arange(len(frame)) // 3, index=frame.index, name="participant")
+    project.load_dataset(frame.assign(participant=participant), "repeated.csv")
+    project.set_role("participant", "group")
+    assert frame.outcome_a.groupby(participant).nunique().max() > 1
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    response = client.post(
+        "/api/v1/modeling/experiments",
+        json=request_payload(
+            project,
+            outcomes=["outcome_a"],
+            validation_scheme="group",
+            group_column="participant",
+            n_permutations=9,
+            permutation_scheme="group_level",
+            exchangeability_confirmed=True,
+            tune=False,
+            submission_id="modeling-repeated-0001",
+        ),
+    )
+    assert response.status_code == 200, response.text
+    child = next(iter(response.json()["results"]["outcome_analysis_ids"].values()))
+    inference = project.analyses[child].result.tables["inference"]
+    assert inference["scheme"].iloc[0] == "group_level"
+    assert 0 < float(inference["p_value"].iloc[0]) <= 1

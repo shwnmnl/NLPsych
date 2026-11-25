@@ -215,27 +215,27 @@ describe("ModelingResultViewer", () => {
       },
     }) as unknown as ObjectDetailResponse;
 
-  it("leads with the answer and keeps evidence, validation, methods and tables in tabs", () => {
+  it("reads top to bottom: answer, evidence, how it was tested, methods, then the record", () => {
     render(
       <ObjectViewer
         detail={outcomeDetail("prediction:1", "Experiment · score")}
         onOpenObject={vi.fn()}
       />,
     );
-    expect(
-      screen.getByRole("heading", { name: "Text predicted score better than chance." }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Fold metrics" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Is it real?" }));
+    const page = document.querySelector(".model-story") as HTMLElement;
+    const text = page.textContent ?? "";
+    const order = [
+      "Text predicted score better than chance.",
+      "Could this score happen by chance?",
+      "How it was tested",
+      "Methods paragraph",
+      "Full record",
+    ].map((phrase) => text.indexOf(phrase));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(screen.getByText(/0 of 3 runs/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "How it was tested" }));
-    expect(screen.getByText("The 24 participants were split into 4 parts.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Predictions" }));
-    expect(screen.getByRole("heading", { name: "Predictions" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Methods text" }));
     expect(screen.getByText(/We used ridge regression/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Full record" }));
-    expect(screen.getByRole("heading", { name: "Fold metrics" })).toBeInTheDocument();
+    expect(document.querySelector("details.model-record")).not.toHaveAttribute("open");
   });
 
   it("switches between an experiment's outcomes in place", async () => {

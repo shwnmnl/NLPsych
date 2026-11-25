@@ -189,12 +189,12 @@
 .page-grid {
   position: relative;
   display: grid;
-  grid-template-columns: 248px minmax(500px, 1fr) 284px;
+  grid-template-columns: 264px minmax(500px, 1fr) 284px;
   min-height: calc(100vh - 98px);
 }
 
 .page-grid.inspector-closed {
-  grid-template-columns: 248px minmax(500px, 1fr);
+  grid-template-columns: 264px minmax(500px, 1fr);
 }
 
 .page-grid.browser-closed {
@@ -294,55 +294,47 @@
   text-align: center;
 }
 
-/* One area at a time: its results listed on the left, the selected one on the right. */
-.area-workspace {
-  display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.area-index {
-  position: sticky;
-  top: 80px;
-  max-height: calc(100vh - 100px);
-  overflow-y: auto;
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  padding-right: 2px;
-}
-
-.area-index h1 {
-  margin: 0;
-  font-size: 1.35rem;
-}
-
-.area-index-start,
-.area-index-saved {
+/* Sidebar areas drop down to their contents; the selected result gets the full workspace. */
+.area-section {
   display: grid;
   gap: 2px;
 }
 
-.area-index-saved h2 {
-  margin: 0 0 6px;
-  font-size: 0.7rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.area-index-group {
+.area-row {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 
-.area-index-item {
+.area-toggle {
+  width: 26px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.area-toggle:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.area-contents {
+  display: grid;
+  gap: 1px;
+  margin: 2px 0 10px 20px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.area-item {
   display: grid;
   gap: 1px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: none;
@@ -351,45 +343,47 @@
   cursor: pointer;
 }
 
-.area-index-item:hover {
+.area-item:hover {
   background: var(--color-hover);
 }
 
-.area-index-item.active {
-  background: var(--color-selected);
+.area-item.active {
   border-color: var(--color-selected-border);
+  background: var(--color-selected);
 }
 
-.area-index-item strong {
-  font-size: 0.88rem;
+.area-item strong {
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: break-word;
 }
 
-.area-index-item small {
-  font-size: 0.76rem;
+.area-item small {
+  font-size: 0.7rem;
   color: var(--color-text-muted);
 }
 
-.area-index-item small.running {
+.area-item small.running {
   color: var(--color-accent);
 }
 
-.area-index-item.start strong {
+.area-item.start strong {
   color: var(--color-accent);
 }
 
-.area-index-item.view strong {
-  color: var(--color-text-strong);
+.area-item.child {
+  padding-left: 20px;
 }
 
-.area-index-item.child {
-  padding-left: 24px;
-}
-
-.area-index-item.child strong {
+.area-item.child strong {
   font-weight: 500;
+}
+
+.area-empty {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
 }
 
 .area-detail {

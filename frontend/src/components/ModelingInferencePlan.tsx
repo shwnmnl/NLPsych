@@ -18,7 +18,8 @@ export function inferencePlan(values: ModelingDraft): PlannedTest[] {
   const compare = values.purpose === "compare";
   const grouped =
     Boolean(values.groupColumn) || ["group", "stratified_group"].includes(values.scheme);
-  const groupLevel = values.permutationScheme === "group_level" && Boolean(values.groupColumn);
+  // With a group column the chance test always permutes whole groups (see permutationSchemeFor).
+  const groupLevel = Boolean(values.groupColumn);
   const unit = compare ? "feature set" : "outcome";
   const reference = values.comparisonReference || values.compareSets[0]?.name || "reference";
   const candidate = values.comparisonCandidate || values.compareSets.at(-1)?.name || "candidate";
@@ -29,12 +30,12 @@ export function inferencePlan(values: ModelingDraft): PlannedTest[] {
     tests.push({
       question: `Does each ${unit} predict better than chance?`,
       method: groupLevel
-        ? `Group-level permutation test: whole participants' outcomes are shuffled ${values.permutations} times and the full pipeline, tuning included, is refit each time.`
+        ? `Whole-${values.groupColumn} permutation test: each ${values.groupColumn}'s outcomes move together, as a block, to another ${values.groupColumn} with the same number of rows, ${values.permutations} times, and the full pipeline, tuning included, is refit each time. Repeated measures keep their within-${values.groupColumn} pattern.`
         : `Permutation test: the outcome is shuffled ${values.permutations} times and the full pipeline, tuning included, is refit each time.`,
       available: permutable,
       reason: permutable
         ? undefined
-        : "Rows that share a participant can't be shuffled one by one. If the outcome is the same for all of a participant's rows, choose group-level permutation below.",
+        : "Grouped validation needs the unit/group column that identifies participants before a chance test can run.",
       runs: permutable && values.permutations > 0,
     });
     if (compare) {
@@ -137,23 +138,6 @@ export function ModelingInferencePlan({
               0 turns the chance test off. With N permutations the smallest p is 1/(N+1).
             </small>
           </label>
-          {adcv && values.groupColumn && (
-            <label>
-              Permutation unit
-              <select
-                aria-label="Permutation unit"
-                value={values.permutationScheme}
-                onChange={(event) =>
-                  update({
-                    permutationScheme: event.target.value as ModelingDraft["permutationScheme"],
-                  })
-                }
-              >
-                <option value="unrestricted">Rows (not valid with a group column)</option>
-                <option value="group_level">Whole groups (outcome constant per group)</option>
-              </select>
-            </label>
-          )}
           {!adcv && (
             <label>
               Bootstrap draws
@@ -192,8 +176,8 @@ export function ModelingInferencePlan({
             />
             <span>
               <strong>
-                {values.permutationScheme === "group_level" && values.groupColumn
-                  ? `The outcome is the same for every row of a ${values.groupColumn}, and ${values.groupColumn}s are independent.`
+                {values.groupColumn
+                  ? `Different ${values.groupColumn}s are independent of each other. Rows within a ${values.groupColumn} may differ.`
                   : "Rows are independent: no participant contributes more than one row."}
               </strong>
               <small>The permutation test is only valid if this holds.</small>
@@ -204,3 +188,7 @@ export function ModelingInferencePlan({
     </section>
   );
 }
+
+/** The permutation unit a run uses: whole groups whenever a group column is set. */
+export const permutationSchemeFor = (values: ModelingDraft) =>
+  values.groupColumn ? "group_level" : "unrestricted";

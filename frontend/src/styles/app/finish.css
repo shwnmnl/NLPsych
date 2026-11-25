@@ -550,3 +550,15 @@
   border-radius: var(--radius-md);
   box-shadow: 0 0 0 1px var(--color-border);
 }
+
+/* Related-object links in the inspector carry long names; let them wrap, left-aligned. */
+.button.inspector-action {
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  justify-content: flex-start;
+  padding-block: 6px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+}

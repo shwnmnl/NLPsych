@@ -585,52 +585,6 @@
   color: var(--color-text-muted);
 }
 
-.model-answer-figure h3,
-.model-evidence-block h3,
-.model-methods-text h3 {
-  margin: 0 0 4px;
-  font-size: 1.05rem;
-}
-
-.model-answer-figure > p,
-.model-evidence-block > p {
-  margin: 0 0 10px;
-  max-width: 76ch;
-  line-height: 1.55;
-}
-
-.model-figure {
-  margin: 0;
-  border: 1px solid var(--color-figure-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-figure-frame);
-  overflow: hidden;
-}
-
-.model-figure figcaption {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 12px 12px;
-}
-
-.model-evidence {
-  display: grid;
-  gap: 26px;
-}
-
-.model-evidence-block {
-  display: grid;
-  gap: 4px;
-}
-
-.model-evidence-block .modeling-result-plot {
-  min-height: 0;
-  border: 1px solid var(--color-figure-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-figure-frame);
-  overflow: hidden;
-}
-
 .model-methods-text {
   display: grid;
   gap: 10px;
@@ -694,11 +648,6 @@
 
 .model-outcome-switch i.not_supported {
   background: var(--color-warning);
-}
-
-.model-record {
-  display: grid;
-  gap: 16px;
 }
 
 .fold-diagram {
@@ -800,4 +749,121 @@
 
 .model-advanced > .model-config-main {
   padding: 16px;
+}
+
+/* One continuous result page: answer, evidence side by side, how it was tested, methods, record. */
+.model-story {
+  display: grid;
+  gap: 22px;
+}
+
+.model-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.model-chart-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.model-chart-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.model-chart-card > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.model-chart-frame {
+  display: grid;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--color-figure-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-figure-frame);
+}
+
+.model-chart {
+  min-width: 0;
+}
+
+.model-chart-edit {
+  justify-self: end;
+  margin: 0 6px 4px 0;
+  font-size: 0.8rem;
+}
+
+.model-untested p {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.model-tested {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.model-tested h2,
+.model-methods-text h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.model-tested > p {
+  margin: 0;
+  max-width: 80ch;
+  line-height: 1.55;
+}
+
+.model-record {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.model-record > summary {
+  padding: 13px 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.model-record-body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 16px 16px;
+}
+
+.model-record-body ul {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--color-text-muted);
+}
+
+.model-chart-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Settings sections no longer carry step numbers: give the body the full width. */
+.model-advanced .model-config-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.model-advanced .model-step-index {
+  display: none;
 }

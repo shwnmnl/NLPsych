@@ -1,7 +1,7 @@
 // A modeling result, answer first. The server reads the saved tables into a plain-language
 // story (view.story); this view lays it out as Answer / Is it real? / How it was tested /
 // Predictions / Methods text, with every saved table one click away in the full record.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
@@ -13,16 +13,6 @@ const ACCENT = "#5b63e0";
 const MUTED = "#a3a8bd";
 const GOOD = "#268269";
 
-type Tab = "answer" | "real" | "tested" | "predictions" | "methods" | "record";
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: "answer", label: "Answer" },
-  { id: "real", label: "Is it real?" },
-  { id: "tested", label: "How it was tested" },
-  { id: "predictions", label: "Predictions" },
-  { id: "methods", label: "Methods text" },
-  { id: "record", label: "Full record" },
-];
-
 const present = (table: ObjectDetailResponse["view"]["tables"][string] | undefined) =>
   Boolean(table && table.rows > 0 && table.records.length > 0);
 const fmt = (value: number) =>
@@ -32,11 +22,12 @@ const baseLayout = (title: string, x: string, y: string) => ({
   title: { text: title, x: 0.01, xanchor: "left", font: { size: 15 } },
   xaxis: { title: { text: x }, automargin: true, zeroline: false },
   yaxis: { title: { text: y }, automargin: true },
-  margin: { l: 60, r: 24, t: 50, b: 56 },
+  margin: { l: 60, r: 20, t: 24, b: 56 },
   showlegend: false,
   autosize: true,
-  height: 340,
 });
+/** Charts get a fixed-height box; Plotly fills it instead of measuring itself (which grew). */
+const CHART_STYLE = { width: "100%", height: 340 };
 
 function AnswerCard({ story }: { story: ModelingStory }) {
   return (
@@ -75,34 +66,40 @@ function SavedFigure({
   const figure = detail.view.figures?.[name];
   if (!figure) return null;
   return (
-    <figure className="model-figure">
+    <>
       <Plot
         data={figure.data as never}
         layout={
           {
             ...figure.layout,
             autosize: true,
-            height: 420,
-            margin: { l: 62, r: 28, t: 56, b: 58 },
+            height: undefined,
+            width: undefined,
+            margin: { l: 62, r: 24, t: 56, b: 58 },
           } as never
         }
         config={plotConfig}
         useResizeHandler
-        className="modeling-result-plot"
+        className="model-chart"
+        style={CHART_STYLE}
       />
-      <figcaption>
-        <button
-          className="button small"
-          onClick={() => onOpenObject(`figure:${detail.object.id}:${encodeURIComponent(name)}`)}
-        >
-          Edit in Figure Studio
-        </button>
-      </figcaption>
-    </figure>
+      <button
+        className="text-button model-chart-edit"
+        onClick={() => onOpenObject(`figure:${detail.object.id}:${encodeURIComponent(name)}`)}
+      >
+        Edit in Figure Studio
+      </button>
+    </>
   );
 }
 
-function PermutationChart({ test }: { test: NonNullable<ModelingStory["permutation"]> }) {
+function PermutationChart({
+  test,
+  height = 340,
+}: {
+  test: NonNullable<ModelingStory["permutation"]>;
+  height?: number;
+}) {
   const values = [...test.null, test.observed];
   const span = Math.max(...values) - Math.min(...values) || 1;
   return (
@@ -121,11 +118,7 @@ function PermutationChart({ test }: { test: NonNullable<ModelingStory["permutati
       }
       layout={
         {
-          ...baseLayout(
-            "Real result compared with shuffled outcomes",
-            test.metric_label,
-            "Shuffled runs",
-          ),
+          ...baseLayout("", test.metric_label, "Shuffled runs"),
           xaxis: {
             title: { text: test.metric_label },
             automargin: true,
@@ -159,18 +152,13 @@ function PermutationChart({ test }: { test: NonNullable<ModelingStory["permutati
       }
       config={plotConfig}
       useResizeHandler
-      className="modeling-result-plot"
+      className="model-chart"
+      style={{ ...CHART_STYLE, height }}
     />
   );
 }
 
-function PairedChart({
-  paired,
-  candidate,
-}: {
-  paired: NonNullable<ModelingStory["paired"]>;
-  candidate: string;
-}) {
+function PairedChart({ paired }: { paired: NonNullable<ModelingStory["paired"]> }) {
   const reach = Math.max(Math.abs(paired.lower), Math.abs(paired.upper), 1e-9) * 1.25;
   return (
     <Plot
@@ -197,16 +185,10 @@ function PairedChart({
       }
       layout={
         {
-          ...baseLayout(
-            `How much ${candidate} improved ${paired.metric_label}`,
-            `Improvement in ${paired.metric_label} (right of 0 = ${candidate} better)`,
-            "",
-          ),
-          height: 210,
+          ...baseLayout("", `Improvement in ${paired.metric_label}`, ""),
+          margin: { l: 24, r: 24, t: 30, b: 52 },
           xaxis: {
-            title: {
-              text: `Improvement in ${paired.metric_label} (right of 0 = ${candidate} better)`,
-            },
+            title: { text: `Improvement in ${paired.metric_label}` },
             range: [-reach, reach],
             zeroline: false,
           },
@@ -237,7 +219,8 @@ function PairedChart({
       }
       config={plotConfig}
       useResizeHandler
-      className="modeling-result-plot"
+      className="model-chart"
+      style={{ ...CHART_STYLE, height: 170 }}
     />
   );
 }
@@ -361,13 +344,13 @@ function FoldScores({
       }
       layout={
         {
-          ...baseLayout("Score in each fold", "", scores.metric_label),
-          height: 320,
+          ...baseLayout("", "", scores.metric_label),
         } as never
       }
       config={plotConfig}
       useResizeHandler
-      className="modeling-result-plot"
+      className="model-chart"
+      style={CHART_STYLE}
     />
   );
 }
@@ -392,32 +375,58 @@ function CopyText({ text }: { text: string }) {
   );
 }
 
-function Record({ detail }: { detail: ObjectDetailResponse }) {
+function Record({ detail, open = false }: { detail: ObjectDetailResponse; open?: boolean }) {
+  const tables = Object.entries(detail.view.tables).filter(([, table]) => present(table));
   return (
-    <div className="model-record">
-      <p className="muted small">
-        Every table this analysis saved. Long tables show their first rows; the project file has all
-        of them.
-      </p>
-      {Object.entries(detail.view.tables)
-        .filter(([, table]) => present(table))
-        .map(([name, table]) => (
+    <details className="model-record" open={open}>
+      <summary>Full record: every prediction, table and setting ({tables.length} tables)</summary>
+      <div className="model-record-body">
+        {detail.view.sections.length > 0 && (
+          <section>
+            <h3>Limits to keep in mind</h3>
+            <ul>
+              {detail.view.sections.flatMap((section) =>
+                section.items.map((item) => <li key={`${section.title}:${item}`}>{item}</li>),
+              )}
+            </ul>
+          </section>
+        )}
+        {tables.map(([name, table]) => (
           <ScientificTable key={name} name={name} table={table} />
         ))}
-      <details className="model-disclosure">
-        <summary>Settings and provenance</summary>
-        <div className="object-detail-grid">
-          <section>
-            <h3>Settings</h3>
-            <pre className="object-json">{JSON.stringify(detail.settings, null, 2)}</pre>
-          </section>
-          <section>
-            <h3>Provenance</h3>
-            <pre className="object-json">{JSON.stringify(detail.provenance, null, 2)}</pre>
-          </section>
-        </div>
-      </details>
-    </div>
+        <details className="model-disclosure">
+          <summary>Settings and provenance</summary>
+          <div className="object-detail-grid">
+            <section>
+              <h3>Settings</h3>
+              <pre className="object-json">{JSON.stringify(detail.settings, null, 2)}</pre>
+            </section>
+            <section>
+              <h3>Provenance</h3>
+              <pre className="object-json">{JSON.stringify(detail.provenance, null, 2)}</pre>
+            </section>
+          </div>
+        </details>
+      </div>
+    </details>
+  );
+}
+
+function ChartCard({
+  title,
+  caption,
+  children,
+}: {
+  title: string;
+  caption?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="model-chart-card">
+      <h3>{title}</h3>
+      <div className="model-chart-frame">{children}</div>
+      {caption && <p>{caption}</p>}
+    </section>
   );
 }
 
@@ -428,150 +437,114 @@ function OutcomeBody({
   detail: ObjectDetailResponse;
   onOpenObject: (id: string) => void;
 }) {
-  const [tab, setTab] = useState<Tab>("answer");
   const story = detail.view.story as ModelingStory | null | undefined;
-  useEffect(() => setTab("answer"), [detail.object.id]);
   const classification = story?.task === "classification";
   const mainFigure = classification ? "confusion_matrix" : "observed_vs_predicted";
-  const predictionTables = [
-    "predictions",
-    ...Object.keys(detail.view.tables).filter((name) =>
-      /^(confusion|calibration|thresholds)::/.test(name),
-    ),
-  ].filter((name) => present(detail.view.tables[name]));
+  const notices = detail.view.notices.map((notice) => (
+    <div className="inline-note warning" key={notice}>
+      {notice}
+    </div>
+  ));
+  if (!story)
+    return (
+      <>
+        {notices}
+        <Record detail={detail} open />
+      </>
+    );
   return (
-    <>
-      {detail.view.notices.map((notice) => (
-        <div className="inline-note warning" key={notice}>
-          {notice}
-        </div>
-      ))}
-      <nav className="model-result-tabs" aria-label="Result views">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            aria-current={tab === item.id ? "page" : undefined}
-            className={tab === item.id ? "active" : ""}
-            onClick={() => setTab(item.id)}
+    <div className="model-story">
+      {notices}
+      <AnswerCard story={story} />
+      <div className="model-chart-grid">
+        {detail.view.figures?.[mainFigure] && (
+          <ChartCard
+            title={
+              classification ? "Which classes were confused" : "How close the predictions were"
+            }
+            caption={
+              classification
+                ? "Rows are the true class, columns the predicted class."
+                : "Each dot is one person: the real value against the prediction made while that person was in the test part. Dots on the diagonal are perfect predictions."
+            }
           >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      <div className="model-result-view">
-        {tab === "answer" &&
-          (story ? (
-            <>
-              <AnswerCard story={story} />
-              <section className="model-answer-figure">
-                <h3>
-                  {classification
-                    ? "Which classes were confused"
-                    : "How close the predictions were"}
-                </h3>
-                <p className="muted">
-                  {classification
-                    ? "Rows are the true class, columns the predicted class."
-                    : "Each dot is one person: the real value against the value predicted when that person was in the test part. Dots on the diagonal are perfect predictions."}
-                </p>
-                <SavedFigure detail={detail} name={mainFigure} onOpenObject={onOpenObject} />
-              </section>
-            </>
-          ) : (
-            <div className="model-empty">
-              <strong>No summary for this result</strong>
-              <p>Its saved tables are in the full record.</p>
-            </div>
-          ))}
-        {tab === "real" && story && (
-          <div className="model-evidence">
-            {!story.permutation && !story.paired && (
-              <div className="model-empty">
-                <strong>No test was run</strong>
-                <p>
-                  This experiment did not request a permutation test or a paired comparison, so its
-                  scores describe performance without testing it. Run the experiment again with a
-                  test to check it against chance.
-                </p>
-              </div>
-            )}
+            <SavedFigure detail={detail} name={mainFigure} onOpenObject={onOpenObject} />
+          </ChartCard>
+        )}
+        {story.paired && story.permutation ? (
+          <div className="model-chart-stack">
+            <ChartCard
+              title={`Does ${story.candidate} beat ${story.reference}?`}
+              caption={story.paired.text}
+            >
+              <PairedChart paired={story.paired} />
+            </ChartCard>
+            <ChartCard title="Could this score happen by chance?" caption={story.permutation.text}>
+              <PermutationChart test={story.permutation} height={230} />
+            </ChartCard>
+          </div>
+        ) : (
+          <>
             {story.paired && (
-              <section className="model-evidence-block">
-                <h3>
-                  Does {story.candidate} beat {story.reference}?
-                </h3>
-                <p>{story.paired.text}</p>
-                <PairedChart paired={story.paired} candidate={story.candidate} />
-              </section>
+              <ChartCard
+                title={`Does ${story.candidate} beat ${story.reference}?`}
+                caption={story.paired.text}
+              >
+                <PairedChart paired={story.paired} />
+              </ChartCard>
             )}
             {story.permutation && (
-              <section className="model-evidence-block">
-                <h3>Could this score happen by chance?</h3>
-                <p>{story.permutation.text}</p>
+              <ChartCard
+                title="Could this score happen by chance?"
+                caption={story.permutation.text}
+              >
                 <PermutationChart test={story.permutation} />
-              </section>
+              </ChartCard>
             )}
-          </div>
+          </>
         )}
-        {tab === "tested" && story && (
-          <div className="model-evidence">
-            <section className="model-evidence-block">
-              <h3>Who trained and who was tested</h3>
-              <p>{story.validation.text}</p>
-              <FoldDiagram validation={story.validation} />
-            </section>
-            {story.fold_scores && (
-              <section className="model-evidence-block">
-                <h3>How much the score varied across folds</h3>
-                <p>{story.fold_scores.text}</p>
-                <FoldScores scores={story.fold_scores} candidate={story.candidate} />
-              </section>
-            )}
-          </div>
-        )}
-        {tab === "predictions" && (
-          <div className="model-evidence">
-            <p className="muted">
-              Every prediction, for each person, made while that person was in the test part.
-              {story?.validation.repeats && story.validation.repeats > 1
-                ? " With repeated cross-validation each person appears once per repeat."
-                : ""}
+        {!story.permutation && !story.paired && (
+          <section className="model-chart-card model-untested">
+            <h3>Could this score happen by chance?</h3>
+            <p>
+              No test was requested, so these scores describe performance without testing it. Run
+              the model again with a permutation test (under "Change settings") to check it against
+              chance.
             </p>
-            {predictionTables.map((name) => (
-              <ScientificTable key={name} name={name} table={detail.view.tables[name]} />
-            ))}
-          </div>
+          </section>
         )}
-        {tab === "methods" && story && (
-          <div className="model-evidence">
-            <section className="model-methods-text">
-              <div>
-                <h3>Methods paragraph</h3>
-                <CopyText text={story.methods_text} />
-              </div>
-              <p>{story.methods_text}</p>
-              <small className="muted">
-                Written from the saved settings. Edit it to match your paper's style and add
-                citations for the methods you report.
-              </small>
-            </section>
-            {detail.view.sections.length > 0 && (
-              <details className="model-disclosure">
-                <summary>Limits to keep in mind</summary>
-                {detail.view.sections.map((section) => (
-                  <ul key={section.title}>
-                    {section.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                ))}
-              </details>
-            )}
-          </div>
-        )}
-        {tab === "record" && <Record detail={detail} />}
       </div>
-    </>
+      <section className="model-tested">
+        <h2>How it was tested</h2>
+        <p>{story.validation.text}</p>
+        <div className="model-chart-grid">
+          <section className="model-chart-card">
+            <h3>Who trained and who was tested</h3>
+            <FoldDiagram validation={story.validation} />
+          </section>
+          {story.fold_scores && (
+            <ChartCard
+              title="How much the score varied across folds"
+              caption={story.fold_scores.text}
+            >
+              <FoldScores scores={story.fold_scores} candidate={story.candidate} />
+            </ChartCard>
+          )}
+        </div>
+      </section>
+      <section className="model-methods-text">
+        <div>
+          <h2>Methods paragraph</h2>
+          <CopyText text={story.methods_text} />
+        </div>
+        <p>{story.methods_text}</p>
+        <small className="muted">
+          Written from the saved settings. Edit it to match your paper and add citations for the
+          methods you report.
+        </small>
+      </section>
+      <Record detail={detail} />
+    </div>
   );
 }
 

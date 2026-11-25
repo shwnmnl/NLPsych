@@ -665,8 +665,9 @@ class ModelingRunRequest(ContractModel):
     test_membership_column: str | None = Field(default=None, max_length=160)
     test_membership_value: str | None = Field(default=None, max_length=240)
     n_permutations: int = Field(default=0, ge=0, le=1000)
-    # unrestricted: rows are exchangeable. group_level: the outcome is constant within each
-    # group (e.g. one score per participant with several texts) and whole groups are shuffled.
+    # unrestricted: rows are exchangeable. group_level: each group's outcomes move together as a
+    # block to another group with the same number of rows (one score per participant, or
+    # repeated measures whose outcome changes by occasion).
     permutation_scheme: Literal["unrestricted", "group_level"] = "unrestricted"
     exchangeability_confirmed: bool = False
     interval_iterations: int = Field(default=0, ge=0, le=5000)

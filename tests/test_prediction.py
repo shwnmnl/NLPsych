@@ -409,3 +409,31 @@ def test_topic_derived_predictors_are_disclosed_as_fitted_on_all_rows():
     assert "corpus_fitted_predictors" in adcv_codes
     # A hold-out whose predictors saw the test rows' text must not be described as protected.
     assert "corpus_fitted_predictors" in holdout_codes and "protected_test" not in holdout_codes
+
+
+def test_group_level_permutation_moves_repeated_measures_as_whole_blocks():
+    """Outcomes that vary by occasion are swapped between participants as intact sequences."""
+    groups = np.repeat(np.arange(6), 3)
+    y = np.arange(18, dtype=float)
+    result = permute_outcome(
+        y, np.random.default_rng(5), scheme="group_level", groups=groups, confirmed=True
+    )
+    blocks = {tuple(y[groups == group]) for group in np.unique(groups)}
+    assert {tuple(result[groups == group]) for group in np.unique(groups)} == blocks
+    assert not np.array_equal(result, y)
+    # Groups are swapped only with groups of the same size; a lone size stays put.
+    uneven = np.array([0, 0, 1, 1, 2, 2, 3, 3, 3])
+    values = np.arange(9, dtype=float)
+    shuffled = permute_outcome(
+        values, np.random.default_rng(1), scheme="group_level", groups=uneven, confirmed=True
+    )
+    assert list(shuffled[uneven == 3]) == [6.0, 7.0, 8.0]
+    # Too few rows in groups that have a same-size partner: refuse instead of a weak test.
+    with pytest.raises(ValueError, match="same number of rows"):
+        permute_outcome(
+            np.arange(7, dtype=float),
+            np.random.default_rng(1),
+            scheme="group_level",
+            groups=np.array([0, 1, 2, 2, 2, 3, 3]),
+            confirmed=True,
+        )

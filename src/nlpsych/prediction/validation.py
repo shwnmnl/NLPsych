@@ -225,7 +225,7 @@ def make_persistent_test_membership(
 
 PERMUTATION_ASSUMPTIONS = {
     "unrestricted": "All observation-level outcome labels are exchangeable under the null.",
-    "group_level": "Outcomes are constant within groups, and whole group outcome labels are exchangeable across groups.",
+    "group_level": "Groups are independent and exchangeable: each group's outcomes move together as a block to another group with the same number of rows (repeated measures keep their within-group pattern).",
     "within_group": "Outcome labels are exchangeable within each group; group membership is held fixed.",
     "within_block": "Outcome labels are exchangeable within each specified block; block membership is held fixed.",
 }
@@ -248,16 +248,27 @@ def permute_outcome(y, rng, *, scheme: str, groups=None, blocks=None, confirmed=
     indices = [np.flatnonzero(codes == code) for code in range(len(unique))]
     output = y.copy()
     if scheme == "group_level":
-        if any(len(np.unique(y[index])) != 1 for index in indices):
+        # Whole-group blocks are swapped between groups of equal size, keeping each group's
+        # row order. Constant-outcome groups are the special case of blocks of one value;
+        # repeated measures whose outcome varies by occasion are handled the same way.
+        sizes = np.array([len(index) for index in indices])
+        movable = 0
+        for size in np.unique(sizes):
+            members = [index for index in indices if len(index) == size]
+            if len(members) < 2:
+                continue
+            movable += size * len(members)
+            blocks = [y[index] for index in members]
+            for target, source in zip(members, rng.permutation(len(members))):
+                output[target] = blocks[source]
+        if movable < max(2, 0.5 * len(y)):
             raise ValueError(
-                "Group-level label permutation requires a constant outcome within each group. "
-                "It does not shuffle arbitrary repeated-measures trajectories."
+                "Whole-group permutation swaps groups that have the same number of rows, and "
+                "fewer than half of the rows belong to such groups. Run without the permutation "
+                "test, or use a design with a more even number of rows per group."
             )
-        values = np.array([y[index[0]] for index in indices])
-        if len(np.unique(values)) < 2:
-            raise ValueError("No outcome variation is available between groups to permute.")
-        for index, value in zip(indices, rng.permutation(values)):
-            output[index] = value
+        if len(np.unique(y)) < 2:
+            raise ValueError("No outcome variation is available to permute.")
     else:
         if not any(len(np.unique(y[index])) > 1 for index in indices):
             raise ValueError("There is no within-group/block outcome variation to permute.")

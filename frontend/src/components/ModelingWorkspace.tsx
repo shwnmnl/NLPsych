@@ -4,7 +4,11 @@ import type { DataSource } from "../services/dataSource";
 import type { DatasetReview, ModelingRunSpec, ProjectResponse } from "../types/contracts";
 import { useActivityDraft } from "../workspace/DraftStore";
 import { featureSetPresets, featureSetProblems, ModelingFeatureSets } from "./ModelingFeatureSets";
-import { inferencePlan, ModelingInferencePlan } from "./ModelingInferencePlan";
+import {
+  inferencePlan,
+  ModelingInferencePlan,
+  permutationSchemeFor,
+} from "./ModelingInferencePlan";
 import { draftDefaults, type ModelingDraft } from "../workspace/types";
 
 const toggle = (items: string[], value: string, enabled: boolean) =>
@@ -111,7 +115,6 @@ export function ModelingWorkspace({
     testMembershipValue,
     primaryMetric,
     permutations,
-    permutationScheme,
     exchangeability,
     intervalIterations,
     correction,
@@ -449,7 +452,7 @@ export function ModelingWorkspace({
         feature_selection_method: featureSelectionMethod,
         test_fraction: testFraction,
         n_permutations: permutationsRun,
-        permutation_scheme: permutationScheme,
+        permutation_scheme: permutationSchemeFor(values),
         exchangeability_confirmed: exchangeability,
         test_membership_column: testMembershipColumn || null,
         test_membership_value: testMembershipValue || null,

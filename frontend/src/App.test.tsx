@@ -217,8 +217,15 @@ function readyPreview(projectRevision = 1): LanguagePreviewResponse {
   };
 }
 
+/** The sidebar section of the area currently shown, and its selected entry. */
+const currentAreaSection = () =>
+  document
+    .querySelector('.area-link[aria-current="page"]')
+    ?.closest(".area-section") as HTMLElement;
+const currentAreaItem = () => currentAreaSection()?.querySelector(".area-item.active") ?? null;
+
 describe("object workspace", () => {
-  it("nests an area's results under their parent and leaves analysis figures with their analysis", () => {
+  it("nests maps under their representation and hides an experiment's per-outcome rows", () => {
     const object = (id: string, kind: string, parent: string | null, analysis_type?: string) =>
       ({
         id,
@@ -233,13 +240,15 @@ describe("object workspace", () => {
         analysis_type,
       }) as ProjectObject;
     const rows = listRows([
+      object("rep", "representation", "dataset", "representation"),
+      object("map", "projection", "rep", "projection"),
       object("experiment", "model_result", "rep", "prediction_experiment"),
       object("outcome", "model_result", "experiment", "prediction"),
       object("figure:outcome:observed", "figure", "outcome", "figure"),
       object("age", "variable", "dataset"),
     ]);
-    expect(rows.map((row) => row.object.id)).toEqual(["experiment"]);
-    expect(rows[0].children.map((child) => child.id)).toEqual(["outcome"]);
+    expect(rows.map((row) => row.object.id)).toEqual(["rep"]);
+    expect(rows[0].children.map((child) => child.id)).toEqual(["experiment", "map"]);
   });
 
   it("toggles the research sidebar for focused work", async () => {
@@ -499,10 +508,12 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
     await waitFor(() =>
-      expect(document.querySelector("#area-title")).toHaveTextContent("Measures"),
+      expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent(
+        "Measures",
+      ),
     );
     expect(screen.queryByRole("button", { name: "← New analysis" })).not.toBeInTheDocument();
-    expect(document.querySelector(".area-index-item.active")).toHaveTextContent("Score a scale");
+    expect(currentAreaItem()).toHaveTextContent("Score a scale");
     await waitFor(() => {
       const { instanceId } = JSON.parse(
         sessionStorage.getItem("nlpsych-focus-project-instance-v1")!,
@@ -516,18 +527,24 @@ describe("object workspace", () => {
     });
   });
 
-  it("opens Figure Studio and Reports directly, with their saved items listed beside them", async () => {
+  it("opens Figure Studio and Reports directly, with their saved items listed in the sidebar", async () => {
     const source = fixtureSource();
     render(<App dataSource={source} />);
     await screen.findByRole("heading", { name: "Explore the data" });
     const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
-    fireEvent.click(areas.getByRole("button", { name: /Figure Studio/ }));
+    fireEvent.click(areas.getAllByRole("button", { name: /^Figure Studio/ })[0]);
     await waitFor(() =>
-      expect(document.querySelector("#area-title")).toHaveTextContent("Figure Studio"),
+      expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent(
+        "Figure Studio",
+      ),
     );
     expect(document.querySelector(".area-detail")).not.toHaveTextContent("Nothing open");
-    fireEvent.click(areas.getByRole("button", { name: /Reports/ }));
-    await waitFor(() => expect(document.querySelector("#area-title")).toHaveTextContent("Reports"));
+    fireEvent.click(areas.getAllByRole("button", { name: /^Reports/ })[0]);
+    await waitFor(() =>
+      expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent(
+        "Reports",
+      ),
+    );
     expect(document.querySelector(".area-detail")).not.toHaveTextContent("Nothing open");
     expect(screen.getByRole("button", { name: /New report/ })).toBeInTheDocument();
   });
@@ -639,7 +656,7 @@ describe("object workspace", () => {
     fireEvent.change(screen.getByLabelText("Validation repeats"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(screen.getByLabelText("Validation repeats")).toHaveValue(4);
-    expect(document.querySelector(".area-index-item.active")).toHaveTextContent("Unsaved settings");
+    expect(currentAreaItem()).toHaveTextContent("Unsaved settings");
     const areaNav = () => within(screen.getByRole("navigation", { name: "Research areas" }));
     fireEvent.click(areaNav().getByRole("button", { name: /^Measures/ }));
     await screen.findByRole("heading", { name: /Measures, reliability/ });
@@ -652,12 +669,10 @@ describe("object workspace", () => {
     fireEvent.click(areaNav().getByRole("button", { name: /^Measures/ }));
     await screen.findByRole("heading", { name: /Measures, reliability/ });
     expect(screen.getByLabelText("Output name")).toHaveValue("restored_mood_score");
-    expect(document.querySelector(".area-index-item.active")).toHaveTextContent("Unsaved settings");
+    expect(currentAreaItem()).toHaveTextContent("Unsaved settings");
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     await waitFor(() => expect(screen.getByLabelText("Output name")).toHaveValue("mood_score"));
-    expect(document.querySelector(".area-index-item.active")).not.toHaveTextContent(
-      "Unsaved settings",
-    );
+    expect(currentAreaItem()).not.toHaveTextContent("Unsaved settings");
   });
 
   it("keeps a large variable inventory searchable in the hierarchical Project Library without losing IDs", async () => {
@@ -1725,8 +1740,8 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Explore the data" });
     const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
     fireEvent.click(areas.getByRole("button", { name: /^Language/ }));
-    expect(screen.getByRole("heading", { name: "Language", level: 1 })).toBeInTheDocument();
-    const index = within(document.querySelector(".area-index") as HTMLElement);
+    expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent("Language");
+    const index = within(currentAreaSection());
     fireEvent.click(index.getByRole("button", { name: /Prepared PCA projection/ }));
     expect(index.getByRole("button", { name: /Prepared PCA projection/ })).toHaveAttribute(
       "aria-current",
@@ -1735,7 +1750,7 @@ describe("object workspace", () => {
     fireEvent.click(areas.getByRole("button", { name: /^Modeling/ }));
     fireEvent.click(areas.getByRole("button", { name: /^Language/ }));
     expect(
-      within(document.querySelector(".area-index") as HTMLElement).getByRole("button", {
+      within(screen.getByRole("navigation", { name: "Research areas" })).getByRole("button", {
         name: /Prepared PCA projection/,
       }),
     ).toHaveAttribute("aria-current", "true");

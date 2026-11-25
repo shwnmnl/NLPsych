@@ -1384,10 +1384,6 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
       .filter((job) => job.scope.startsWith(`${projectInstanceId}:`))
       .map((job) => job.activityId),
   );
-  const stackObjects =
-    activeArea === "library"
-      ? []
-      : bundle.project.objects.filter((object) => areaForObject(object) === activeArea);
 
   return (
     <div className="app-shell">
@@ -1518,7 +1514,31 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
         <ProjectBrowser
           objects={bundle.project.objects}
           activeArea={activeArea}
+          activeLocations={Object.fromEntries(
+            Object.entries(areaStacks.stacks).map(([area, stack]) => [
+              area,
+              stack.panels.find((panel) => panel.id === stack.activePanelId)?.location,
+            ]),
+          )}
+          staticMode={dataSource.mode === "static"}
+          draftStatuses={Object.fromEntries(
+            Object.entries(drafts.records[projectInstanceId] ?? {}).map(([id, record]) => [
+              id,
+              record?.status,
+            ]),
+          )}
+          runningActivities={runningActivities}
+          defaultObjectId={bundle.project.default_object_id}
           onArea={switchArea}
+          onOpen={(area, target) => {
+            setContextSelection(undefined);
+            const object =
+              "objectId" in target && target.objectId && target.kind !== "explore"
+                ? bundle.project.objects.find((item) => item.id === target.objectId)
+                : undefined;
+            if (object) openObject(object.id);
+            else navigate(target, area);
+          }}
           onNewAnalysis={openCatalog}
           mobileOpen={mobileOpen}
         />
@@ -1534,33 +1554,10 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
           ) : (
             currentStack && (
               <AreaWorkspace
-                area={activeArea}
                 areaLabel={areaLabel}
                 active={activePanel?.location}
-                objects={stackObjects}
                 staticMode={dataSource.mode === "static"}
-                draftStatuses={Object.fromEntries(
-                  Object.entries(drafts.records[projectInstanceId] ?? {}).map(([id, record]) => [
-                    id,
-                    record?.status,
-                  ]),
-                )}
-                runningActivities={runningActivities}
-                defaultObjectId={bundle.project.default_object_id}
                 renderLocation={renderLocation}
-                onOpen={(target) => {
-                  setContextSelection(undefined);
-                  if ("objectId" in target && target.objectId) {
-                    const object = bundle.project.objects.find(
-                      (item) => item.id === target.objectId,
-                    );
-                    if (object && target.kind !== "explore") {
-                      openObject(object.id);
-                      return;
-                    }
-                  }
-                  navigate(target, activeArea);
-                }}
               />
             )
           )}
