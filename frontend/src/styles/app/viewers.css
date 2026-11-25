@@ -1,0 +1,57 @@
+/* Saved-result viewers and scientific tables. */
+
+.table-scroll {
+  overflow: auto;
+  max-height: 28rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.context-action-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.table-accounting {
+  margin: 4px 0 12px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+  font-weight: 650;
+}
+
+.scientific-table-card {
+  overflow: hidden;
+}
+
+.scientific-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-2);
+}
+
+.scientific-table th,
+.scientific-table td {
+  max-width: 260px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.scientific-table th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-1);
+  text-transform: uppercase;
+}
+
+.language-preview .scientific-table-card {
+  margin: 0;
+}
+
+.language-preview .scientific-table {
+  min-width: max-content;
+}

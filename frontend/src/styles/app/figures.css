@@ -1,0 +1,135 @@
+/* Figure Studio: saved-figure editor and multipanel composer. */
+
+.compact-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.modeling-step .compact-fields > label {
+  min-width: 0;
+}
+
+.saved-figure-editor {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* M6 global Figure Studio */
+.figure-source-bar {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.2fr) minmax(220px, 0.8fr);
+  gap: var(--space-5);
+  align-items: end;
+  margin-bottom: var(--space-4);
+}
+
+.figure-source-bar > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--color-accent);
+}
+
+.figure-source-bar > div span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+}
+
+.figure-studio-grid {
+  grid-template-columns: minmax(0, 1.65fr) minmax(310px, 0.75fr);
+  align-items: start;
+}
+
+.studio-preview {
+  min-width: 480px;
+}
+
+.figure-controls {
+  max-height: none;
+}
+
+.figure-controls details {
+  border-top: 1px solid var(--color-border);
+  padding: 12px 0 0;
+}
+
+.figure-controls summary {
+  cursor: pointer;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+
+.control-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.figure-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+  border: 0;
+  padding: 0;
+  margin: 8px 0 14px;
+}
+
+.figure-range legend {
+  grid-column: 1 / -1;
+  font-weight: 650;
+  padding: 0;
+}
+
+.figure-mode {
+  margin: 0 0 var(--space-4);
+}
+
+.multipanel-composer {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.multipanel-list {
+  display: grid;
+  gap: 8px;
+}
+
+.multipanel-list > div {
+  display: grid;
+  grid-template-columns: 34px minmax(180px, 1fr) minmax(150px, 0.8fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.multipanel-list label {
+  display: grid;
+  gap: 4px;
+}
+
+.multipanel-list code {
+  align-self: center;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-letter {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 800;
+}
