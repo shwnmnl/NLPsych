@@ -225,3 +225,29 @@ def test_topic_solution_reports_the_share_of_responses_in_no_topic():
     unassigned = metrics["Not in any topic"]
     assert str(unassigned.value).endswith("%)")
     assert "fit no topic" in unassigned.note
+
+
+def test_modeling_results_lead_with_a_plain_language_story():
+    """Every saved modeling result carries an answer, its checks and a methods paragraph."""
+    service = WebProjectService.prepared_demo()
+    stories = {
+        item.name: service.object_detail(item.id).view.story
+        for item in service.project().objects
+        if item.analysis_type in {"prediction", "prediction_experiment"}
+    }
+    comparison = stories["Does text add to age and wave? · GAD_Total"]
+    assert comparison["verdict"] == "supported"
+    assert comparison["headline"] == "Covariates + text predicted GAD_Total better than Covariates."
+    assert comparison["paired"]["favours_candidate"] and comparison["paired"]["lower"] > 0
+    assert comparison["validation"]["kind"] == "holdout"
+    assert comparison["validation"]["n_test"] + comparison["validation"]["n_development"] == 48
+    assert "held out as a test set" in comparison["methods_text"]
+    single = stories["Does text predict anxiety and reflection? · reflection_score"]
+    assert single["permutation"]["runs"] == len(single["permutation"]["null"]) == 199
+    assert single["permutation"]["p_adjusted"] >= single["permutation"]["p"]
+    assert len(single["validation"]["layout"]) == single["validation"]["folds"] == 4
+    assert set(single["fold_scores"]["models"]) == {"Text"}
+    assert "4-fold cross-validation, repeated 3 times" in single["methods_text"]
+    experiment = stories["Does text predict anxiety and reflection?"]
+    assert experiment["headline"] == "2 of 2 outcomes were predicted reliably."
+    assert [item["outcome"] for item in experiment["outcomes"]] == ["GAD_Total", "reflection_score"]

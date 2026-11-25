@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useJobStep } from "../workspace/JobStore";
 import type { DataSource } from "../services/dataSource";
 import type {
   AnalysisRunResponse,
@@ -62,13 +63,18 @@ export function LanguageWorkspace({
   const [representation, setRepresentation] = useState<AnalysisRunResponse>();
   const [selectedRepresentation, setSelectedRepresentation] = useState("");
   const [comparisonTarget, setComparisonTarget] = useState("");
-  const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const autoAttempt = useRef("");
   const draft = useActivityDraft(projectInstanceId, "language", draftDefaults.language);
   const { fields, modelId, strategy, normalize, acknowledge } = draft.values;
   const lengthMode = draft.values.lengthMode ?? inheritedLengthMode(strategy);
   const activeField = fields[0] ?? "";
+  const [busy, setBusy] = useJobStep(projectInstanceId, "language", {
+    encode: `Embeddings · ${modelId.split("/").at(-1)}`,
+    alternate: "Second representation",
+    compare: "Representation comparison",
+    download: `Download · ${modelId.split("/").at(-1)}`,
+  });
 
   async function reloadReview() {
     setReview(await source.loadDatasetReview());

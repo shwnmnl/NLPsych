@@ -1,510 +1,453 @@
-import { useEffect, useMemo, useState } from "react";
+// A modeling result, answer first. The server reads the saved tables into a plain-language
+// story (view.story); this view lays it out as Answer / Is it real? / How it was tested /
+// Predictions / Methods text, with every saved table one click away in the full record.
+import { useEffect, useState } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
-import type { ObjectDetailResponse, Scalar } from "../types/contracts";
-import { formatP, metricLabel } from "./labels";
+import type { DataSource } from "../services/dataSource";
+import type { ExperimentStory, ModelingStory, ObjectDetailResponse } from "../types/contracts";
 import { ScientificTable } from "./ScientificTable";
 
 const Plot = createPlotlyComponent(Plotly);
-type ResultTab = "overview" | "predictions" | "validation" | "evidence" | "methods";
-const tabs: Array<{ id: ResultTab; label: string }> = [
-  { id: "overview", label: "Overview" },
+const ACCENT = "#5b63e0";
+const MUTED = "#a3a8bd";
+const GOOD = "#268269";
+
+type Tab = "answer" | "real" | "tested" | "predictions" | "methods" | "record";
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: "answer", label: "Answer" },
+  { id: "real", label: "Is it real?" },
+  { id: "tested", label: "How it was tested" },
   { id: "predictions", label: "Predictions" },
-  { id: "validation", label: "Validation" },
-  { id: "evidence", label: "Statistical evidence" },
-  { id: "methods", label: "Methods" },
+  { id: "methods", label: "Methods text" },
+  { id: "record", label: "Full record" },
 ];
-const value = (entry: Scalar | undefined) =>
-  entry === null || entry === undefined || entry === ""
-    ? "—"
-    : typeof entry === "number"
-      ? entry.toLocaleString(undefined, { maximumFractionDigits: 3 })
-      : String(entry);
-const LOWER_IS_BETTER = new Set(["mae", "rmse", "mse", "log_loss", "brier"]);
-const EVALUATION_LABELS: Record<string, string> = {
-  all_data_cv: "Cross-validation on all data",
-  development_holdout: "Development set + held-out test",
-};
-/** The predictor set an outcome result is about: the comparison candidate, else the first model. */
-function primaryRow(rows: Array<Record<string, Scalar>>, candidate: string) {
-  return (
-    rows.find((row) => candidate && String(row.model) === candidate) ??
-    rows.find((row) => !String(row.model).startsWith("Dummy:")) ??
-    rows[0]
-  );
-}
+
 const present = (table: ObjectDetailResponse["view"]["tables"][string] | undefined) =>
   Boolean(table && table.rows > 0 && table.records.length > 0);
+const fmt = (value: number) =>
+  Math.abs(value) >= 100 ? value.toFixed(0) : value.toFixed(Math.abs(value) < 1 ? 3 : 2);
+const plotConfig = { responsive: true, displaylogo: false } as never;
+const baseLayout = (title: string, x: string, y: string) => ({
+  title: { text: title, x: 0.01, xanchor: "left", font: { size: 15 } },
+  xaxis: { title: { text: x }, automargin: true, zeroline: false },
+  yaxis: { title: { text: y }, automargin: true },
+  margin: { l: 60, r: 24, t: 50, b: 56 },
+  showlegend: false,
+  autosize: true,
+  height: 340,
+});
 
-function Tables({ detail, names }: { detail: ObjectDetailResponse; names: string[] }) {
-  const available = names.filter((name) => present(detail.view.tables[name]));
-  if (!available.length)
-    return (
-      <div className="model-empty">
-        <strong>No saved records for this view</strong>
-        <p>
-          The analysis did not produce an applicable table. Nothing is inferred from its absence.
-        </p>
-      </div>
-    );
+function AnswerCard({ story }: { story: ModelingStory }) {
   return (
-    <div className="model-table-stack">
-      {available.map((name) => (
-        <ScientificTable key={name} name={name} table={detail.view.tables[name]} />
-      ))}
+    <section className={`model-answer-card ${story.verdict}`} aria-label="Answer">
+      <p className="overline">
+        {story.verdict === "supported"
+          ? "Supported"
+          : story.verdict === "not_supported"
+            ? "Not supported"
+            : "Description only"}
+      </p>
+      <h2>{story.headline}</h2>
+      <p>{story.detail}</p>
+      <div className="model-answer-numbers">
+        {story.facts.map((fact) => (
+          <div key={fact.label}>
+            <span>{fact.label}</span>
+            <strong>{fact.value}</strong>
+            {fact.note && <small>{fact.note}</small>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SavedFigure({
+  detail,
+  name,
+  onOpenObject,
+}: {
+  detail: ObjectDetailResponse;
+  name: string;
+  onOpenObject: (id: string) => void;
+}) {
+  const figure = detail.view.figures?.[name];
+  if (!figure) return null;
+  return (
+    <figure className="model-figure">
+      <Plot
+        data={figure.data as never}
+        layout={
+          {
+            ...figure.layout,
+            autosize: true,
+            height: 420,
+            margin: { l: 62, r: 28, t: 56, b: 58 },
+          } as never
+        }
+        config={plotConfig}
+        useResizeHandler
+        className="modeling-result-plot"
+      />
+      <figcaption>
+        <button
+          className="button small"
+          onClick={() => onOpenObject(`figure:${detail.object.id}:${encodeURIComponent(name)}`)}
+        >
+          Edit in Figure Studio
+        </button>
+      </figcaption>
+    </figure>
+  );
+}
+
+function PermutationChart({ test }: { test: NonNullable<ModelingStory["permutation"]> }) {
+  const values = [...test.null, test.observed];
+  const span = Math.max(...values) - Math.min(...values) || 1;
+  return (
+    <Plot
+      data={
+        [
+          {
+            type: "histogram",
+            x: test.null,
+            nbinsx: 30,
+            marker: { color: MUTED },
+            name: "Shuffled outcome",
+            hovertemplate: "%{y} runs<extra></extra>",
+          },
+        ] as never
+      }
+      layout={
+        {
+          ...baseLayout(
+            "Real result compared with shuffled outcomes",
+            test.metric_label,
+            "Shuffled runs",
+          ),
+          xaxis: {
+            title: { text: test.metric_label },
+            automargin: true,
+            range: [Math.min(...values) - span * 0.05, Math.max(...values) + span * 0.08],
+          },
+          shapes: [
+            {
+              type: "line",
+              x0: test.observed,
+              x1: test.observed,
+              yref: "paper",
+              y0: 0,
+              y1: 1,
+              line: { color: GOOD, width: 3 },
+            },
+          ],
+          annotations: [
+            {
+              x: test.observed,
+              yref: "paper",
+              y: 1,
+              text: `Real result: ${fmt(test.observed)}`,
+              showarrow: false,
+              xanchor: test.lower_is_better ? "left" : "right",
+              xshift: test.lower_is_better ? 6 : -6,
+              yanchor: "top",
+              font: { color: GOOD },
+            },
+          ],
+        } as never
+      }
+      config={plotConfig}
+      useResizeHandler
+      className="modeling-result-plot"
+    />
+  );
+}
+
+function PairedChart({
+  paired,
+  candidate,
+}: {
+  paired: NonNullable<ModelingStory["paired"]>;
+  candidate: string;
+}) {
+  const reach = Math.max(Math.abs(paired.lower), Math.abs(paired.upper), 1e-9) * 1.25;
+  return (
+    <Plot
+      data={
+        [
+          {
+            type: "scatter",
+            mode: "markers",
+            x: [paired.difference],
+            y: [""],
+            marker: { color: ACCENT, size: 14 },
+            error_x: {
+              type: "data",
+              symmetric: false,
+              array: [paired.upper - paired.difference],
+              arrayminus: [paired.difference - paired.lower],
+              thickness: 3,
+              width: 10,
+              color: ACCENT,
+            },
+            hovertemplate: `${fmt(paired.difference)} [${fmt(paired.lower)}, ${fmt(paired.upper)}]<extra></extra>`,
+          },
+        ] as never
+      }
+      layout={
+        {
+          ...baseLayout(
+            `How much ${candidate} improved ${paired.metric_label}`,
+            `Improvement in ${paired.metric_label} (right of 0 = ${candidate} better)`,
+            "",
+          ),
+          height: 210,
+          xaxis: {
+            title: {
+              text: `Improvement in ${paired.metric_label} (right of 0 = ${candidate} better)`,
+            },
+            range: [-reach, reach],
+            zeroline: false,
+          },
+          yaxis: { visible: false },
+          shapes: [
+            {
+              type: "line",
+              x0: 0,
+              x1: 0,
+              yref: "paper",
+              y0: 0,
+              y1: 1,
+              line: { color: MUTED, width: 2, dash: "dot" },
+            },
+          ],
+          annotations: [
+            {
+              x: 0,
+              yref: "paper",
+              y: 1,
+              text: "No difference",
+              showarrow: false,
+              yanchor: "bottom",
+              font: { color: MUTED, size: 11 },
+            },
+          ],
+        } as never
+      }
+      config={plotConfig}
+      useResizeHandler
+      className="modeling-result-plot"
+    />
+  );
+}
+
+/** Which people trained and tested in each fold, drawn to scale from the saved counts. */
+function FoldDiagram({ validation }: { validation: ModelingStory["validation"] }) {
+  const k = Math.max(validation.layout.length || validation.folds, 1);
+  const width = 640;
+  const left = 70;
+  const barWidth = width - left - 150;
+  const rowHeight = 26;
+  const holdout = validation.kind === "holdout";
+  const devShare =
+    holdout && validation.n_total ? validation.n_development / validation.n_total : 1;
+  const devWidth = barWidth * devShare;
+  const top = holdout ? 54 : 8;
+  const height = top + k * rowHeight + 30;
+  const train = { fill: "var(--color-selected)", stroke: "var(--color-selected-border)" };
+  const test = { fill: "var(--color-accent)" };
+  const held = { fill: "var(--color-success)" };
+  return (
+    <svg
+      className="fold-diagram"
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={validation.text}
+    >
+      {holdout && (
+        <g>
+          <text x={0} y={22} className="fold-label">
+            All {validation.n_total}
+          </text>
+          <rect x={left} y={8} width={devWidth} height={20} rx={4} style={train} />
+          <rect
+            x={left + devWidth + 2}
+            y={8}
+            width={barWidth - devWidth - 2}
+            height={20}
+            rx={4}
+            style={held}
+          />
+          <text x={left + 8} y={22} className="fold-inside">
+            Development · {validation.n_development}
+          </text>
+          <text x={left + barWidth + 8} y={22} className="fold-note">
+            Test · {validation.n_test} (used once)
+          </text>
+        </g>
+      )}
+      {Array.from({ length: k }, (_, index) => {
+        const fold = validation.layout[index];
+        const y = top + index * rowHeight;
+        const block = devWidth / k;
+        return (
+          <g key={index}>
+            <text x={0} y={y + 15} className="fold-label">
+              Fold {index + 1}
+            </text>
+            {Array.from({ length: k }, (_unused, part) => (
+              <rect
+                key={part}
+                x={left + part * block + 1}
+                y={y + 2}
+                width={block - 2}
+                height={18}
+                rx={3}
+                style={part === index ? test : train}
+              />
+            ))}
+            {fold && (
+              <text x={left + devWidth + (holdout ? 8 : 10)} y={y + 15} className="fold-note">
+                fit on {fold.n_train} · tested on {fold.n_test}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      <g transform={`translate(${left}, ${height - 10})`}>
+        <rect width={12} height={10} y={-9} rx={2} style={train} />
+        <text x={18} y={0} className="fold-note">
+          used to fit the model
+        </text>
+        <rect x={150} width={12} height={10} y={-9} rx={2} style={test} />
+        <text x={168} y={0} className="fold-note">
+          predicted (not seen during fitting)
+        </text>
+        {validation.repeats > 1 && (
+          <text x={barWidth + 10} y={0} className="fold-note">
+            × {validation.repeats} reshuffles
+          </text>
+        )}
+      </g>
+    </svg>
+  );
+}
+
+function FoldScores({
+  scores,
+  candidate,
+}: {
+  scores: NonNullable<ModelingStory["fold_scores"]>;
+  candidate: string;
+}) {
+  const names = Object.keys(scores.models);
+  return (
+    <Plot
+      data={
+        names.map((name) => ({
+          type: "box",
+          name,
+          y: scores.models[name],
+          boxpoints: "all",
+          jitter: 0.45,
+          pointpos: 0,
+          boxmean: true,
+          fillcolor: "rgba(0,0,0,0)",
+          line: { color: name === candidate ? ACCENT : MUTED, width: 1.5 },
+          marker: { color: name === candidate ? ACCENT : MUTED, size: 7, opacity: 0.8 },
+          hovertemplate: `${name}: %{y:.3f}<extra></extra>`,
+        })) as never
+      }
+      layout={
+        {
+          ...baseLayout("Score in each fold", "", scores.metric_label),
+          height: 320,
+        } as never
+      }
+      config={plotConfig}
+      useResizeHandler
+      className="modeling-result-plot"
+    />
+  );
+}
+
+function CopyText({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      className="button small"
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(text)
+          .then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1600);
+          })
+          .catch(() => undefined);
+      }}
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
+function Record({ detail }: { detail: ObjectDetailResponse }) {
+  return (
+    <div className="model-record">
+      <p className="muted small">
+        Every table this analysis saved. Long tables show their first rows; the project file has all
+        of them.
+      </p>
+      {Object.entries(detail.view.tables)
+        .filter(([, table]) => present(table))
+        .map(([name, table]) => (
+          <ScientificTable key={name} name={name} table={table} />
+        ))}
+      <details className="model-disclosure">
+        <summary>Settings and provenance</summary>
+        <div className="object-detail-grid">
+          <section>
+            <h3>Settings</h3>
+            <pre className="object-json">{JSON.stringify(detail.settings, null, 2)}</pre>
+          </section>
+          <section>
+            <h3>Provenance</h3>
+            <pre className="object-json">{JSON.stringify(detail.provenance, null, 2)}</pre>
+          </section>
+        </div>
+      </details>
     </div>
   );
 }
 
-function FigureGallery({
+function OutcomeBody({
   detail,
-  preferred,
   onOpenObject,
 }: {
   detail: ObjectDetailResponse;
-  preferred?: string;
   onOpenObject: (id: string) => void;
 }) {
-  const figures = detail.view.figures ?? {};
-  const entries = Object.entries(figures);
-  const fallback = entries[0]?.[0] ?? "";
-  const [selected, setSelected] = useState(
-    preferred && detail.view.figures?.[preferred] ? preferred : fallback,
-  );
-  useEffect(
-    () => setSelected(preferred && detail.view.figures?.[preferred] ? preferred : fallback),
-    [detail.object.id, fallback, preferred],
-  );
-  if (!entries.length)
-    return (
-      <div className="model-empty">
-        <strong>No saved figure is available</strong>
-        <p>This view does not generate a substitute chart from illustrative data.</p>
-      </div>
-    );
-  const figure = figures[selected] ?? entries[0][1];
+  const [tab, setTab] = useState<Tab>("answer");
+  const story = detail.view.story as ModelingStory | null | undefined;
+  useEffect(() => setTab("answer"), [detail.object.id]);
+  const classification = story?.task === "classification";
+  const mainFigure = classification ? "confusion_matrix" : "observed_vs_predicted";
+  const predictionTables = [
+    "predictions",
+    ...Object.keys(detail.view.tables).filter((name) =>
+      /^(confusion|calibration|thresholds)::/.test(name),
+    ),
+  ].filter((name) => present(detail.view.tables[name]));
   return (
-    <section className="model-figure-stage" aria-label="Saved figure gallery">
-      <div className="model-figure-toolbar">
-        <div>
-          <h3>{selected.replaceAll("_", " ")}</h3>
-        </div>
-        <div className="button-row">
-          {entries.length > 1 && (
-            <label>
-              Figure
-              <select
-                aria-label="Figure"
-                value={selected}
-                onChange={(event) => setSelected(event.target.value)}
-              >
-                {entries.map(([name]) => (
-                  <option key={name} value={name}>
-                    {name.replaceAll("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <button
-            className="button"
-            onClick={() =>
-              onOpenObject(`figure:${detail.object.id}:${encodeURIComponent(selected)}`)
-            }
-          >
-            Edit in Figure Studio
-          </button>
-        </div>
-      </div>
-      <Plot
-        data={figure.data as never}
-        layout={
-          { ...figure.layout, autosize: true, margin: { l: 62, r: 28, t: 62, b: 58 } } as never
-        }
-        config={{ responsive: true, displaylogo: false } as never}
-        useResizeHandler
-        className="modeling-result-plot"
-      />
-    </section>
-  );
-}
-
-/** The one-line answer to "does the candidate predictor set add to the reference?". */
-function ComparisonAnswer({ answer }: { answer: Record<string, Scalar> }) {
-  const reference = String(answer.reference);
-  const candidate = String(answer.candidate);
-  const differenceMetric = String(answer.difference_metric ?? "");
-  const difference = typeof answer.difference === "number" ? answer.difference : undefined;
-  const lowerIsBetter = LOWER_IS_BETTER.has(differenceMetric);
-  const better = difference !== undefined && difference > 0;
-  const direction = lowerIsBetter ? (better ? "lower" : "higher") : better ? "higher" : "lower";
-  const hasInterval = typeof answer.lower === "number" && typeof answer.upper === "number";
-  return (
-    <section className="model-answer card" aria-label="Comparison result">
-      <p className="overline">Answer · {String(answer.outcome)}</p>
-      <h2>
-        {candidate} compared with {reference}
-      </h2>
-      <ul className="model-answer-facts">
-        {typeof answer.reference_r2 === "number" && typeof answer.candidate_r2 === "number" && (
-          <li>
-            <span>R²</span>
-            <strong>
-              {value(answer.reference_r2)} → {value(answer.candidate_r2)}
-            </strong>
-          </li>
-        )}
-        {difference !== undefined && (
-          <li>
-            <span>{metricLabel(differenceMetric)}</span>
-            <strong>
-              {direction} by {value(Math.abs(difference))}
-            </strong>
-            {hasInterval && (
-              <small>
-                95% interval {value(answer.lower)} to {value(answer.upper)}
-              </small>
-            )}
-          </li>
-        )}
-        {typeof answer.p_value === "number" && (
-          <li>
-            <span>Paired test</span>
-            <strong>p {formatP(answer.p_adjusted ?? answer.p_value)}</strong>
-            <small>{String(answer.test ?? "")}</small>
-          </li>
-        )}
-      </ul>
-      {answer.interval_method && (
-        <p className="small muted">Interval: {String(answer.interval_method)}.</p>
-      )}
-    </section>
-  );
-}
-
-function ExperimentOverview({
-  detail,
-  onOpenObject,
-  onSelectContext,
-}: {
-  detail: ObjectDetailResponse;
-  onOpenObject: (id: string) => void;
-  onSelectContext?: (id: string) => void;
-}) {
-  const rows = detail.view.tables.outcomes?.records ?? [];
-  const outcomes = Array.from(new Set(rows.map((row) => String(row.outcome))));
-  const [selected, setSelected] = useState(outcomes[0] ?? "");
-  const related = detail.view.related.filter((item) =>
-    ["prediction"].includes(item.analysis_type ?? ""),
-  );
-  const selectedChild =
-    related.find((item) => item.name.endsWith(`· ${selected}`)) ??
-    related.find((item) => item.name.includes(selected));
-  const selectedRows = rows.filter((row) => String(row.outcome) === selected);
-  const comparisonCandidate = String(detail.settings.comparison_candidate ?? "");
-  const comparisonReference = String(detail.settings.comparison_reference ?? "");
-  const primary = primaryRow(selectedRows, comparisonCandidate);
-  const blockRows = selectedRows.filter((row) => !String(row.model).startsWith("Dummy:"));
-  const answer = (detail.view.tables.comparison?.records ?? []).find(
-    (row) => String(row.outcome) === selected,
-  );
-  const permutations = Number(detail.settings.n_permutations ?? 0);
-  const tests = [
-    permutations > 0 ? `Permutation test (${permutations})` : "",
-    comparisonCandidate ? "paired comparison" : "",
-  ].filter(Boolean);
-  const metric = ["r2", "mae", "balanced_accuracy", "accuracy", "f1_macro"].find(
-    (name) => typeof primary?.[name] === "number",
-  );
-  const adjustedP = primary?.p_adjusted ?? primary?.p_value;
-  return (
-    <section className="model-result-shell" data-viewer-type="prediction_experiment">
-      <header className="model-result-header">
-        <div>
-          <p className="eyebrow">Modeling experiment</p>
-          <h1>{detail.object.name}</h1>
-        </div>
-      </header>
+    <>
       {detail.view.notices.map((notice) => (
         <div className="inline-note warning" key={notice}>
           {notice}
         </div>
       ))}
-      <div className="model-kpi-row">
-        <div>
-          <span>Design</span>
-          <strong>{comparisonCandidate ? "Compare predictor sets" : "Predict outcomes"}</strong>
-        </div>
-        <div>
-          <span>Evaluation</span>
-          <strong>
-            {EVALUATION_LABELS[String(detail.settings.evaluation_mode ?? "all_data_cv")] ??
-              String(detail.settings.evaluation_mode).replaceAll("_", " ")}
-          </strong>
-        </div>
-        <div>
-          <span>Outcomes</span>
-          <strong>{outcomes.length}</strong>
-        </div>
-        <div>
-          <span>Statistical tests</span>
-          <strong>{tests.length ? tests.join(" + ") : "None requested"}</strong>
-        </div>
-      </div>
-      {answer && <ComparisonAnswer answer={answer} />}
-      <section className="model-outcome-overview card">
-        <div className="model-section-heading">
-          <div>
-            <p className="overline">Outcome navigator</p>
-            <h2>Performance across targets</h2>
-            <p>
-              Select a target to update its summary and saved figure. Open it for predictions,
-              validation and evidence.
-            </p>
-          </div>
-          <div className="button-row">
-            {detail.view.figures?.[selected] && (
-              <button
-                className="button"
-                onClick={() =>
-                  onOpenObject(`figure:${detail.object.id}:${encodeURIComponent(selected)}`)
-                }
-              >
-                Edit figure
-              </button>
-            )}
-            {selectedChild && (
-              <button className="button primary" onClick={() => onOpenObject(selectedChild.id)}>
-                Inspect {selected}
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="model-outcome-layout">
-          <div className="model-outcome-list" role="listbox" aria-label="Experiment outcomes">
-            {outcomes.map((outcome) => {
-              const records = rows.filter((row) => String(row.outcome) === outcome);
-              const row = primaryRow(records, comparisonCandidate);
-              const score = ["r2", "mae", "balanced_accuracy", "accuracy", "f1_macro"].find(
-                (name) => typeof row?.[name] === "number",
-              );
-              const child =
-                related.find((item) => item.name.endsWith(`· ${outcome}`)) ??
-                related.find((item) => item.name.includes(outcome));
-              return (
-                <button
-                  role="option"
-                  aria-selected={selected === outcome}
-                  className={selected === outcome ? "active" : ""}
-                  key={outcome}
-                  onClick={() => {
-                    setSelected(outcome);
-                    if (child) onSelectContext?.(child.id);
-                  }}
-                >
-                  <span>
-                    <strong>{outcome}</strong>
-                    <small>
-                      N {value(row?.n)} · {value(row?.model)}
-                      {typeof row?.p_adjusted === "number"
-                        ? ` · adjusted p ${formatP(row.p_adjusted)}`
-                        : " · no test"}
-                    </small>
-                  </span>
-                  <b>
-                    {score ? value(row?.[score]) : "—"}
-                    <small>{metricLabel(score)}</small>
-                  </b>
-                </button>
-              );
-            })}
-          </div>
-          <div className="model-outcome-focus">
-            <div className="model-focus-summary">
-              <div>
-                <span>Selected outcome</span>
-                <strong>{selected}</strong>
-              </div>
-              <div>
-                <span>{metricLabel(metric)}</span>
-                <strong>{value(primary?.[metric ?? ""] as Scalar)}</strong>
-              </div>
-              <div>
-                <span>Eligible N</span>
-                <strong>{value(primary?.n as Scalar)}</strong>
-              </div>
-              <div>
-                <span>Prediction test</span>
-                <strong>
-                  {typeof adjustedP === "number" ? `p ${formatP(adjustedP as Scalar)}` : "Not run"}
-                </strong>
-              </div>
-            </div>
-            {blockRows.length > 1 && (
-              <div className="model-block-results" aria-label="Predictor set results">
-                {blockRows.map((row) => (
-                  <div
-                    key={String(row.model)}
-                    className={String(row.model) === comparisonCandidate ? "primary" : ""}
-                  >
-                    <span>{value(row.model)}</span>
-                    <strong>{metric ? value(row[metric] as Scalar) : "—"}</strong>
-                    <small>
-                      {metricLabel(metric)}
-                      {String(row.model) === comparisonReference ? " · reference" : ""}
-                    </small>
-                  </div>
-                ))}
-              </div>
-            )}
-            {detail.view.figures?.[selected] ? (
-              <Plot
-                data={detail.view.figures[selected].data as never}
-                layout={
-                  {
-                    ...detail.view.figures[selected].layout,
-                    autosize: true,
-                    margin: { l: 58, r: 24, t: 52, b: 52 },
-                  } as never
-                }
-                config={{ responsive: true, displaylogo: false } as never}
-                useResizeHandler
-                className="modeling-result-plot"
-              />
-            ) : (
-              <div className="model-empty">
-                No compatible parent figure was saved for this target.
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-      <details className="model-disclosure">
-        <summary>Methods and checks</summary>
-        {detail.view.sections.map((section) => (
-          <div key={section.title}>
-            <h3>{section.title}</h3>
-            <ul>
-              {section.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </details>
-    </section>
-  );
-}
-
-function OutcomeResult({
-  detail,
-  onOpenObject,
-}: {
-  detail: ObjectDetailResponse;
-  onOpenObject: (id: string) => void;
-}) {
-  const [tab, setTab] = useState<ResultTab>("overview");
-  const parent = detail.view.related.find((item) => item.analysis_type === "prediction_experiment");
-  const metrics = detail.view.tables.metrics?.records ?? [];
-  const pairing = (detail.settings.primary_comparison as unknown as string[] | undefined) ?? [];
-  const [reference, candidate] = pairing.length === 2 ? pairing : ["", ""];
-  const primary = primaryRow(metrics, candidate);
-  const referenceRow = reference
-    ? metrics.find((row) => String(row.model) === reference)
-    : undefined;
-  const preferredFigure =
-    tab === "evidence"
-      ? "permutation_null"
-      : detail.settings.task === "classification"
-        ? "confusion_matrix"
-        : "observed_vs_predicted";
-  const hasEvidence =
-    present(detail.view.tables.inference) || present(detail.view.tables.conditional_intervals);
-  const tabTables = useMemo(
-    () => ({
-      overview: ["metrics"],
-      predictions: [
-        "predictions",
-        ...Object.keys(detail.view.tables).filter(
-          (name) =>
-            name.startsWith("confusion::") ||
-            name.startsWith("calibration::") ||
-            name.startsWith("thresholds::"),
-        ),
-      ],
-      validation: [
-        "paired_comparisons",
-        "repeat_metrics",
-        "fold_metrics",
-        "development_metrics",
-        "development_repeat_metrics",
-        "development_fold_metrics",
-        "split_summary",
-        "tuning",
-        "feature_selection",
-        "metric_valid_repeats",
-      ],
-      evidence: [
-        "inference",
-        "conditional_intervals",
-        "paired_conditional_intervals",
-        "corrected_cv_comparisons",
-        "permutation_scores",
-      ],
-      methods: [],
-    }),
-    [detail],
-  );
-  return (
-    <section className="model-result-shell" data-viewer-type={detail.view.view_type}>
-      <header className="model-result-header">
-        <div>
-          <p className="eyebrow">Result for one outcome</p>
-          <h1>{detail.object.name}</h1>
-          <p>{detail.view.purpose}</p>
-        </div>
-        <div className="model-header-actions">
-          {parent && (
-            <button className="button" onClick={() => onOpenObject(parent.id)}>
-              ← Experiment
-            </button>
-          )}
-        </div>
-      </header>
-      {detail.view.notices.map((notice) => (
-        <div className="inline-note warning" key={notice}>
-          {notice}
-        </div>
-      ))}
-      <div className="model-kpi-row">
-        <div>
-          <span>Model</span>
-          <strong>{value(primary?.model)}</strong>
-          {referenceRow && <small>compared with {value(referenceRow.model)}</small>}
-        </div>
-        <div>
-          <span>Eligible N</span>
-          <strong>
-            {value((detail.summary.results as Record<string, Scalar> | undefined)?.n_observations)}
-          </strong>
-        </div>
-        {["r2", "mae", "balanced_accuracy", "accuracy"]
-          .filter((name) => typeof primary?.[name] === "number")
-          .slice(0, 2)
-          .map((name) => (
-            <div key={name}>
-              <span>{metricLabel(name)}</span>
-              <strong>{value(primary[name])}</strong>
-              {referenceRow && typeof referenceRow[name] === "number" && (
-                <small>
-                  {value(referenceRow.model)}: {value(referenceRow[name])}
-                </small>
-              )}
-            </div>
-          ))}
-      </div>
-      <nav className="model-result-tabs" aria-label="Model result views">
-        {tabs.map((item) => (
+      <nav className="model-result-tabs" aria-label="Result views">
+        {TABS.map((item) => (
           <button
             key={item.id}
             aria-current={tab === item.id ? "page" : undefined}
@@ -512,150 +455,241 @@ function OutcomeResult({
             onClick={() => setTab(item.id)}
           >
             {item.label}
-            {item.id === "evidence" && <i className={hasEvidence ? "available" : ""} />}
           </button>
         ))}
       </nav>
       <div className="model-result-view">
-        {tab === "overview" && (
-          <>
-            <div className="model-view-intro">
-              <div>
-                <p className="overline">Scientific summary</p>
-                <h2>Held-out predictive performance</h2>
+        {tab === "answer" &&
+          (story ? (
+            <>
+              <AnswerCard story={story} />
+              <section className="model-answer-figure">
+                <h3>
+                  {classification
+                    ? "Which classes were confused"
+                    : "How close the predictions were"}
+                </h3>
+                <p className="muted">
+                  {classification
+                    ? "Rows are the true class, columns the predicted class."
+                    : "Each dot is one person: the real value against the value predicted when that person was in the test part. Dots on the diagonal are perfect predictions."}
+                </p>
+                <SavedFigure detail={detail} name={mainFigure} onOpenObject={onOpenObject} />
+              </section>
+            </>
+          ) : (
+            <div className="model-empty">
+              <strong>No summary for this result</strong>
+              <p>Its saved tables are in the full record.</p>
+            </div>
+          ))}
+        {tab === "real" && story && (
+          <div className="model-evidence">
+            {!story.permutation && !story.paired && (
+              <div className="model-empty">
+                <strong>No test was run</strong>
                 <p>
-                  Primary model and baselines are shown on the saved evaluation design; negative
-                  results remain visible.
+                  This experiment did not request a permutation test or a paired comparison, so its
+                  scores describe performance without testing it. Run the experiment again with a
+                  test to check it against chance.
                 </p>
               </div>
-            </div>
-            <FigureGallery
-              detail={detail}
-              preferred={preferredFigure}
-              onOpenObject={onOpenObject}
-            />
-            <Tables detail={detail} names={tabTables.overview} />
-          </>
+            )}
+            {story.paired && (
+              <section className="model-evidence-block">
+                <h3>
+                  Does {story.candidate} beat {story.reference}?
+                </h3>
+                <p>{story.paired.text}</p>
+                <PairedChart paired={story.paired} candidate={story.candidate} />
+              </section>
+            )}
+            {story.permutation && (
+              <section className="model-evidence-block">
+                <h3>Could this score happen by chance?</h3>
+                <p>{story.permutation.text}</p>
+                <PermutationChart test={story.permutation} />
+              </section>
+            )}
+          </div>
+        )}
+        {tab === "tested" && story && (
+          <div className="model-evidence">
+            <section className="model-evidence-block">
+              <h3>Who trained and who was tested</h3>
+              <p>{story.validation.text}</p>
+              <FoldDiagram validation={story.validation} />
+            </section>
+            {story.fold_scores && (
+              <section className="model-evidence-block">
+                <h3>How much the score varied across folds</h3>
+                <p>{story.fold_scores.text}</p>
+                <FoldScores scores={story.fold_scores} candidate={story.candidate} />
+              </section>
+            )}
+          </div>
         )}
         {tab === "predictions" && (
-          <>
-            <div className="model-view-intro">
-              <div>
-                <p className="overline">Observation-level diagnostics</p>
-                <h2>Predictions</h2>
-                <p>
-                  Rows are exact persisted out-of-fold or protected-test predictions. The preview
-                  states its bounds.
-                </p>
-              </div>
-            </div>
-            <FigureGallery
-              detail={detail}
-              preferred={preferredFigure}
-              onOpenObject={onOpenObject}
-            />
-            <Tables detail={detail} names={tabTables.predictions} />
-          </>
+          <div className="model-evidence">
+            <p className="muted">
+              Every prediction, for each person, made while that person was in the test part.
+              {story?.validation.repeats && story.validation.repeats > 1
+                ? " With repeated cross-validation each person appears once per repeat."
+                : ""}
+            </p>
+            {predictionTables.map((name) => (
+              <ScientificTable key={name} name={name} table={detail.view.tables[name]} />
+            ))}
+          </div>
         )}
-        {tab === "validation" && (
-          <>
-            <div className="model-view-intro">
+        {tab === "methods" && story && (
+          <div className="model-evidence">
+            <section className="model-methods-text">
               <div>
-                <p className="overline">Resampling design</p>
-                <h2>Validation and tuning</h2>
-                <p>
-                  Fold and repeat variation is descriptive partition variation, not a sampling
-                  confidence interval.
-                </p>
+                <h3>Methods paragraph</h3>
+                <CopyText text={story.methods_text} />
               </div>
-            </div>
-            <Tables detail={detail} names={tabTables.validation} />
-          </>
-        )}
-        {tab === "evidence" && (
-          <>
-            <div className="model-view-intro">
-              <div>
-                <p className="overline">Predeclared statistical evidence</p>
-                <h2>{hasEvidence ? "Saved evidence" : "Evidence was not run"}</h2>
-                <p>
-                  {hasEvidence
-                    ? "P-values and intervals below are shown only for the eligible saved design and declared metric."
-                    : "This result contains no inferential evidence. Configure a new experiment to request an eligible test; opening this view never reruns a model."}
-                </p>
-              </div>
-            </div>
-            {detail.view.figures?.permutation_null && (
-              <FigureGallery
-                detail={detail}
-                preferred="permutation_null"
-                onOpenObject={onOpenObject}
-              />
-            )}
-            <Tables detail={detail} names={tabTables.evidence} />
-          </>
-        )}
-        {tab === "methods" && (
-          <>
-            <div className="model-view-intro">
-              <div>
-                <p className="overline">Reproducibility</p>
-                <h2>Methods</h2>
-                <p>Exact saved settings, source lineage, seeds and interpretation limits.</p>
-              </div>
-            </div>
-            <div className="model-method-grid">
-              {detail.view.sections.map((section) => (
-                <section className="card" key={section.title}>
-                  <h3>{section.title}</h3>
-                  {section.description && <p>{section.description}</p>}
-                  <ul>
+              <p>{story.methods_text}</p>
+              <small className="muted">
+                Written from the saved settings. Edit it to match your paper's style and add
+                citations for the methods you report.
+              </small>
+            </section>
+            {detail.view.sections.length > 0 && (
+              <details className="model-disclosure">
+                <summary>Limits to keep in mind</summary>
+                {detail.view.sections.map((section) => (
+                  <ul key={section.title}>
                     {section.items.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
-                </section>
-              ))}
-            </div>
-            <details className="model-disclosure">
-              <summary>All settings (technical)</summary>
-              <div className="object-detail-grid">
-                <section>
-                  <h3>Settings</h3>
-                  <pre className="object-json">{JSON.stringify(detail.settings, null, 2)}</pre>
-                </section>
-                <section>
-                  <h3>Provenance</h3>
-                  <pre className="object-json">{JSON.stringify(detail.provenance, null, 2)}</pre>
-                </section>
-              </div>
-            </details>
-            <details className="model-disclosure">
-              <summary>All result tables</summary>
-              <p className="small muted">
-                Long tables show their first rows; the project file has every row.
-              </p>
-              {Object.entries(detail.view.tables)
-                .filter(([, table]) => present(table))
-                .map(([name, table]) => (
-                  <ScientificTable key={name} name={name} table={table} />
                 ))}
-            </details>
-          </>
+              </details>
+            )}
+          </div>
         )}
+        {tab === "record" && <Record detail={detail} />}
       </div>
-    </section>
+    </>
   );
 }
 
-export function ModelingResultViewer(props: {
+function ExperimentView({
+  detail,
+  source,
+  onOpenObject,
+  onSelectContext,
+}: {
   detail: ObjectDetailResponse;
+  source?: DataSource;
   onOpenObject: (id: string) => void;
   onSelectContext?: (id: string) => void;
 }) {
-  return props.detail.analysis_type === "prediction_experiment" ? (
-    <ExperimentOverview {...props} />
-  ) : (
-    <OutcomeResult {...props} />
+  const story = detail.view.story as ExperimentStory | null | undefined;
+  const outcomes = story?.outcomes ?? [];
+  const [selected, setSelected] = useState(outcomes[0]?.child_id ?? "");
+  const [child, setChild] = useState<ObjectDetailResponse>();
+  const [error, setError] = useState("");
+  useEffect(() => setSelected(outcomes[0]?.child_id ?? ""), [detail.object.id]);
+  useEffect(() => {
+    if (!selected || !source) return;
+    let active = true;
+    setError("");
+    source
+      .loadObject(selected)
+      .then((loaded) => active && loaded && setChild(loaded))
+      .catch(
+        (reason) => active && setError(reason instanceof Error ? reason.message : String(reason)),
+      );
+    return () => {
+      active = false;
+    };
+  }, [selected, source]);
+  return (
+    <>
+      {outcomes.length > 1 && (
+        <div className="model-outcome-switch" role="tablist" aria-label="Outcomes">
+          {outcomes.map((item) => (
+            <button
+              key={item.child_id}
+              role="tab"
+              aria-selected={selected === item.child_id}
+              className={selected === item.child_id ? "active" : ""}
+              onClick={() => {
+                setSelected(item.child_id);
+                onSelectContext?.(item.child_id);
+              }}
+            >
+              <i className={item.verdict} aria-hidden="true" />
+              {item.outcome}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && <div className="inline-note error">{error}</div>}
+      {child && child.object.id === selected ? (
+        <OutcomeBody detail={child} onOpenObject={onOpenObject} />
+      ) : (
+        !error && <p className="muted">Loading the result…</p>
+      )}
+    </>
+  );
+}
+
+export function ModelingResultViewer({
+  detail,
+  source,
+  onOpenObject,
+  onSelectContext,
+  onAddToReport,
+}: {
+  detail: ObjectDetailResponse;
+  source?: DataSource;
+  onOpenObject: (id: string) => void;
+  onSelectContext?: (id: string) => void;
+  onAddToReport?: (id: string) => void;
+}) {
+  const experiment = detail.analysis_type === "prediction_experiment";
+  const parent = experiment
+    ? undefined
+    : detail.view.related.find((item) => item.analysis_type === "prediction_experiment");
+  const story = detail.view.story as (ExperimentStory & ModelingStory) | null | undefined;
+  return (
+    <section className="model-result-shell" data-viewer-type={detail.view.view_type}>
+      <header className="model-result-header">
+        <div>
+          <p className="eyebrow">
+            {experiment ? "Modeling" : parent ? `Modeling · ${parent.name}` : "Modeling"}
+          </p>
+          <h1>{experiment ? detail.object.name : (story?.outcome ?? detail.object.name)}</h1>
+          {experiment && story?.headline && (story.outcomes?.length ?? 0) > 1 && (
+            <p className="model-lede">{story.headline}</p>
+          )}
+        </div>
+        <div className="model-header-actions">
+          {parent && (
+            <button className="button" onClick={() => onOpenObject(parent.id)}>
+              All outcomes
+            </button>
+          )}
+          {onAddToReport && (
+            <button className="button" onClick={() => onAddToReport(detail.object.id)}>
+              Add to report
+            </button>
+          )}
+        </div>
+      </header>
+      {experiment ? (
+        <ExperimentView
+          detail={detail}
+          source={source}
+          onOpenObject={onOpenObject}
+          onSelectContext={onSelectContext}
+        />
+      ) : (
+        <OutcomeBody detail={detail} onOpenObject={onOpenObject} />
+      )}
+    </section>
   );
 }

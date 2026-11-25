@@ -124,6 +124,8 @@ class ObjectViewPayload(ContractModel):
     figures: dict[str, dict[str, Any]] = Field(default_factory=dict)
     related: list[ProjectObject] = Field(default_factory=list)
     notices: list[str] = Field(default_factory=list)
+    # Plain-language reading of the result: the answer first, then the checks behind it.
+    story: dict[str, Any] | None = None
 
 
 class ErrorDetail(ContractModel):

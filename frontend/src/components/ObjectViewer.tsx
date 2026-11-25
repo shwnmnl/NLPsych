@@ -60,20 +60,13 @@ export function ObjectViewer({
     );
   if (["prediction_experiment", "prediction"].includes(detail.analysis_type))
     return (
-      <>
-        <div className="context-action-bar">
-          {onAddToReport && (
-            <button className="button" onClick={() => onAddToReport(detail.object.id)}>
-              Add this result to a report
-            </button>
-          )}
-        </div>
-        <ModelingResultViewer
-          detail={detail}
-          onOpenObject={onOpenObject}
-          onSelectContext={onSelectContext}
-        />
-      </>
+      <ModelingResultViewer
+        detail={detail}
+        source={source}
+        onOpenObject={onOpenObject}
+        onSelectContext={onSelectContext}
+        onAddToReport={onAddToReport}
+      />
     );
   if (["structure", "structure_comparison", "structure_stability"].includes(detail.analysis_type))
     return (

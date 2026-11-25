@@ -1,23 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-import createPlotlyComponent from "react-plotly.js/factory";
-import Plotly from "../plotlyScientific";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useJobStep } from "../workspace/JobStore";
 import type { DataSource } from "../services/dataSource";
-import type {
-  AnalysisRunResponse,
-  DatasetReview,
-  ModelingRunSpec,
-  ProjectResponse,
-  SavedFigureAppearance,
-} from "../types/contracts";
+import type { DatasetReview, ModelingRunSpec, ProjectResponse } from "../types/contracts";
 import { useActivityDraft } from "../workspace/DraftStore";
 import { featureSetPresets, featureSetProblems, ModelingFeatureSets } from "./ModelingFeatureSets";
 import { inferencePlan, ModelingInferencePlan } from "./ModelingInferencePlan";
 import { draftDefaults, type ModelingDraft } from "../workspace/types";
 
-const Plot = createPlotlyComponent(Plotly);
 const toggle = (items: string[], value: string, enabled: boolean) =>
   enabled ? [...items, value] : items.filter((item) => item !== value);
 const titleFor = (value: string) => value.replaceAll("_", " ");
+const ESTIMATOR_LABELS: Record<string, string> = {
+  linear: "Ridge / logistic regression",
+  lasso: "Lasso",
+  forest: "Random forest",
+  linear_svc: "Linear support vector machine",
+};
 type ReviewedColumn = DatasetReview["columns"][number];
 type OutcomeSuggestion = "classification" | "regression" | "ambiguous";
 const numericDtype = (dtype: string) => /(?:int|float|double|decimal|number)/i.test(dtype);
@@ -122,14 +120,18 @@ export function ModelingWorkspace({
   const [outcomeQuery, setOutcomeQuery] = useState("");
   const [predictorQuery, setPredictorQuery] = useState("");
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
-  const [result, setResult] = useState<AnalysisRunResponse>();
-  const [selectedOutcome, setSelectedOutcome] = useState("");
-  const [panels, setPanels] = useState<string[]>([]);
-  const [panelColumns, setPanelColumns] = useState(2);
-  const [multipanel, setMultipanel] = useState<AnalysisRunResponse>();
-  const [figureBusy, setFigureBusy] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busyStep, setBusyStep] = useJobStep(projectInstanceId, "modeling", {
+    run: "Modeling experiment",
+  });
+  const busy = Boolean(busyStep);
   const [error, setError] = useState("");
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
 
   useEffect(() => {
     void source
@@ -162,7 +164,6 @@ export function ModelingWorkspace({
   );
   const selectedRepresentation = representations.find((item) => item.id === representationId);
   const groups = eligible.filter((item) => ["group", "categorical"].includes(item.role));
-  const grouped = ["group", "stratified_group"].includes(scheme) || Boolean(groupColumn);
   const compareMode = purpose === "compare";
   const selectedOutcomeColumns = outcomes
     .map((name) => eligible.find((item) => item.name === name))
@@ -212,6 +213,14 @@ export function ModelingWorkspace({
               : "r2")
         : tuningMetric;
   const plan = inferencePlan(values);
+  const plannedChecks = plan.filter((test) => test.runs).map((test) => test.question);
+  const defaultsLine = [
+    evaluationMode === "development_holdout"
+      ? `${Math.round(testFraction * 100)}% held-out test set, developed with ${folds}-fold cross-validation`
+      : `${folds}-fold cross-validation${repeats > 1 ? `, repeated ${repeats} times` : ""}`,
+    `${ESTIMATOR_LABELS[estimator] ?? estimator}${tune ? " with automatic tuning" : ""}`,
+    plannedChecks.length ? `checks: ${plannedChecks.join(" ")}` : "no statistical test",
+  ].join(" · ");
   const permutationsRun = plan[0].runs ? permutations : 0;
   const comparisonReference = compareSets.some((set) => set.name === values.comparisonReference)
     ? values.comparisonReference
@@ -386,9 +395,8 @@ export function ModelingWorkspace({
     });
   };
   async function run() {
-    setBusy(true);
+    setBusyStep("run");
     setError("");
-    setResult(undefined);
     draft.mark("running");
     const representationList = representationId ? [representationId] : [];
     const predictorSets = compareMode
@@ -399,17 +407,20 @@ export function ModelingWorkspace({
         }))
       : [
           {
-            name: representationId && !predictors.length ? "Representation" : "Primary",
+            name: representationId
+              ? predictors.length
+                ? "Text + variables"
+                : "Text"
+              : "Variables",
             variables: predictors,
             representations: representationList,
           },
         ];
     try {
       const response = await source.runModeling({
-        name:
-          outcomes.length > 1
-            ? `${outcomes.length}-outcome predictive experiment`
-            : `${outcomes[0]} predictive experiment`,
+        name: compareMode
+          ? `Does ${comparisonCandidate} beat ${comparisonReference} for ${outcomes[0]}?`
+          : `Does ${representationId ? "text" : predictors.join(", ")} predict ${outcomes.join(" and ")}?`,
         submission_id:
           globalThis.crypto?.randomUUID?.() ?? `modeling-${Date.now()}-${Math.random()}`,
         outcomes,
@@ -451,77 +462,30 @@ export function ModelingWorkspace({
         expected_revision: review!.revision,
       });
       if (response) {
-        setResult(response);
-        setSelectedOutcome(outcomes[0]);
-        setPanels([...outcomes]);
-        setMultipanel(undefined);
         draft.mark("saved", response.analysis_id ?? undefined);
         await onChanged();
+        // Show the answer right away, unless the user has moved on while it ran.
+        if (mounted.current && response.analysis_id) onOpenResult?.(response.analysis_id);
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
       draft.mark("error");
     } finally {
-      setBusy(false);
+      setBusyStep("");
     }
   }
 
-  async function buildMultipanel() {
-    if (!result?.analysis_id || !panels.length) return;
-    setFigureBusy(true);
-    setError("");
-    const appearance: SavedFigureAppearance = {
-      title: `${panels.length}-outcome predictive overview`,
-      x_label: null,
-      y_label: null,
-      template: "plotly_white",
-      show_legend: false,
-      height: Math.max(520, Math.ceil(panels.length / panelColumns) * 360),
-      font_family: "Arial",
-      font_size: 13,
-      paper_bgcolor: "white",
-      plot_bgcolor: "white",
-      show_panel_letters: true,
-      horizontal_spacing: 0.1,
-      vertical_spacing: 0.14,
-    };
-    try {
-      const response = await source.composeMultipanel(
-        `${panels.length}-outcome predictive multipanel`,
-        panels.map((outcome) => ({
-          analysis_id: result.analysis_id!,
-          figure_name: outcome,
-          label: outcome,
-        })),
-        panelColumns,
-        appearance,
-        multipanel?.project.revision ?? result.project.revision,
-      );
-      if (response) {
-        setMultipanel(response);
-        await onChanged();
-      }
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setFigureBusy(false);
-    }
-  }
-
-  const outcomeRecords = result?.tables.outcomes?.records ?? [];
-  const figure = selectedOutcome ? result?.figures[selectedOutcome] : undefined;
   return (
     <section className="modeling-workspace modeling-config" aria-labelledby="modeling-title">
       <header className="modeling-config-header">
         <div>
-          <p className="eyebrow">Modeling · new experiment</p>
-          <h1 id="modeling-title">Predictive modeling</h1>
+          <p className="eyebrow">Modeling</p>
+          <h1 id="modeling-title">New model</h1>
           <p>
-            Choose the outcomes and predictors, decide how results are evaluated, then run the
-            experiment.
+            Pick what to predict and what to predict it from. The other settings have defaults that
+            suit most studies.
           </p>
         </div>
-        <span className="draft-status modified">Editable draft</span>
       </header>
       {error && (
         <div className="inline-note error" role="alert">
@@ -530,12 +494,9 @@ export function ModelingWorkspace({
       )}
       {busy && (
         <div className="operation-status" role="status">
-          <strong>Running the experiment…</strong>
+          <strong>Running the model…</strong>
           <span>
-            Preprocessing, tuning and scoring are being fitted within their validation boundaries.
-            Duplicate submission is disabled. This local request has no safe mid-fit cancellation;
-            leaving the view does not promise cancellation, and a completed result remains
-            discoverable in the project.
+            You can leave this page. It keeps running, and the header shows when it is done.
           </span>
         </div>
       )}
@@ -546,215 +507,217 @@ export function ModelingWorkspace({
           aria-pressed={purpose === "predict"}
           onClick={() => updatePurpose("predict")}
         >
-          <strong>Predict outcome(s)</strong>
-          <span>One set of predictors · up to six outcomes</span>
+          <strong>Predict an outcome</strong>
+          <span>Up to six outcomes from the same predictors</span>
         </button>
         <button
           className={purpose === "compare" ? "active" : ""}
           aria-pressed={purpose === "compare"}
           onClick={() => updatePurpose("compare")}
         >
-          <strong>Compare feature sets</strong>
-          <span>One outcome · two to four sets of predictors</span>
+          <strong>Does text add to what I have?</strong>
+          <span>Compare two to four sets of predictors on one outcome</span>
         </button>
       </div>
 
-      <div className="model-config-layout">
-        <div className="model-config-main">
-          <section className="model-config-section card" aria-labelledby="question-data-title">
-            <div className="model-step-index">1</div>
-            <div className="model-section-body">
-              <div className="model-section-heading">
-                <div>
-                  <p className="overline">Research question</p>
-                  <h2 id="question-data-title">Question & data</h2>
-                  <p>Choose target outcomes and the information available to the model.</p>
-                </div>
-                <span className="section-state">
-                  {outcomes.length} outcome{outcomes.length === 1 ? "" : "s"}
-                </span>
+      <div className="model-quick card">
+        <section className="model-config-section" aria-labelledby="question-data-title">
+          <div className="model-section-body">
+            <h2 id="question-data-title">What do you want to predict?</h2>
+            <div className="selected-inputs">
+              <span>Outcomes</span>
+              <div>
+                {outcomes.length ? (
+                  outcomes.map((name) => (
+                    <button
+                      key={name}
+                      className="selection-chip"
+                      aria-label={`Remove outcome ${name}`}
+                      onClick={() => updateOutcomes(outcomes.filter((item) => item !== name))}
+                    >
+                      {name}
+                      <i>×</i>
+                    </button>
+                  ))
+                ) : (
+                  <em>None selected</em>
+                )}
               </div>
+            </div>
+            <details className="model-picker" open={!outcomes.length}>
+              <summary>Choose outcomes</summary>
+              <div className="picker-toolbar">
+                <label>
+                  Search targets
+                  <input
+                    value={outcomeQuery}
+                    onChange={(event) => setOutcomeQuery(event.target.value)}
+                    placeholder="Name or role…"
+                  />
+                </label>
+                {recommendedOutcomes.length > 0 && (
+                  <button
+                    className="text-button"
+                    onClick={() => setShowAllOutcomes((current) => !current)}
+                  >
+                    {showAllOutcomes ? "Show recommended" : "Show all eligible"}
+                  </button>
+                )}
+              </div>
+              <div className="model-option-list">
+                {targetPool.map((column) => (
+                  <label key={column.name}>
+                    <input
+                      aria-label={`Outcome ${column.name}`}
+                      type="checkbox"
+                      checked={outcomes.includes(column.name)}
+                      disabled={
+                        !outcomes.includes(column.name) && outcomes.length >= (compareMode ? 1 : 6)
+                      }
+                      onChange={(event) =>
+                        updateOutcomes(toggle(outcomes, column.name, event.target.checked))
+                      }
+                    />
+                    <span>
+                      <strong>{column.name}</strong>
+                      <small>
+                        {column.role} · {column.unique} observed values · {column.non_missing}{" "}
+                        eligible before joint filtering
+                      </small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </details>
+            {ambiguousOutcomes.length > 0 && (
+              <div className="inline-note warning">
+                <strong>Confirm outcome meaning before modeling.</strong>{" "}
+                {ambiguousOutcomes
+                  .map(({ column }) => `${column.name} has ${column.unique} numeric values`)
+                  .join("; ")}
+                . That coding could represent categories, an ordinal scale, or a quantitative score;
+                choose classification or regression deliberately below.
+              </div>
+            )}
+            {mixedTasks && task === "auto" && (
+              <div className="inline-note">
+                The selected outcomes span categorical and continuous types. NLPsych will use
+                task-specific models, metrics and baselines for each outcome.
+              </div>
+            )}
+            <h2>{compareMode ? "What to compare" : "Predict it from"}</h2>
+            {!compareMode && (
+              <label className="model-field model-text-source">
+                Text representation
+                <select
+                  aria-label="Text representation"
+                  value={representationId}
+                  onChange={(event) => draft.update({ representationId: event.target.value })}
+                >
+                  <option value="">None (variables only)</option>
+                  {representations.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <>
               <div className="selected-inputs">
-                <span>Outcomes</span>
+                <span>{compareMode ? "Covariates in every set" : "Other variables"}</span>
                 <div>
-                  {outcomes.length ? (
-                    outcomes.map((name) => (
-                      <button
-                        key={name}
-                        className="selection-chip"
-                        aria-label={`Remove outcome ${name}`}
-                        onClick={() => updateOutcomes(outcomes.filter((item) => item !== name))}
-                      >
-                        {name}
-                        <i>×</i>
-                      </button>
-                    ))
-                  ) : (
-                    <em>None selected</em>
-                  )}
+                  {predictors.map((name) => (
+                    <button
+                      key={name}
+                      className="selection-chip"
+                      aria-label={`Remove predictor ${name}`}
+                      onClick={() =>
+                        draft.update({ predictors: predictors.filter((item) => item !== name) })
+                      }
+                    >
+                      {name}
+                      <i>×</i>
+                    </button>
+                  ))}
+                  {!predictors.length && <em>None</em>}
                 </div>
               </div>
               <details className="model-picker">
-                <summary>Choose outcomes</summary>
+                <summary>{compareMode ? "Choose covariates" : "Add variables"}</summary>
                 <div className="picker-toolbar">
                   <label>
-                    Search targets
+                    Search variables
                     <input
-                      value={outcomeQuery}
-                      onChange={(event) => setOutcomeQuery(event.target.value)}
+                      value={predictorQuery}
+                      onChange={(event) => setPredictorQuery(event.target.value)}
                       placeholder="Name or role…"
                     />
                   </label>
-                  {recommendedOutcomes.length > 0 && (
-                    <button
-                      className="text-button"
-                      onClick={() => setShowAllOutcomes((current) => !current)}
-                    >
-                      {showAllOutcomes ? "Show recommended" : "Show all eligible"}
-                    </button>
-                  )}
                 </div>
-                <div className="model-option-list">
-                  {targetPool.map((column) => (
+                <div className="model-option-list compact">
+                  {predictorPool.map((column) => (
                     <label key={column.name}>
                       <input
-                        aria-label={`Outcome ${column.name}`}
+                        aria-label={`Predictor ${column.name}`}
                         type="checkbox"
-                        checked={outcomes.includes(column.name)}
-                        disabled={
-                          !outcomes.includes(column.name) &&
-                          outcomes.length >= (compareMode ? 1 : 6)
-                        }
+                        checked={predictors.includes(column.name)}
                         onChange={(event) =>
-                          updateOutcomes(toggle(outcomes, column.name, event.target.checked))
+                          draft.update({
+                            predictors: toggle(predictors, column.name, event.target.checked),
+                          })
                         }
                       />
                       <span>
                         <strong>{column.name}</strong>
-                        <small>
-                          {column.role} · {column.unique} observed values · {column.non_missing}{" "}
-                          eligible before joint filtering
-                        </small>
+                        <small>{column.role}</small>
                       </span>
                     </label>
                   ))}
                 </div>
               </details>
-              {ambiguousOutcomes.length > 0 && (
-                <div className="inline-note warning">
-                  <strong>Confirm outcome meaning before modeling.</strong>{" "}
-                  {ambiguousOutcomes
-                    .map(({ column }) => `${column.name} has ${column.unique} numeric values`)
-                    .join("; ")}
-                  . That coding could represent categories, an ordinal scale, or a quantitative
-                  score; choose classification or regression deliberately below.
-                </div>
-              )}
-              {mixedTasks && task === "auto" && (
-                <div className="inline-note">
-                  The selected outcomes span categorical and continuous types. NLPsych will use
-                  task-specific models, metrics and baselines for each outcome.
-                </div>
-              )}
-              <>
-                <div className="selected-inputs">
-                  <span>{compareMode ? "Covariates" : "Predictors"}</span>
-                  <div>
-                    {predictors.map((name) => (
-                      <button
-                        key={name}
-                        className="selection-chip"
-                        aria-label={`Remove predictor ${name}`}
-                        onClick={() =>
-                          draft.update({ predictors: predictors.filter((item) => item !== name) })
-                        }
-                      >
-                        {name}
-                        <i>×</i>
-                      </button>
-                    ))}
-                    {!compareMode && selectedRepresentation && (
-                      <button
-                        className="selection-chip representation"
-                        onClick={() => draft.update({ representationId: "" })}
-                      >
-                        {selectedRepresentation.name}
-                        <i>×</i>
-                      </button>
-                    )}
-                    {!predictors.length && !selectedRepresentation && <em>None selected</em>}
-                  </div>
-                </div>
-                <details className="model-picker">
-                  <summary>
-                    {compareMode ? "Choose covariates" : "Choose predictor sources"}
-                  </summary>
-                  <div className="picker-toolbar">
-                    <label>
-                      Search variables
-                      <input
-                        value={predictorQuery}
-                        onChange={(event) => setPredictorQuery(event.target.value)}
-                        placeholder="Name or role…"
-                      />
-                    </label>
-                  </div>
-                  <div className="model-option-list compact">
-                    {predictorPool.map((column) => (
-                      <label key={column.name}>
-                        <input
-                          aria-label={`Predictor ${column.name}`}
-                          type="checkbox"
-                          checked={predictors.includes(column.name)}
-                          onChange={(event) =>
-                            draft.update({
-                              predictors: toggle(predictors, column.name, event.target.checked),
-                            })
-                          }
-                        />
-                        <span>
-                          <strong>{column.name}</strong>
-                          <small>{column.role}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  {!compareMode && (
-                    <label className="model-field">
-                      Saved text representation
-                      <select
-                        value={representationId}
-                        onChange={(event) => draft.update({ representationId: event.target.value })}
-                      >
-                        <option value="">None</option>
-                        {representations.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </details>
-              </>
-              {compareMode && (
-                <ModelingFeatureSets
-                  sets={compareSets}
-                  representations={representations.map((item) => ({
-                    id: item.id,
-                    name: item.name,
-                  }))}
-                  covariateCount={predictors.length}
-                  reference={comparisonReference}
-                  candidate={comparisonCandidate}
-                  onChange={draft.update}
-                />
-              )}
-            </div>
-          </section>
-
+            </>
+            {compareMode && (
+              <ModelingFeatureSets
+                sets={compareSets}
+                representations={representations.map((item) => ({
+                  id: item.id,
+                  name: item.name,
+                }))}
+                covariateCount={predictors.length}
+                reference={comparisonReference}
+                candidate={comparisonCandidate}
+                onChange={draft.update}
+              />
+            )}
+          </div>
+        </section>
+        <div className="model-defaults">
+          <span>Settings</span>
+          <p>{defaultsLine}</p>
+        </div>
+        {preflight.length > 0 && (
+          <div className="model-preflight" role="status">
+            <strong>Resolve before running</strong>
+            <ul>
+              {preflight.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <button
+          className="button primary model-run"
+          disabled={busy || preflight.length > 0}
+          onClick={() => void run()}
+        >
+          {busy ? "Running…" : "Run experiment"}
+        </button>
+      </div>
+      <details className="model-advanced">
+        <summary>Change settings</summary>
+        <div className="model-config-main">
           <section className="model-config-section card" aria-labelledby="evaluation-title">
-            <div className="model-step-index">2</div>
             <div className="model-section-body">
               <div className="model-section-heading">
                 <div>
@@ -900,9 +863,7 @@ export function ModelingWorkspace({
               </p>
             </div>
           </section>
-
           <section className="model-config-section card" aria-labelledby="training-title">
-            <div className="model-step-index">3</div>
             <div className="model-section-body">
               <div className="model-section-heading">
                 <div>
@@ -1227,239 +1188,105 @@ export function ModelingWorkspace({
               </div>
             </div>
           </section>
-
           <ModelingInferencePlan values={values} update={draft.update} />
-        </div>
-
-        <aside className="model-recipe card" aria-label="Experiment recipe">
-          <div>
-            <p className="overline">Experiment recipe</p>
-            <h2>
-              {outcomes.length
-                ? `${outcomes.length} target${outcomes.length === 1 ? "" : "s"}`
-                : "Incomplete setup"}
-            </h2>
-          </div>
-          <dl>
+          <aside className="model-recipe card" aria-label="All settings">
             <div>
-              <dt>Purpose</dt>
-              <dd>{purpose === "predict" ? "Predict outcomes" : "Compare feature sets"}</dd>
+              <p className="overline">All settings</p>
+              <h2>
+                {outcomes.length
+                  ? `${outcomes.length} target${outcomes.length === 1 ? "" : "s"}`
+                  : "Incomplete setup"}
+              </h2>
             </div>
-            <div>
-              <dt>Outcomes</dt>
-              <dd>{outcomes.length ? outcomes.join(", ") : "Not selected"}</dd>
-            </div>
-            <div>
-              <dt>Task</dt>
-              <dd>
-                {task === "auto" ? "Task-specific per outcome" : titleFor(task)}
-                {taskConfirmed ? " · confirmed" : " · needs confirmation"}
-              </dd>
-            </div>
-            <div>
-              <dt>Metric</dt>
-              <dd>
-                {primaryMetric
-                  ? titleFor(primaryMetric)
-                  : task === "regression"
-                    ? evaluationMode === "development_holdout"
-                      ? "MAE default"
-                      : "R² default"
-                    : task === "classification"
-                      ? evaluationMode === "development_holdout"
-                        ? "Accuracy default"
-                        : "Balanced accuracy default"
-                      : "Task-specific defaults"}
-              </dd>
-            </div>
-            <div>
-              <dt>Sources</dt>
-              <dd>
-                {compareMode
-                  ? `${compareSets.length} feature sets · ${comparisonCandidate} vs ${comparisonReference}`
-                  : `${predictors.length} variables${selectedRepresentation ? " + representation" : ""}`}
-              </dd>
-            </div>
-            <div>
-              <dt>Preprocessing</dt>
-              <dd>
-                Fold-local imputation + encoding + automatic scaling
-                {pcaValues.length ? ` + tuned PCA (${pcaValues.join(", ")})` : ""}
-                {selectKValues.length ? ` + tuned SelectK (${selectKValues.join(", ")})` : ""}
-              </dd>
-            </div>
-            <div>
-              <dt>Evaluation</dt>
-              <dd>
-                {evaluationMode === "development_holdout"
-                  ? `${Math.round(testFraction * 100)}% protected test · ${repeats} development repeat${repeats === 1 ? "" : "s"}`
-                  : `${folds} folds × ${repeats} repeats`}
-              </dd>
-            </div>
-            <div>
-              <dt>Model</dt>
-              <dd>
-                {titleFor(estimator)} ·{" "}
-                {tune ? `${tuningCandidates} candidates / ${innerFolds} inner folds` : "fixed"}
-              </dd>
-            </div>
-            <div>
-              <dt>Baselines</dt>
-              <dd>
-                {task === "regression"
-                  ? "Mean + median"
-                  : task === "classification"
-                    ? "Majority + stratified"
-                    : "Task-specific"}
-              </dd>
-            </div>
-            <div>
-              <dt>Evidence</dt>
-              <dd>
-                {plan.some((test) => test.runs)
-                  ? `${plan.filter((test) => test.runs).length} planned · ${correction === "none" ? "uncorrected" : correction === "holm" ? "Holm" : "BH"} correction`
-                  : "Descriptive only"}
-              </dd>
-            </div>
-            <div>
-              <dt>Compute</dt>
-              <dd>≈ {estimatedFits.toLocaleString()} fits</dd>
-            </div>
-          </dl>
-          {preflight.length > 0 && (
-            <div className="model-preflight" role="status">
-              <strong>Resolve before running</strong>
-              <ul>
-                {preflight.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <button
-            className="button primary model-run"
-            disabled={busy || preflight.length > 0}
-            onClick={() => void run()}
-          >
-            {busy ? "Running…" : "Run experiment"}
-          </button>
-          <p className="small muted">
-            Saves the experiment and its results. You can change these settings and run again.
-          </p>
-        </aside>
-      </div>
-
-      {result && (
-        <section className="model-run-success card">
-          <div>
-            <span className="success-mark">✓</span>
-            <div>
-              <p className="overline">Experiment saved</p>
-              <h2>{outcomes.length}-outcome run complete</h2>
-              <p>Open it for predictions, validation, statistical tests and methods.</p>
-            </div>
-          </div>
-          {result.analysis_id && onOpenResult && (
-            <button className="button primary" onClick={() => onOpenResult(result.analysis_id!)}>
-              Open saved experiment →
-            </button>
-          )}
-          <div className="model-run-preview">
-            <div className="model-outcome-list" role="listbox" aria-label="Completed outcomes">
-              {outcomes.map((outcome) => {
-                const row = outcomeRecords.find(
-                  (item) => item.outcome === outcome && !String(item.model).startsWith("Dummy:"),
-                );
-                return (
-                  <button
-                    key={outcome}
-                    className={selectedOutcome === outcome ? "active" : ""}
-                    onClick={() => setSelectedOutcome(outcome)}
-                  >
-                    <span>
-                      <strong>{outcome}</strong>
-                      <small>{String(row?.model ?? "Saved result")}</small>
-                    </span>
-                    <b>
-                      {typeof row?.r2 === "number"
-                        ? row.r2.toFixed(3)
-                        : typeof row?.balanced_accuracy === "number"
-                          ? row.balanced_accuracy.toFixed(3)
-                          : "Saved"}
-                    </b>
-                  </button>
-                );
-              })}
-            </div>
-            {figure && (
-              <Plot
-                data={figure.data as never}
-                layout={
-                  {
-                    ...figure.layout,
-                    autosize: true,
-                    margin: { l: 58, r: 24, t: 52, b: 52 },
-                  } as never
-                }
-                config={{ responsive: true, displaylogo: false } as never}
-                useResizeHandler
-                className="modeling-result-plot"
-              />
-            )}
-          </div>
-          {outcomes.length > 1 && (
-            <details className="model-disclosure">
-              <summary>Build a figure from these outcomes</summary>
-              <div className="figure-board">
-                <div className="model-fields">
-                  <label>
-                    Columns
-                    <select
-                      value={panelColumns}
-                      onChange={(event) => setPanelColumns(Number(event.target.value))}
-                    >
-                      {[1, 2, 3, 4].map((number) => (
-                        <option key={number}>{number}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {panels.map((outcome, index) => (
-                  <div className="figure-board-row" key={outcome}>
-                    <span>
-                      <strong>{String.fromCharCode(65 + index)}</strong> · {outcome}
-                    </span>
-                    <button
-                      className="button small"
-                      onClick={() =>
-                        setPanels((current) => current.filter((item) => item !== outcome))
-                      }
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-                <button
-                  className="button primary"
-                  disabled={figureBusy || !panels.length}
-                  onClick={() => void buildMultipanel()}
-                >
-                  {figureBusy ? "Composing…" : `Save ${panels.length}-panel figure`}
-                </button>
+            <dl>
+              <div>
+                <dt>Purpose</dt>
+                <dd>{purpose === "predict" ? "Predict outcomes" : "Compare feature sets"}</dd>
               </div>
-            </details>
-          )}
-          {multipanel?.figures.figure && (
-            <Plot
-              data={multipanel.figures.figure.data as never}
-              layout={{ ...multipanel.figures.figure.layout, autosize: true } as never}
-              config={{ responsive: true, displaylogo: false } as never}
-              useResizeHandler
-              className="modeling-result-plot"
-            />
-          )}
-        </section>
-      )}
+              <div>
+                <dt>Outcomes</dt>
+                <dd>{outcomes.length ? outcomes.join(", ") : "Not selected"}</dd>
+              </div>
+              <div>
+                <dt>Task</dt>
+                <dd>
+                  {task === "auto" ? "Task-specific per outcome" : titleFor(task)}
+                  {taskConfirmed ? " · confirmed" : " · needs confirmation"}
+                </dd>
+              </div>
+              <div>
+                <dt>Metric</dt>
+                <dd>
+                  {primaryMetric
+                    ? titleFor(primaryMetric)
+                    : task === "regression"
+                      ? evaluationMode === "development_holdout"
+                        ? "MAE default"
+                        : "R² default"
+                      : task === "classification"
+                        ? evaluationMode === "development_holdout"
+                          ? "Accuracy default"
+                          : "Balanced accuracy default"
+                        : "Task-specific defaults"}
+                </dd>
+              </div>
+              <div>
+                <dt>Sources</dt>
+                <dd>
+                  {compareMode
+                    ? `${compareSets.length} feature sets · ${comparisonCandidate} vs ${comparisonReference}`
+                    : `${predictors.length} variables${selectedRepresentation ? " + representation" : ""}`}
+                </dd>
+              </div>
+              <div>
+                <dt>Preprocessing</dt>
+                <dd>
+                  Fold-local imputation + encoding + automatic scaling
+                  {pcaValues.length ? ` + tuned PCA (${pcaValues.join(", ")})` : ""}
+                  {selectKValues.length ? ` + tuned SelectK (${selectKValues.join(", ")})` : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>Evaluation</dt>
+                <dd>
+                  {evaluationMode === "development_holdout"
+                    ? `${Math.round(testFraction * 100)}% protected test · ${repeats} development repeat${repeats === 1 ? "" : "s"}`
+                    : `${folds} folds × ${repeats} repeats`}
+                </dd>
+              </div>
+              <div>
+                <dt>Model</dt>
+                <dd>
+                  {titleFor(estimator)} ·{" "}
+                  {tune ? `${tuningCandidates} candidates / ${innerFolds} inner folds` : "fixed"}
+                </dd>
+              </div>
+              <div>
+                <dt>Baselines</dt>
+                <dd>
+                  {task === "regression"
+                    ? "Mean + median"
+                    : task === "classification"
+                      ? "Majority + stratified"
+                      : "Task-specific"}
+                </dd>
+              </div>
+              <div>
+                <dt>Evidence</dt>
+                <dd>
+                  {plan.some((test) => test.runs)
+                    ? `${plan.filter((test) => test.runs).length} planned · ${correction === "none" ? "uncorrected" : correction === "holm" ? "Holm" : "BH"} correction`
+                    : "Descriptive only"}
+                </dd>
+              </div>
+              <div>
+                <dt>Compute</dt>
+                <dd>≈ {estimatedFits.toLocaleString()} fits</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </details>
     </section>
   );
 }

@@ -108,6 +108,7 @@ export interface ObjectDetailResponse {
     >;
     related: ProjectObject[];
     notices: string[];
+    story?: ModelingStory | ExperimentStory | null;
   };
   summary: Record<string, unknown>;
   settings: Record<string, unknown>;
@@ -658,4 +659,76 @@ export interface ApiErrorPayload {
     retryable: boolean;
     details: Record<string, unknown>;
   };
+}
+
+export interface StoryFact {
+  label: string;
+  value: string;
+  note: string | null;
+}
+export interface ModelingStory {
+  outcome: string;
+  task: string;
+  verdict: "supported" | "not_supported" | "untested";
+  headline: string;
+  detail: string;
+  facts: StoryFact[];
+  reference: string | null;
+  candidate: string;
+  metric: string;
+  metric_label: string;
+  permutation: {
+    metric: string;
+    metric_label: string;
+    observed: number;
+    null: number[];
+    as_good: number;
+    runs: number;
+    p: number;
+    p_adjusted: number;
+    lower_is_better: boolean;
+    text: string;
+  } | null;
+  paired: {
+    metric: string;
+    metric_label: string;
+    difference: number;
+    lower: number;
+    upper: number;
+    favours_candidate: boolean;
+    interval_excludes_zero: boolean;
+    p: number | null;
+    p_adjusted: number | null;
+    test: string;
+    text: string;
+  } | null;
+  validation: {
+    kind: "holdout" | "cv";
+    n_total: number;
+    n_development: number;
+    n_test: number;
+    folds: number;
+    repeats: number;
+    inner_folds: number;
+    group: string | null;
+    layout: Array<{ fold: number; n_train: number; n_test: number }>;
+    text: string;
+  };
+  fold_scores: {
+    metric: string;
+    metric_label: string;
+    lower_is_better: boolean;
+    models: Record<string, number[]>;
+    text: string;
+  } | null;
+  methods_text: string;
+}
+export interface ExperimentStory {
+  headline: string;
+  outcomes: Array<{
+    outcome: string;
+    child_id: string;
+    verdict: ModelingStory["verdict"];
+    headline: string;
+  }>;
 }

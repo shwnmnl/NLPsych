@@ -4448,7 +4448,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "rows": 48,
@@ -4528,7 +4529,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "identifier",
@@ -4687,7 +4689,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "categorical",
@@ -4932,7 +4935,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "outcome",
@@ -5346,7 +5350,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "text",
@@ -5526,7 +5531,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "text",
@@ -5705,7 +5711,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "covariate",
@@ -5956,7 +5963,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "questionnaire_item",
@@ -6207,7 +6215,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "questionnaire_item",
@@ -6458,7 +6467,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "questionnaire_item",
@@ -6709,7 +6719,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "questionnaire_item",
@@ -6902,7 +6913,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "outcome",
@@ -7007,7 +7019,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "outcome",
@@ -7186,7 +7199,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "role": "covariate",
@@ -7293,7 +7307,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -7452,7 +7467,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -7562,7 +7578,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -7721,7 +7738,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -7880,7 +7898,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -8039,7 +8058,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -8149,7 +8169,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -8308,7 +8329,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -8467,7 +8489,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -8626,7 +8649,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -8833,7 +8857,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -9049,7 +9074,8 @@
             }
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -9240,7 +9266,8 @@
             }
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "type": "series",
@@ -9437,7 +9464,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "items": 4
@@ -9789,7 +9817,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "representation",
@@ -9956,7 +9985,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "representation",
@@ -12466,7 +12496,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "projection",
@@ -13582,7 +13613,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "scale_scoring",
@@ -15084,7 +15116,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "reliability",
@@ -17848,7 +17881,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "factor_assessment",
@@ -21893,7 +21927,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "efa",
@@ -24835,7 +24870,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "representation_comparison",
@@ -26695,7 +26731,8 @@
             "computation_identity": null
           }
         ],
-        "notices": []
+        "notices": [],
+        "story": null
       },
       "summary": {
         "analysis_type": "structure_search",
@@ -36610,7 +36647,8 @@
         ],
         "notices": [
           "New topic-model figures can't be built for a reopened project, because project files don't store the fitted model. Everything saved here (topics, labels, figures) is available."
-        ]
+        ],
+        "story": null
       },
       "summary": {
         "analysis_type": "structure",
@@ -38296,7 +38334,8 @@
         ],
         "notices": [
           "Runtime-only fitted objects were intentionally omitted from the safe project archive. Stored tables and figures remain inspectable; model-dependent continuation requires a rerun."
-        ]
+        ],
+        "story": null
       },
       "summary": {
         "analysis_type": "structure_stability",
@@ -43625,7 +43664,309 @@
         ],
         "notices": [
           "Synthetic data: idealized text features and outcomes generated to relate to them. The result shows what this workflow reports when text carries a strong signal; it is not an empirical finding."
-        ]
+        ],
+        "story": {
+          "outcome": "GAD_Total",
+          "task": "regression",
+          "verdict": "supported",
+          "headline": "Text predicted GAD_Total better than chance.",
+          "detail": "R² was 0.88 in cross-validation (permutation test, p = 0.010).",
+          "facts": [
+            {
+              "label": "Text · R²",
+              "value": "0.88",
+              "note": null
+            },
+            {
+              "label": "Baseline",
+              "value": "-0.06",
+              "note": "always predicts the average"
+            },
+            {
+              "label": "Permutation test",
+              "value": "p = 0.010",
+              "note": "adjusted for multiple tests"
+            },
+            {
+              "label": "People",
+              "value": "48",
+              "note": null
+            }
+          ],
+          "reference": null,
+          "candidate": "Text",
+          "metric": "r2",
+          "metric_label": "R²",
+          "permutation": {
+            "metric": "r2",
+            "metric_label": "R²",
+            "observed": 0.8917976698520348,
+            "null": [
+              -0.055835285870957874,
+              -0.01268400800979852,
+              -0.015649254992508688,
+              -0.09108590466035715,
+              -0.14217050520789654,
+              -0.05615770516028573,
+              0.03654865609480629,
+              -0.019348845184472108,
+              -0.013468701718351461,
+              -0.10021065315405386,
+              -0.1447496444280465,
+              -0.06344942705382461,
+              -0.016801726271586714,
+              -0.2438037607078014,
+              -0.04505816199655377,
+              -0.035539716984964276,
+              -0.5550146850961655,
+              -0.12934690953246686,
+              -0.04739194280979153,
+              -0.20351099043768972,
+              -0.03835473824142355,
+              -0.05102658837606455,
+              -0.01749237973663864,
+              -0.037913440629978146,
+              0.02930855674171673,
+              -0.013756255378524429,
+              -0.023163800877954444,
+              -0.10413609927927525,
+              -0.05226436735673734,
+              -0.1058430176884404,
+              -0.042582057407456686,
+              -0.019389926744261654,
+              -0.08273912182581245,
+              -0.10621565806477085,
+              -0.13132080964693493,
+              0.05698693289792167,
+              -0.045239981489726855,
+              -0.039089433363616255,
+              -0.09498135488823345,
+              -0.021821430481597126,
+              -0.03894518854625306,
+              -0.021275757146015595,
+              -0.07439421338343766,
+              -0.042837431277047866,
+              -0.39843244958789303,
+              -0.10613318836834917,
+              -0.05667262991061883,
+              -0.1111123327835184,
+              -0.0700201137956209,
+              -0.18466528781592761,
+              -0.12047456093384756,
+              -0.06201053596765349,
+              -0.051842632737080896,
+              -0.08131848838693223,
+              -0.01681839358560655,
+              -0.1085862627271561,
+              -0.21271613068033512,
+              -0.09521170908765697,
+              -0.09653169616278623,
+              -0.16830286848879128,
+              0.030855465733841236,
+              -0.17383070788987975,
+              -0.052588460708517415,
+              -0.31715608137953,
+              -0.08832338466605982,
+              -0.31371363262903396,
+              -0.0432456778077166,
+              -0.10427313896678925,
+              -0.0021997181069524085,
+              -0.00100183714722335,
+              -0.2628673709861675,
+              -0.05412371112805592,
+              -0.04917532955020287,
+              -0.10729975570311767,
+              -0.06868550993703848,
+              -0.07751706435882832,
+              -0.20525321533420104,
+              -0.12415021548645311,
+              -0.12500530419228206,
+              -0.08538240692368526,
+              -0.10942860760870698,
+              -0.1309666179711395,
+              -0.1767919695710254,
+              -0.21771456180160742,
+              -0.05988205878290831,
+              -0.02157618793640803,
+              -0.09019184183921869,
+              -0.07618212410390646,
+              -0.04948615610874607,
+              -0.24320176513135117,
+              -0.11282067307396915,
+              0.05440709213926487,
+              -0.011643081683471834,
+              -0.04771160195324886,
+              -0.08582860174346907,
+              -0.017336920324133365,
+              -0.14955412978852456,
+              -0.07791584263592322,
+              -0.129584819665594,
+              -0.07254031683942697,
+              -0.02721479257175141,
+              -0.057324438682007095,
+              -0.04212336254542848,
+              -0.053402145681715085,
+              -0.030477433961921596,
+              -0.1663090180302762,
+              -0.08152111982596111,
+              -0.016042063183921096,
+              -0.014139955643512225,
+              -0.09650971439228329,
+              0.0051709256921603775,
+              -0.08941480673883717,
+              -0.14655372365999875,
+              -0.052376828843547774,
+              -0.07062804089270913,
+              -0.065582412084221,
+              -0.07960470288204102,
+              -0.09684957022107166,
+              -0.13677847774274476,
+              -0.029363349854886645,
+              -0.11262648685084353,
+              -0.09778821057844178,
+              -0.06770113011886547,
+              -0.2747182093136147,
+              -0.02596950325925529,
+              -0.07627822995893374,
+              -0.11842297341793917,
+              -0.07494618883607962,
+              -0.04083835378656353,
+              -0.14294990602176583,
+              -0.08685633011216765,
+              -0.11332014465642426,
+              -0.01815896237420378,
+              -0.024622444082668782,
+              -0.07621358234024744,
+              -0.035046061530073835,
+              -0.05803963581011029,
+              -0.13313261388320874,
+              -0.07362873464773667,
+              -0.2111868238480974,
+              -0.00729608040860108,
+              -0.10417414749110843,
+              -0.03760489850461246,
+              -0.16414610038240696,
+              -0.07669964424006315,
+              -0.1854881216673081,
+              0.0228344763753785,
+              -0.030454361580633194,
+              -0.12401560558939351,
+              -0.0564373415473467,
+              -0.14247497736976822,
+              -0.06008168527218216,
+              -0.019125111886497237,
+              -0.1342139053508895,
+              -0.04569189187784817,
+              -0.025080297453710765,
+              -0.03373777003987133,
+              -0.06050492817315467,
+              -0.0044519023946529845,
+              -0.012668237570615304,
+              -0.061014948435954786,
+              -0.05146044567307628,
+              -0.24157144929936614,
+              -0.015827646573344678,
+              -0.1267248684941329,
+              -0.02864852868734613,
+              -0.009434838865635786,
+              -0.0721090456313438,
+              -0.19224735721019703,
+              0.03209445162999125,
+              -0.22188008065241083,
+              -0.0712134539757936,
+              -0.06840135347656595,
+              -0.039580187391939026,
+              -0.0053172877468914415,
+              -0.23777567759259277,
+              -0.14298677317752184,
+              -0.08140215365136183,
+              -0.24066896902883683,
+              -0.08627137883514546,
+              -0.022548378704060124,
+              -0.05331596818772555,
+              -0.04087041561383842,
+              0.09658847523542113,
+              -0.0013572225946480998,
+              0.0027301850400361927,
+              -0.036581734925824616,
+              -0.07293703949559882,
+              -0.2298116474021783,
+              -0.11282474978950097,
+              -0.030985313234858314,
+              -0.015462722729373102,
+              -0.07778268203168803,
+              -0.17333035058996105,
+              -0.04531220063252617,
+              -0.15359469130311987,
+              -0.12436292495077805,
+              0.012330950301479238,
+              -0.0519465645532573
+            ],
+            "as_good": 0,
+            "runs": 199,
+            "p": 0.005,
+            "p_adjusted": 0.01,
+            "lower_is_better": false,
+            "text": "We shuffled GAD_Total across participants 199 times and re-ran the whole cross-validation each time. Shuffling breaks any real link between predictors and outcome, so the shuffled scores show what chance looks like. A shuffled outcome scored as well as the real one in 0 of 199 runs (p = 0.005; p = 0.010 after correction)."
+          },
+          "paired": null,
+          "validation": {
+            "kind": "cv",
+            "n_total": 48,
+            "n_development": 48,
+            "n_test": 0,
+            "folds": 4,
+            "repeats": 3,
+            "inner_folds": 3,
+            "group": null,
+            "layout": [
+              {
+                "fold": 1,
+                "n_train": 36,
+                "n_test": 12
+              },
+              {
+                "fold": 2,
+                "n_train": 36,
+                "n_test": 12
+              },
+              {
+                "fold": 3,
+                "n_train": 36,
+                "n_test": 12
+              },
+              {
+                "fold": 4,
+                "n_train": 36,
+                "n_test": 12
+              }
+            ],
+            "text": "The 48 participants were split into 4 parts. Each part took one turn as the test set while the model was fitted on the rest, so every prediction was made for someone the model had not seen. The whole procedure was repeated 3 times with different random splits. Within each training portion, the model's settings were chosen with a further 3-fold split, so tuning never saw the test data."
+          },
+          "fold_scores": {
+            "metric": "r2",
+            "metric_label": "R²",
+            "lower_is_better": false,
+            "models": {
+              "Text": [
+                0.9340863744719082,
+                0.8315307302928002,
+                0.9000692677450596,
+                0.8370720382950656,
+                0.9383350358782462,
+                0.8594314587057748,
+                0.8433451624070875,
+                0.8669956459269341,
+                0.750369175579925,
+                0.8233621245943032,
+                0.9037619403937955,
+                0.875851439145177
+              ]
+            },
+            "text": "Each dot is one test fold. The spread shows how much the score depends on which people land in the test part; it is not a confidence interval."
+          },
+          "methods_text": "We used ridge regression to predict GAD_Total from embeddings of reflection from deterministic-synthetic-feature-fixture. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
+        }
       },
       "summary": {
         "analysis_type": "prediction",
@@ -51249,7 +51590,309 @@
         ],
         "notices": [
           "Synthetic data: idealized text features and outcomes generated to relate to them. The result shows what this workflow reports when text carries a strong signal; it is not an empirical finding."
-        ]
+        ],
+        "story": {
+          "outcome": "reflection_score",
+          "task": "regression",
+          "verdict": "supported",
+          "headline": "Text predicted reflection_score better than chance.",
+          "detail": "R² was 0.68 in cross-validation (permutation test, p = 0.010).",
+          "facts": [
+            {
+              "label": "Text · R²",
+              "value": "0.68",
+              "note": null
+            },
+            {
+              "label": "Baseline",
+              "value": "-0.08",
+              "note": "always predicts the average"
+            },
+            {
+              "label": "Permutation test",
+              "value": "p = 0.010",
+              "note": "adjusted for multiple tests"
+            },
+            {
+              "label": "People",
+              "value": "48",
+              "note": null
+            }
+          ],
+          "reference": null,
+          "candidate": "Text",
+          "metric": "r2",
+          "metric_label": "R²",
+          "permutation": {
+            "metric": "r2",
+            "metric_label": "R²",
+            "observed": 0.6869151321525502,
+            "null": [
+              -0.10140607225121823,
+              -0.05225872437264445,
+              -0.02672866195568946,
+              -0.01875447753395698,
+              -0.07588286694343283,
+              -0.14384453010332376,
+              0.00903700190842538,
+              -0.033096654348293786,
+              -0.0016824050041388539,
+              -0.11736469233658964,
+              -0.09752975160852273,
+              0.03103727664862932,
+              -0.01373423666713447,
+              -0.20011099685509204,
+              -0.03969786613866666,
+              -0.052231550967013485,
+              -0.3728169794063434,
+              -0.12591864639201877,
+              -0.06297471642281183,
+              -0.22250273134658438,
+              -0.08954189174921923,
+              -0.06818316960358062,
+              -0.020112900385023558,
+              -0.02685375297116055,
+              -0.04519010045025551,
+              0.04146105519235199,
+              -0.03533881301822439,
+              -0.030381325030093498,
+              0.04916142269360835,
+              -0.16405630993639098,
+              -0.038403381490800026,
+              -0.024029575901600264,
+              -0.08955648963854146,
+              -0.04735098731122034,
+              -0.05865390269372428,
+              0.11395489044092211,
+              -0.22411798958667783,
+              -0.09836230528076473,
+              -0.01456856009442653,
+              -0.006374041581005407,
+              0.03817931061511615,
+              -0.07471784058062392,
+              -0.05044581802320658,
+              -0.06911295168427745,
+              -0.3374702144413655,
+              -0.08427810282468973,
+              -0.18681918137883113,
+              -0.08825543693401672,
+              -0.04661048863830852,
+              -0.30890230588556444,
+              -0.16021459503340085,
+              -0.0452270701560451,
+              -0.05396184781922453,
+              -0.0986968084581985,
+              -0.010118744646509858,
+              -0.10499336696685746,
+              -0.19509143659576123,
+              -0.05418638588005664,
+              -0.17420787592969367,
+              -0.04788674090306766,
+              -0.016255384313515364,
+              -0.1544591439325509,
+              -0.05780495353991455,
+              -0.2355341937382327,
+              -0.11293832268169401,
+              -0.05669929990291389,
+              -0.04112909887191285,
+              -0.11483872362430336,
+              -0.02585595860431189,
+              -0.00904180982333247,
+              -0.20988611037745541,
+              -0.06891552827577607,
+              -0.02762975188367145,
+              -0.15645354170526726,
+              -0.0425195680236361,
+              -0.06119791563052335,
+              -0.05898849851829557,
+              -0.09536917876298912,
+              -0.08270192758887607,
+              -0.14358954341586405,
+              -0.13039478263193494,
+              -0.03373773658699819,
+              -0.2070598679017377,
+              -0.3172116593333929,
+              -0.04951024373954871,
+              -0.058327992710156096,
+              -0.06939057163292506,
+              -0.054382693306423535,
+              -0.04589298503869621,
+              -0.09322798856226222,
+              -0.1658414672892805,
+              0.09191576228864551,
+              -0.1120162939897904,
+              -0.07486681184521715,
+              -0.041942064472690666,
+              -0.01931190213693501,
+              -0.07464946734509259,
+              -0.10585101398609975,
+              -0.13079488103605597,
+              -0.05789557779636145,
+              -0.019563899027161158,
+              -0.07185753998070732,
+              -0.040813345267262546,
+              -0.13204710888345184,
+              -0.07124106934176533,
+              -0.15295343277478723,
+              -0.07129162916321596,
+              -0.008602602878595267,
+              -0.053346407398479956,
+              -0.10231775312111568,
+              -0.0328586540716016,
+              -0.2517799793395197,
+              -0.13176896980008945,
+              -0.05491099822197665,
+              -0.033459641417350916,
+              -0.03318503782110205,
+              -0.07561489262168486,
+              -0.10508203548690775,
+              -0.08383004949726836,
+              -0.10292433995972772,
+              -0.07605122975886736,
+              -0.08166082280843456,
+              -0.10535999932174356,
+              -0.23962394830704148,
+              -0.0063655383534704235,
+              -0.08638125086598958,
+              -0.13274762266355644,
+              -0.13893583923534703,
+              -0.08988931627913765,
+              -0.3560246025406919,
+              -0.12719824406156466,
+              -0.10494360748582299,
+              -0.021000535157179367,
+              -0.06664113233910829,
+              -0.047538011517099577,
+              -0.060277826440736204,
+              -0.13713777049513554,
+              -0.056225672655628944,
+              -0.043071275591734404,
+              -0.07357723259015225,
+              0.06791105258480601,
+              -0.20458467581343154,
+              -0.09834532924382566,
+              -0.15374640799190242,
+              0.011977453432217011,
+              -0.09295446878573266,
+              -0.02113433636381634,
+              -0.18053598079546407,
+              -0.06418206660677939,
+              -0.03756412156065392,
+              -0.09806715074603045,
+              -0.06100170565702934,
+              -0.03255840931159559,
+              -0.16653289733304555,
+              -0.03303723193932573,
+              -0.0643658293710152,
+              -0.06345970584236227,
+              -0.10951983536934051,
+              -0.017420842285194915,
+              -0.019489125577318633,
+              -0.08914460632139742,
+              -0.0583921021661673,
+              -0.12202693046467372,
+              -0.018022438621978054,
+              -0.06963883460366604,
+              -0.0462923655460199,
+              -0.04401550946640431,
+              -0.04463617269210096,
+              -0.2831832478403862,
+              0.00868096633826676,
+              -0.13328742672232607,
+              -0.1278940857849411,
+              -0.010062050665152089,
+              -0.15157990894869489,
+              -0.01831802830428586,
+              -0.23962432096343433,
+              -0.08237752837394408,
+              -0.10369739369011555,
+              -0.47974708385937537,
+              -0.035125096867985706,
+              -0.03923397618545654,
+              -0.027437518596446386,
+              -0.018322933552820775,
+              0.030214440928776343,
+              -0.007680510196691914,
+              0.016763908038716524,
+              -0.0172054722463284,
+              -0.0616489483268976,
+              -0.1953758893611064,
+              -0.04821571526780777,
+              -0.04569267640286223,
+              -0.048906966390112716,
+              -0.06409068581519017,
+              -0.0568202841986678,
+              -0.0789309725505889,
+              -0.0882584943732303,
+              -0.008839367602921255,
+              -0.04425750386373162,
+              -0.03218389593872106
+            ],
+            "as_good": 0,
+            "runs": 199,
+            "p": 0.005,
+            "p_adjusted": 0.01,
+            "lower_is_better": false,
+            "text": "We shuffled reflection_score across participants 199 times and re-ran the whole cross-validation each time. Shuffling breaks any real link between predictors and outcome, so the shuffled scores show what chance looks like. A shuffled outcome scored as well as the real one in 0 of 199 runs (p = 0.005; p = 0.010 after correction)."
+          },
+          "paired": null,
+          "validation": {
+            "kind": "cv",
+            "n_total": 48,
+            "n_development": 48,
+            "n_test": 0,
+            "folds": 4,
+            "repeats": 3,
+            "inner_folds": 3,
+            "group": null,
+            "layout": [
+              {
+                "fold": 1,
+                "n_train": 36,
+                "n_test": 12
+              },
+              {
+                "fold": 2,
+                "n_train": 36,
+                "n_test": 12
+              },
+              {
+                "fold": 3,
+                "n_train": 36,
+                "n_test": 12
+              },
+              {
+                "fold": 4,
+                "n_train": 36,
+                "n_test": 12
+              }
+            ],
+            "text": "The 48 participants were split into 4 parts. Each part took one turn as the test set while the model was fitted on the rest, so every prediction was made for someone the model had not seen. The whole procedure was repeated 3 times with different random splits. Within each training portion, the model's settings were chosen with a further 3-fold split, so tuning never saw the test data."
+          },
+          "fold_scores": {
+            "metric": "r2",
+            "metric_label": "R²",
+            "lower_is_better": false,
+            "models": {
+              "Text": [
+                0.6585678203893193,
+                0.48000464093482476,
+                0.8602709657463858,
+                0.5954082864142505,
+                0.7351216690707048,
+                0.6294299099334058,
+                0.5724391099650531,
+                0.707646877540717,
+                0.4422069962250762,
+                0.7211629830599979,
+                0.8975691933089301,
+                0.5799524068847941
+              ]
+            },
+            "text": "Each dot is one test fold. The spread shows how much the score depends on which people land in the test part; it is not a confidence interval."
+          },
+          "methods_text": "We used ridge regression to predict reflection_score from embeddings of reflection from deterministic-synthetic-feature-fixture. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
+        }
       },
       "summary": {
         "analysis_type": "prediction",
@@ -56287,7 +56930,24 @@
         ],
         "notices": [
           "Synthetic data: idealized text features and outcomes generated to relate to them. The result shows what this workflow reports when text carries a strong signal; it is not an empirical finding."
-        ]
+        ],
+        "story": {
+          "headline": "2 of 2 outcomes were predicted reliably.",
+          "outcomes": [
+            {
+              "outcome": "GAD_Total",
+              "child_id": "c68ea99178a74f6aa6be36595a0844de",
+              "verdict": "supported",
+              "headline": "Text predicted GAD_Total better than chance."
+            },
+            {
+              "outcome": "reflection_score",
+              "child_id": "bdaae3a12f8f4a2ab16b8835869bd25d",
+              "verdict": "supported",
+              "headline": "Text predicted reflection_score better than chance."
+            }
+          ]
+        }
       },
       "summary": {
         "analysis_type": "prediction_experiment",
@@ -61538,7 +62198,340 @@
         ],
         "notices": [
           "Synthetic data: idealized text features and outcomes generated to relate to them. The result shows what this workflow reports when text carries a strong signal; it is not an empirical finding."
-        ]
+        ],
+        "story": {
+          "outcome": "GAD_Total",
+          "task": "regression",
+          "verdict": "supported",
+          "headline": "Covariates + text predicted GAD_Total better than Covariates.",
+          "detail": "R² went from -0.05 to 0.93 on the held-out test set. With Covariates + text, mean absolute error was lower by 4.25 (95% interval 2.88 to 5.56, from a paired bootstrap over test-set participants). Tested with a paired t-test on squared test-set errors: p < 0.001.",
+          "facts": [
+            {
+              "label": "Covariates + text · mean absolute error",
+              "value": "1.30",
+              "note": "Covariates: 5.55"
+            },
+            {
+              "label": "R²",
+              "value": "0.93",
+              "note": "Covariates: -0.05"
+            },
+            {
+              "label": "Baseline",
+              "value": "5.41",
+              "note": "always predicts the average"
+            },
+            {
+              "label": "Paired test",
+              "value": "p < 0.001",
+              "note": null
+            },
+            {
+              "label": "People",
+              "value": "48",
+              "note": null
+            }
+          ],
+          "reference": "Covariates",
+          "candidate": "Covariates + text",
+          "metric": "mae",
+          "metric_label": "mean absolute error",
+          "permutation": {
+            "metric": "mae",
+            "metric_label": "mean absolute error",
+            "observed": 1.301742062064097,
+            "null": [
+              6.258511903336026,
+              6.109621609548913,
+              6.094897586023946,
+              7.014810962955761,
+              5.43127846085241,
+              7.6656233484044565,
+              4.848591924649301,
+              4.911947000425875,
+              6.257587642107403,
+              7.638874055806798,
+              7.441752358035782,
+              6.753600195722503,
+              8.200010391092496,
+              8.141470563977247,
+              8.314522561412447,
+              3.920700354260678,
+              6.959088884641056,
+              5.4035127134158145,
+              7.862301937091999,
+              5.003078226564636,
+              6.772502018435605,
+              5.423438272377699,
+              7.0580497483372255,
+              6.131929964198865,
+              4.673972514715534,
+              6.150830851584342,
+              7.733049490834117,
+              5.710850105298596,
+              9.031934388294342,
+              9.10841902470245,
+              7.866452765020967,
+              6.511781922392758,
+              4.838615878540782,
+              5.54472006845765,
+              6.280819951713891,
+              6.065180239320985,
+              6.139077984770605,
+              6.641677057759164,
+              4.818700360600583,
+              6.648231778595783,
+              7.943234603423085,
+              5.663786573500108,
+              6.480845605113998,
+              5.141677057759164,
+              6.170917064483867,
+              6.658142626970803,
+              5.615288950932307,
+              8.081934388294341,
+              8.036933529055837,
+              6.677103377284325,
+              6.322855894745781,
+              5.807234846839401,
+              6.300173173675804,
+              2.1017339501171586,
+              8.858137230643916,
+              3.3334190247024496,
+              9.51043671061766,
+              6.967489443207858,
+              6.433794908552453,
+              5.246004546790558,
+              5.976643237033037,
+              8.526643237033037,
+              4.9365518131574335,
+              6.414077984770604,
+              3.8424152290608067,
+              7.075173173675804,
+              6.781859088017723,
+              5.06584311034601,
+              7.559412321162004,
+              5.8922113000969984,
+              6.217064998610913,
+              7.620342162665789,
+              8.214153285047223,
+              7.606189228079114,
+              7.04676711156544,
+              6.091307781393939,
+              5.911036762177534,
+              5.214153285047224,
+              4.3751494703132225,
+              6.028968603758667,
+              8.156189228079116,
+              8.380822516531998,
+              8.034164184917675,
+              6.367497518251009,
+              4.7948098462141475,
+              5.6648859333713695,
+              4.993230179327608,
+              7.965263297532199,
+              8.317564743484477,
+              6.167235436067128,
+              5.108864698604028,
+              7.6335065070091375,
+              7.703605555145604,
+              7.22091449966576,
+              7.243350130150688,
+              7.773691768045129,
+              8.760184150277853,
+              8.191470563977248,
+              4.973392432533424,
+              7.437950442697651,
+              6.143024883735765,
+              5.926313929615689,
+              5.924621020321186,
+              4.685291469487521,
+              7.937663791620943,
+              7.184526472369314,
+              5.237501429207877,
+              6.739073547922675,
+              4.008049490834117,
+              5.9851841502778536,
+              7.150830851584343,
+              3.5854421069445466,
+              5.956477629622429,
+              7.856934388294341,
+              4.808343724425829,
+              8.85423532110801,
+              5.043694743674372,
+              7.919069636965805,
+              7.491752358035783,
+              6.9497161575007835,
+              6.39421571785257,
+              4.1439605926946586,
+              6.977402970299139,
+              5.951567936756418,
+              7.36175626899265,
+              5.678518072838915,
+              8.164153285047224,
+              2.9854833937514784,
+              3.112581166332427,
+              9.031934388294342,
+              6.0699754511186725,
+              7.042195467119253,
+              7.089898445262452,
+              6.472411318103938,
+              8.250173173675806,
+              9.39534216266579,
+              6.953881121451977,
+              5.375898076817811,
+              4.8179630548291845,
+              4.88386213378592,
+              6.825528800452588,
+              6.855909998838687,
+              6.816083488655745,
+              6.328127873441145,
+              5.086486860174588,
+              6.735108850001233,
+              7.618604965917876,
+              6.514447261135829,
+              6.284889088059681,
+              8.583506507009139,
+              4.8744371857634645,
+              5.925898076817812,
+              5.367497518251009,
+              6.2898109629557615,
+              6.112581166332428,
+              7.3311273991725345,
+              6.870089602325984,
+              8.726288276215579,
+              8.869069636965806,
+              5.239810962955761,
+              8.380440621574527,
+              5.5490676518951325,
+              7.005452982663666,
+              6.623609466102471,
+              7.192859805702649,
+              8.025173173675805,
+              5.92053970032304,
+              5.543529665641256,
+              8.025173173675805,
+              5.373606451287896,
+              6.115358434711795,
+              5.912014225659344,
+              8.429790598538897,
+              8.669425006239479,
+              6.719806722137883,
+              7.306934388294342,
+              6.599366184553998,
+              10.047855894745782,
+              7.322855894745781,
+              5.409526472369316,
+              7.875830851584343,
+              5.450921564668463,
+              5.976358217069098,
+              7.300173173675805,
+              6.125755551307724,
+              5.099050110441961,
+              7.175618847577383,
+              5.0596216095489135,
+              6.761564252690612,
+              7.693309903699704,
+              6.256634901980694,
+              6.991475960304136,
+              6.892885459102758,
+              6.993537320514165,
+              5.167954942882247,
+              5.40778700019402,
+              8.046767111565439,
+              7.945177084632672,
+              4.694512746049277
+            ],
+            "as_good": 0,
+            "runs": 199,
+            "p": 0.005,
+            "p_adjusted": 0.01,
+            "lower_is_better": true,
+            "text": "We kept the model's test-set predictions fixed and shuffled the real GAD_Total values 199 times. Shuffling breaks any real link between predictors and outcome, so the shuffled scores show what chance looks like. A shuffled outcome scored as well as the real one in 0 of 199 runs (p = 0.005; p = 0.010 after correction)."
+          },
+          "paired": {
+            "metric": "mae",
+            "metric_label": "mean absolute error",
+            "difference": 4.245453955032925,
+            "lower": 2.8824273758713086,
+            "upper": 5.559656879002707,
+            "favours_candidate": true,
+            "interval_excludes_zero": true,
+            "p": 0.0008348303314361897,
+            "p_adjusted": 0.0008348303314361897,
+            "test": "a paired t-test on squared test-set errors",
+            "text": "With Covariates + text, mean absolute error was lower by 4.25 (95% interval 2.88 to 5.56, from a paired bootstrap over test-set participants). Tested with a paired t-test on squared test-set errors: p < 0.001."
+          },
+          "validation": {
+            "kind": "holdout",
+            "n_total": 48,
+            "n_development": 36,
+            "n_test": 12,
+            "folds": 4,
+            "repeats": 3,
+            "inner_folds": 3,
+            "group": null,
+            "layout": [
+              {
+                "fold": 1,
+                "n_train": 27,
+                "n_test": 9
+              },
+              {
+                "fold": 2,
+                "n_train": 27,
+                "n_test": 9
+              },
+              {
+                "fold": 3,
+                "n_train": 27,
+                "n_test": 9
+              },
+              {
+                "fold": 4,
+                "n_train": 27,
+                "n_test": 9
+              }
+            ],
+            "text": "12 of 48 participants (25%) were set aside before anything was fitted. The model was developed on the other 36 using 4-fold cross-validation, repeated 3 times, then evaluated once on the set-aside group. Results shown are from that group. Within each training portion, the model's settings were chosen with a further 3-fold split, so tuning never saw the test data."
+          },
+          "fold_scores": {
+            "metric": "mae",
+            "metric_label": "mean absolute error",
+            "lower_is_better": true,
+            "models": {
+              "Covariates": [
+                4.140123508023773,
+                6.202770516280422,
+                2.7117342581284323,
+                5.308538857949843,
+                4.802701532346604,
+                5.066044993516828,
+                4.700199833333975,
+                3.3870401867412134,
+                4.676564757286436,
+                4.399395578502109,
+                5.364415891755063,
+                3.8174942906923275
+              ],
+              "Covariates + text": [
+                1.411499477979603,
+                2.185579475188356,
+                1.5748404754712728,
+                1.7843952958408462,
+                2.2137438739879878,
+                1.834591310051315,
+                1.6405525888508476,
+                1.523368437433528,
+                1.703005656998457,
+                1.5255988835117646,
+                1.806746757159493,
+                1.5589602626958836
+              ]
+            },
+            "text": "Each dot is one fold of the development cross-validation. The spread shows how much the score depends on which people land in the test part."
+          },
+          "methods_text": "We used ridge regression to test whether age, wave, and embeddings of reflection from deterministic-synthetic-feature-fixture predicted GAD_Total better than age and wave alone. Predictors were standardized using the training data of each fold. A random 25% of participants (n = 12) was held out as a test set. Models were developed on the remaining 36 participants with 4-fold cross-validation, repeated 3 times with different random splits, and evaluated once on the test set. The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was mean absolute error; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; test-set performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. The difference between predictor sets was summarized with a 95% interval and tested with a paired t-test on squared test-set errors. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
+        }
       },
       "summary": {
         "analysis_type": "prediction",
@@ -65602,7 +66595,18 @@
         ],
         "notices": [
           "Synthetic data: idealized text features and outcomes generated to relate to them. The result shows what this workflow reports when text carries a strong signal; it is not an empirical finding."
-        ]
+        ],
+        "story": {
+          "headline": "Covariates + text predicted GAD_Total better than Covariates.",
+          "outcomes": [
+            {
+              "outcome": "GAD_Total",
+              "child_id": "ec0fb3de94684c4f8a14fb8752805a45",
+              "verdict": "supported",
+              "headline": "Covariates + text predicted GAD_Total better than Covariates."
+            }
+          ]
+        }
       },
       "summary": {
         "analysis_type": "prediction_experiment",

@@ -127,18 +127,63 @@ describe("RepresentationComparisonViewer", () => {
 });
 
 describe("ModelingResultViewer", () => {
-  it("organizes authentic saved figures and tables into purpose views", () => {
-    const table = (records: Array<Record<string, string | number>>) => ({
-      rows: records.length,
-      columns: Object.keys(records[0] ?? {}),
-      truncated: false,
-      records,
-    });
-    const detail = {
+  const story = {
+    outcome: "score",
+    task: "regression",
+    verdict: "supported",
+    headline: "Text predicted score better than chance.",
+    detail: "R² was 0.42 in cross-validation (permutation test, p = 0.010).",
+    facts: [{ label: "Text · R²", value: "0.42", note: null }],
+    reference: null,
+    candidate: "Text",
+    metric: "r2",
+    metric_label: "R²",
+    permutation: {
+      metric: "r2",
+      metric_label: "R²",
+      observed: 0.42,
+      null: [-0.1, 0.0, 0.05],
+      as_good: 0,
+      runs: 3,
+      p: 0.01,
+      p_adjusted: 0.01,
+      lower_is_better: false,
+      text: "A shuffled outcome scored as well as the real one in 0 of 3 runs.",
+    },
+    paired: null,
+    validation: {
+      kind: "cv",
+      n_total: 24,
+      n_development: 24,
+      n_test: 0,
+      folds: 4,
+      repeats: 1,
+      inner_folds: 0,
+      group: null,
+      layout: [{ fold: 1, n_train: 18, n_test: 6 }],
+      text: "The 24 participants were split into 4 parts.",
+    },
+    fold_scores: {
+      metric: "r2",
+      metric_label: "R²",
+      lower_is_better: false,
+      models: { Text: [0.4, 0.45] },
+      text: "Each dot is one test fold.",
+    },
+    methods_text: "We used ridge regression to predict score from text embeddings.",
+  };
+  const table = (records: Array<Record<string, string | number>>) => ({
+    rows: records.length,
+    columns: Object.keys(records[0] ?? {}),
+    truncated: false,
+    records,
+  });
+  const outcomeDetail = (id: string, name: string) =>
+    ({
       object: {
-        id: "prediction:1",
+        id,
         kind: "model_result",
-        name: "Experiment · score",
+        name,
         description: "",
         status: "saved",
         parent_id: null,
@@ -148,7 +193,7 @@ describe("ModelingResultViewer", () => {
       },
       analysis_type: "prediction",
       summary: { results: { n_observations: 24 } },
-      settings: { task: "regression", validation_scheme: "kfold" },
+      settings: { task: "regression" },
       provenance: {},
       dependencies: [],
       runtime_limitation: null,
@@ -159,106 +204,72 @@ describe("ModelingResultViewer", () => {
         notices: [],
         related: [],
         sections: [{ title: "Validation scope", description: "", items: ["No final test"] }],
-        figure: { data: [], layout: {} },
-        figures: {
-          observed_vs_predicted: { data: [], layout: {} },
-          permutation_null: { data: [], layout: {} },
-        },
+        figure: null,
+        figures: { observed_vs_predicted: { data: [], layout: {} } },
         tables: {
-          metrics: table([{ model: "Primary", r2: 0.42, mae: 1.2 }]),
+          metrics: table([{ model: "Text", r2: 0.42 }]),
           predictions: table([{ row_id: "P01", observed: 2, prediction: 2.1 }]),
           fold_metrics: table([{ fold: 0, r2: 0.4 }]),
-          inference: table([{ p_value: 0.05, p_adjusted_family: 0.1 }]),
-          permutation_scores: table([{ permutation: 0, score: -0.1 }]),
         },
+        story,
       },
-    } as unknown as ObjectDetailResponse;
-    render(<ObjectViewer detail={detail} onOpenObject={vi.fn()} />);
+    }) as unknown as ObjectDetailResponse;
+
+  it("leads with the answer and keeps evidence, validation, methods and tables in tabs", () => {
+    render(
+      <ObjectViewer
+        detail={outcomeDetail("prediction:1", "Experiment · score")}
+        onOpenObject={vi.fn()}
+      />,
+    );
     expect(
-      screen.getByRole("heading", { name: "Held-out predictive performance" }),
+      screen.getByRole("heading", { name: "Text predicted score better than chance." }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Fold metrics" })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Figure")).toHaveValue("observed_vs_predicted");
-    fireEvent.click(screen.getByRole("button", { name: "Validation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Is it real?" }));
+    expect(screen.getByText(/0 of 3 runs/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "How it was tested" }));
+    expect(screen.getByText("The 24 participants were split into 4 parts.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Predictions" }));
+    expect(screen.getByRole("heading", { name: "Predictions" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Methods text" }));
+    expect(screen.getByText(/We used ridge regression/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Full record" }));
     expect(screen.getByRole("heading", { name: "Fold metrics" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Predictions" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Statistical evidence" }));
-    expect(screen.getByRole("heading", { name: "Saved evidence" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Figure")).toHaveValue("permutation_null");
-    expect(screen.getByRole("heading", { name: "Statistical tests" })).toBeInTheDocument();
   });
 
-  it("updates contextual inspection from an experiment outcome without opening a new result", () => {
+  it("switches between an experiment's outcomes in place", async () => {
     const onOpen = vi.fn();
     const onContext = vi.fn();
+    const loadObject = vi.fn((id: string) => Promise.resolve(outcomeDetail(id, `Two · ${id}`)));
     const detail = {
-      object: {
-        id: "experiment:1",
-        kind: "prediction_experiment",
-        name: "Two target experiment",
-        description: "",
-        status: "saved",
-        parent_id: null,
-        parent_ids: [],
-        search_text: "",
-        revision: 2,
-      },
+      ...outcomeDetail("experiment:1", "Two target experiment"),
       analysis_type: "prediction_experiment",
-      summary: { results: { validation_scope: "all-data cross-validation" } },
-      settings: { evaluation_mode: "all_data_cv", estimator: "linear", estimated_fits: 12 },
-      provenance: {},
-      dependencies: [],
-      runtime_limitation: null,
       view: {
+        ...outcomeDetail("experiment:1", "").view,
         view_type: "prediction_experiment",
-        purpose: "Experiment",
-        metrics: [],
-        notices: [],
-        sections: [],
-        figure: null,
-        figures: { score_a: { data: [], layout: {} }, score_b: { data: [], layout: {} } },
-        tables: {
-          outcomes: {
-            rows: 2,
-            columns: ["outcome", "model", "n", "r2"],
-            truncated: false,
-            records: [
-              { outcome: "score_a", model: "Primary", n: 20, r2: 0.2 },
-              { outcome: "score_b", model: "Primary", n: 19, r2: 0.3 },
-            ],
-          },
+        story: {
+          headline: "2 of 2 outcomes were predicted reliably.",
+          outcomes: [
+            { outcome: "score_a", child_id: "prediction:a", verdict: "supported", headline: "" },
+            { outcome: "score_b", child_id: "prediction:b", verdict: "supported", headline: "" },
+          ],
         },
-        related: [
-          {
-            id: "prediction:a",
-            kind: "model_result",
-            name: "Two target experiment · score_a",
-            description: "",
-            status: "saved",
-            parent_id: "experiment:1",
-            parent_ids: ["experiment:1"],
-            search_text: "",
-            revision: 2,
-            analysis_type: "prediction",
-          },
-          {
-            id: "prediction:b",
-            kind: "model_result",
-            name: "Two target experiment · score_b",
-            description: "",
-            status: "saved",
-            parent_id: "experiment:1",
-            parent_ids: ["experiment:1"],
-            search_text: "",
-            revision: 2,
-            analysis_type: "prediction",
-          },
-        ],
       },
     } as unknown as ObjectDetailResponse;
-    render(<ObjectViewer detail={detail} onOpenObject={onOpen} onSelectContext={onContext} />);
-    fireEvent.click(screen.getByRole("option", { name: /score_b/ }));
+    render(
+      <ObjectViewer
+        detail={detail}
+        source={{ loadObject } as unknown as DataSource}
+        onOpenObject={onOpen}
+        onSelectContext={onContext}
+      />,
+    );
+    expect(screen.getByText("2 of 2 outcomes were predicted reliably.")).toBeInTheDocument();
+    await waitFor(() => expect(loadObject).toHaveBeenCalledWith("prediction:a"));
+    fireEvent.click(screen.getByRole("tab", { name: /score_b/ }));
     expect(onContext).toHaveBeenCalledWith("prediction:b");
+    await waitFor(() => expect(loadObject).toHaveBeenCalledWith("prediction:b"));
     expect(onOpen).not.toHaveBeenCalled();
   });
 });

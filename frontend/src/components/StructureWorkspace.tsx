@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useJobStep } from "../workspace/JobStore";
 import { DataSourceError, type DataSource } from "../services/dataSource";
 import type {
   ObjectDetailResponse,
@@ -57,7 +58,11 @@ export function StructureWorkspace({
   const [runtime, setRuntime] = useState<StructureRuntimeResponse | null>();
   const [representationDetail, setRepresentationDetail] = useState<ObjectDetailResponse | null>();
   const [activeResult, setActiveResult] = useState<ObjectDetailResponse | null>();
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useJobStep(projectInstanceId, "structure", {
+    fit: "Topic discovery",
+    compare: "Topic comparison",
+    stability: "Topic stability check",
+  });
   const [error, setError] = useState("");
   const representations = project.objects.filter(
     (item) => item.kind === "representation" && item.status === "saved",

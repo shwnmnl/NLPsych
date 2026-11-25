@@ -968,3 +968,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Split view: the table fills the height of the map beside it instead of stopping short. */
+.split-view > .pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.split-view > .pane > .table-wrap {
+  flex: 1 1 0;
+  min-height: 430px;
+  max-height: none;
+}

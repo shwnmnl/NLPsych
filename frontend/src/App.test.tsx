@@ -6,13 +6,14 @@ import { LanguageWorkspace } from "./components/LanguageWorkspace";
 import { DraftProvider } from "./workspace/DraftStore";
 import { SavedFigureEditor } from "./components/SavedFigureEditor";
 import { ReportWorkspace } from "./components/ReportWorkspace";
-import { StackWorkspace } from "./components/StackWorkspace";
+import { listRows } from "./components/AreaWorkspace";
 import { StaticFixtureDataSource, type DataSource } from "./services/dataSource";
 import type {
   DatasetReview,
   FigureSpec,
   LanguagePreviewResponse,
   ObservationQuery,
+  ProjectObject,
   WorkspaceBundle,
 } from "./types/contracts";
 import fixture from "./fixtures/static-demo.json";
@@ -217,30 +218,28 @@ function readyPreview(projectRevision = 1): LanguagePreviewResponse {
 }
 
 describe("object workspace", () => {
-  it("opens the only available area block without showing an unnecessary chooser", () => {
-    const onAdd = vi.fn();
-    render(
-      <StackWorkspace
-        area="structure"
-        areaLabel="Structure"
-        panels={[]}
-        activePanelId={null}
-        objects={[]}
-        staticMode={false}
-        renderLocation={() => null}
-        onAdd={onAdd}
-        onActivate={() => undefined}
-        onCollapse={() => undefined}
-        onEnlarge={() => undefined}
-        onRename={() => undefined}
-        onMove={() => undefined}
-        onMoveTo={() => undefined}
-        onRemove={() => undefined}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Open Topic discovery" }));
-    expect(onAdd).toHaveBeenCalledWith({ kind: "activity", activityId: "structure" });
-    expect(screen.queryByLabelText("Find a view or analysis")).not.toBeInTheDocument();
+  it("nests an area's results under their parent and leaves analysis figures with their analysis", () => {
+    const object = (id: string, kind: string, parent: string | null, analysis_type?: string) =>
+      ({
+        id,
+        kind,
+        name: id,
+        description: "",
+        status: "saved",
+        parent_id: parent,
+        parent_ids: parent ? [parent] : [],
+        search_text: "",
+        revision: 1,
+        analysis_type,
+      }) as ProjectObject;
+    const rows = listRows([
+      object("experiment", "model_result", "rep", "prediction_experiment"),
+      object("outcome", "model_result", "experiment", "prediction"),
+      object("figure:outcome:observed", "figure", "outcome", "figure"),
+      object("age", "variable", "dataset"),
+    ]);
+    expect(rows.map((row) => row.object.id)).toEqual(["experiment"]);
+    expect(rows[0].children.map((child) => child.id)).toEqual(["outcome"]);
   });
 
   it("toggles the research sidebar for focused work", async () => {
@@ -500,12 +499,10 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
     await waitFor(() =>
-      expect(document.querySelector(".stack-workspace")).toHaveTextContent("Measures"),
+      expect(document.querySelector("#area-title")).toHaveTextContent("Measures"),
     );
     expect(screen.queryByRole("button", { name: "← New analysis" })).not.toBeInTheDocument();
-    const globalBlocks = document.querySelector(".global-open-blocks");
-    expect(globalBlocks).toHaveTextContent("Structure");
-    expect(globalBlocks).toHaveTextContent("Measures");
+    expect(document.querySelector(".area-index-item.active")).toHaveTextContent("Score a scale");
     await waitFor(() => {
       const { instanceId } = JSON.parse(
         sessionStorage.getItem("nlpsych-focus-project-instance-v1")!,
@@ -519,26 +516,20 @@ describe("object workspace", () => {
     });
   });
 
-  it("opens source-centered Figure Studio and Reports workspaces without generic stack controls", async () => {
+  it("opens Figure Studio and Reports directly, with their saved items listed beside them", async () => {
     const source = fixtureSource();
     render(<App dataSource={source} />);
     await screen.findByRole("heading", { name: "Explore the data" });
     const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
     fireEvent.click(areas.getByRole("button", { name: /Figure Studio/ }));
     await waitFor(() =>
-      expect(document.querySelector(".stack-workspace")).toHaveAttribute(
-        "aria-label",
-        "Figure Studio",
-      ),
+      expect(document.querySelector("#area-title")).toHaveTextContent("Figure Studio"),
     );
-    expect(screen.queryByRole("button", { name: "Add panel" })).not.toBeInTheDocument();
-    expect(document.querySelector(".stack-workspace")).not.toHaveTextContent("No open blocks");
+    expect(document.querySelector(".area-detail")).not.toHaveTextContent("Nothing open");
     fireEvent.click(areas.getByRole("button", { name: /Reports/ }));
-    await waitFor(() =>
-      expect(document.querySelector(".stack-workspace")).toHaveAttribute("aria-label", "Reports"),
-    );
-    expect(screen.queryByRole("button", { name: "Add panel" })).not.toBeInTheDocument();
-    expect(document.querySelector(".stack-workspace")).not.toHaveTextContent("No open blocks");
+    await waitFor(() => expect(document.querySelector("#area-title")).toHaveTextContent("Reports"));
+    expect(document.querySelector(".area-detail")).not.toHaveTextContent("Nothing open");
+    expect(screen.getByRole("button", { name: /New report/ })).toBeInTheDocument();
   });
 
   it("restores distinct Measures and Modeling drafts after navigation, theme change, and remount", async () => {
@@ -641,28 +632,32 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.change(screen.getByLabelText("Find an activity"), { target: { value: "modeling" } });
     fireEvent.click(screen.getByRole("button", { name: "Open Modeling" }));
-    await screen.findByRole("heading", { name: "Predictive modeling" });
-    fireEvent.click(screen.getByText("Choose outcomes"));
+    await screen.findByRole("heading", { name: "New model" });
     fireEvent.click(screen.getByLabelText("Outcome score"));
-    fireEvent.click(screen.getByText("Choose predictor sources"));
+    fireEvent.click(screen.getByText("Add variables"));
     fireEvent.click(screen.getByLabelText("Predictor age"));
     fireEvent.change(screen.getByLabelText("Validation repeats"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(screen.getByLabelText("Validation repeats")).toHaveValue(4);
-    expect(screen.getByText(/Continue draft/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Measures · modified/ }));
+    expect(document.querySelector(".area-index-item.active")).toHaveTextContent("Unsaved settings");
+    const areaNav = () => within(screen.getByRole("navigation", { name: "Research areas" }));
+    fireEvent.click(areaNav().getByRole("button", { name: /^Measures/ }));
     await screen.findByRole("heading", { name: /Measures, reliability/ });
     expect(screen.getByLabelText("Output name")).toHaveValue("restored_mood_score");
     expect(screen.getByLabelText("Maximum missing fraction")).toHaveValue(0.4);
     expect(scaleSpy).not.toHaveBeenCalled();
     mounted.unmount();
     render(<App dataSource={source} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Measures · modified/ }));
+    await screen.findByRole("navigation", { name: "Research areas" });
+    fireEvent.click(areaNav().getByRole("button", { name: /^Measures/ }));
     await screen.findByRole("heading", { name: /Measures, reliability/ });
     expect(screen.getByLabelText("Output name")).toHaveValue("restored_mood_score");
+    expect(document.querySelector(".area-index-item.active")).toHaveTextContent("Unsaved settings");
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     await waitFor(() => expect(screen.getByLabelText("Output name")).toHaveValue("mood_score"));
-    expect(screen.queryByRole("button", { name: /Measures · modified/ })).not.toBeInTheDocument();
+    expect(document.querySelector(".area-index-item.active")).not.toHaveTextContent(
+      "Unsaved settings",
+    );
   });
 
   it("keeps a large variable inventory searchable in the hierarchical Project Library without losing IDs", async () => {
@@ -1043,6 +1038,7 @@ describe("object workspace", () => {
       },
       created_variables: [],
     }));
+    const onOpenResult = vi.fn();
     render(
       <DraftProvider>
         <ModelingWorkspace
@@ -1050,13 +1046,13 @@ describe("object workspace", () => {
           project={(fixture as unknown as WorkspaceBundle).project}
           projectInstanceId="test-project"
           onChanged={async () => undefined}
+          onOpenResult={onOpenResult}
         />
       </DraftProvider>,
     );
-    await screen.findByRole("heading", { name: "Predictive modeling" });
-    fireEvent.click(screen.getByText("Choose outcomes"));
+    await screen.findByRole("heading", { name: "New model" });
     fireEvent.click(screen.getByLabelText("Outcome score"));
-    fireEvent.click(screen.getByText("Choose predictor sources"));
+    fireEvent.click(screen.getByText("Add variables"));
     fireEvent.click(screen.getByLabelText("Predictor age"));
     // Tuning is on by default; the advanced controls refine the search.
     expect(screen.getByRole("checkbox", { name: /Nested hyperparameter tuning/ })).toBeChecked();
@@ -1076,13 +1072,15 @@ describe("object workspace", () => {
       target: { value: "mutual_information" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Run experiment" }));
-    await screen.findByRole("heading", { name: "1-outcome run complete" });
+    // A finished run opens its saved result, which leads with the answer.
+    await waitFor(() => expect(onOpenResult).toHaveBeenCalledWith("experiment-1"));
     expect(source.runModeling).toHaveBeenCalledWith(
       expect.objectContaining({
         outcomes: ["score"],
         task: "regression",
         validation_scheme: "kfold",
-        predictor_sets: [{ name: "Primary", variables: ["age"], representations: [] }],
+        name: "Does age predict score?",
+        predictor_sets: [{ name: "Variables", variables: ["age"], representations: [] }],
         tune: true,
         repeats: 5,
         n_permutations: 200,
@@ -1098,7 +1096,6 @@ describe("object workspace", () => {
         expected_revision: 7,
       }),
     );
-    expect(screen.getByText("0.420")).toBeInTheDocument();
   });
 
   it("compares user-defined feature sets with stable test membership and corrected metric names", async () => {
@@ -1177,9 +1174,8 @@ describe("object workspace", () => {
         />
       </DraftProvider>,
     );
-    await screen.findByRole("heading", { name: "Predictive modeling" });
-    fireEvent.click(screen.getByRole("button", { name: /Compare feature sets/ }));
-    fireEvent.click(screen.getByText("Choose outcomes"));
+    await screen.findByRole("heading", { name: "New model" });
+    fireEvent.click(screen.getByRole("button", { name: /Does text add to what I have/ }));
     fireEvent.click(screen.getByLabelText("Outcome score"));
     fireEvent.click(screen.getByText("Choose covariates"));
     fireEvent.click(screen.getByLabelText("Predictor age"));
@@ -1282,8 +1278,7 @@ describe("object workspace", () => {
         />
       </DraftProvider>,
     );
-    await screen.findByRole("heading", { name: "Predictive modeling" });
-    fireEvent.click(screen.getByText("Choose outcomes"));
+    await screen.findByRole("heading", { name: "New model" });
     fireEvent.click(screen.getByLabelText("Outcome diagnosis"));
     expect(screen.getByLabelText("Modeling task")).toHaveValue("classification");
     expect(screen.getByLabelText("Validation scheme")).toHaveValue("stratified");
@@ -1699,7 +1694,7 @@ describe("object workspace", () => {
       "aria-expanded",
       "false",
     );
-    expect(screen.getByRole("button", { name: "Data workspace" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Data table and map" })).toHaveAttribute(
       "aria-current",
       "true",
     );
@@ -1723,36 +1718,31 @@ describe("object workspace", () => {
     expect(JSON.stringify((fixture as unknown as WorkspaceBundle).figure)).toBe(scientificBefore);
   });
 
-  it("uses persistent per-area Stacks and composes saved-result blocks without computation", async () => {
+  it("lists each area's saved results and remembers the open one per area", async () => {
     const source = fixtureSource();
     const run = vi.spyOn(source, "runModeling");
     render(<App dataSource={source} />);
     await screen.findByRole("heading", { name: "Explore the data" });
-    expect(screen.queryByRole("button", { name: "Focus" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Language Representations/ }));
+    const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
+    fireEvent.click(areas.getByRole("button", { name: /^Language/ }));
     expect(screen.getByRole("heading", { name: "Language", level: 1 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add panel" }));
-    const chooserInput = screen.getByLabelText("Find a view or analysis");
-    fireEvent.change(chooserInput, { target: { value: "PCA projection" } });
-    fireEvent.click(
-      within(chooserInput.closest(".stack-chooser") as HTMLElement).getByRole("button", {
+    const index = within(document.querySelector(".area-index") as HTMLElement);
+    fireEvent.click(index.getByRole("button", { name: /Prepared PCA projection/ }));
+    expect(index.getByRole("button", { name: /Prepared PCA projection/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    fireEvent.click(areas.getByRole("button", { name: /^Modeling/ }));
+    fireEvent.click(areas.getByRole("button", { name: /^Language/ }));
+    expect(
+      within(document.querySelector(".area-index") as HTMLElement).getByRole("button", {
         name: /Prepared PCA projection/,
       }),
-    );
-    expect(
-      screen.getByRole("button", { name: /Move Prepared PCA projection up/ }),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: /Prepared PCA projection$/, expanded: true }),
-    );
-    expect(
-      screen.getByRole("button", { name: /Prepared PCA projection$/, expanded: false }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Close Prepared PCA projection block/ }));
+    ).toHaveAttribute("aria-current", "true");
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("dismisses a draft reminder without discarding the catalog-restorable draft", async () => {
+  it("marks a restored draft in its area list and keeps it resumable from the catalog", async () => {
     const source = fixtureSource();
     const mounted = render(<App dataSource={source} />);
     await screen.findByRole("heading", { name: "Explore the data" });
@@ -1773,9 +1763,11 @@ describe("object workspace", () => {
       }),
     );
     render(<App dataSource={source} />);
-    await screen.findByRole("button", { name: "Dismiss Modeling draft reminder" });
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss Modeling draft reminder" }));
-    expect(screen.queryByRole("button", { name: /Modeling · modified/ })).not.toBeInTheDocument();
+    await screen.findByRole("navigation", { name: "Research areas" });
+    expect(screen.queryByText("Continue draft")).not.toBeInTheDocument();
+    const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
+    fireEvent.click(areas.getByRole("button", { name: /^Modeling/ }));
+    expect(screen.getByRole("button", { name: /New model/ })).toHaveTextContent("Unsaved settings");
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     expect(screen.getByRole("button", { name: "Resume Modeling draft" })).toBeInTheDocument();
   });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useJobStep } from "../workspace/JobStore";
 import type { DataSource } from "../services/dataSource";
 import type {
   AnalysisRunResponse,
@@ -82,7 +83,10 @@ export function MeasuresWorkspace({
   const [preview, setPreview] = useState<AnalysisRunResponse>();
   const [result, setResult] = useState<AnalysisRunResponse>();
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useJobStep(projectInstanceId, "measures", {
+    assessment: "Number of factors",
+    factor: "Factor analysis",
+  });
   async function reload() {
     setReview(await source.loadDatasetReview());
   }

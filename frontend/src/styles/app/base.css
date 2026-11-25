@@ -116,8 +116,8 @@ input::placeholder {
   padding: 27px clamp(18px, 3vw, 44px) 58px;
 }
 
-.stack-panel-body .activity-frame > header h1,
-.stack-panel-body section > .title-row h1 {
+.area-detail .activity-frame > header h1,
+.area-detail section > .title-row h1 {
   font-size: clamp(1.25rem, 2vw, 1.75rem);
 }
 
@@ -467,18 +467,8 @@ input::placeholder {
   background: var(--color-success);
 }
 
-.model-method-grid .card {
-  margin: 0;
-  padding: 17px;
-}
-
 .advanced-modeling-intro .button {
   flex: 0 0 auto;
-}
-
-.model-block-results > div.primary {
-  border-color: var(--color-selected-border);
-  background: var(--color-accent-soft);
 }
 
 @media (max-width: 760px) {
@@ -488,16 +478,6 @@ input::placeholder {
   }
   .model-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .model-outcome-layout,
-  .model-run-preview {
-    grid-template-columns: 1fr;
-  }
-  .model-kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .model-method-grid {
-    grid-template-columns: 1fr;
   }
   .model-result-tabs button {
     flex: 0 0 auto;
@@ -596,15 +576,8 @@ input::placeholder {
     width: 100%;
     justify-content: space-between;
   }
-  .model-figure-toolbar label {
-    width: 100%;
-  }
   .modeling-result-plot {
     min-height: 330px;
-  }
-  .model-outcome-overview,
-  .model-run-success {
-    padding: 15px;
   }
 }
 
@@ -766,20 +739,6 @@ input::placeholder {
   }
   .workspace {
     padding: 18px 12px 38px;
-  }
-  .stack-heading,
-  .stack-panel-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .stack-panel-actions {
-    flex-wrap: wrap;
-  }
-  .stack-panel-actions button {
-    flex: 1;
-  }
-  .panel-identity {
-    white-space: normal;
   }
   .library-header {
     flex-direction: column;

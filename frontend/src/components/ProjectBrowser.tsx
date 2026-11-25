@@ -1,41 +1,26 @@
 import type { ProjectObject } from "../types/contracts";
-import type { AreaStacksState, ResearchArea, StackArea } from "../workspace/types";
-import { areaDefinitions } from "../workspace/areas";
-import { titleFor } from "./StackWorkspace";
+import type { ResearchArea } from "../workspace/types";
+import { areaDefinitions, areaForObject } from "../workspace/areas";
+import { listRows } from "./AreaWorkspace";
 
 interface Props {
   objects: ProjectObject[];
   activeArea: ResearchArea;
-  stacks: AreaStacksState["stacks"];
   onArea: (area: ResearchArea) => void;
-  onPanel: (area: StackArea, id: string) => void;
   onNewAnalysis: () => void;
   mobileOpen: boolean;
 }
 
-export function ProjectBrowser({
-  objects,
-  activeArea,
-  stacks,
-  onArea,
-  onPanel,
-  onNewAnalysis,
-  mobileOpen,
-}: Props) {
-  const visiblePanels = (area: StackArea) =>
-    stacks[area].panels.filter((panel) => panel.location.kind !== "catalog");
-  const openAreas = areaDefinitions
-    .flatMap((area) => (area.id === "library" ? [] : [{ ...area, id: area.id as StackArea }]))
-    .filter((area) => visiblePanels(area.id).length > 0);
+export function ProjectBrowser({ objects, activeArea, onArea, onNewAnalysis, mobileOpen }: Props) {
+  const count = (area: ResearchArea) =>
+    area === "library" || area === "working-data"
+      ? 0
+      : listRows(objects.filter((object) => areaForObject(object) === area)).length;
   return (
     <nav
       className={`browser area-browser ${mobileOpen ? "mobile-open" : ""}`}
       aria-label="Research areas"
     >
-      <div className="browser-heading">
-        <strong>Research areas</strong>
-        <span className="chip">Stack</span>
-      </div>
       <button className="sidebar-new-analysis" onClick={onNewAnalysis}>
         <span aria-hidden="true">＋</span>
         <span>
@@ -58,49 +43,9 @@ export function ProjectBrowser({
               <strong>{area.label}</strong>
               <small>{area.description}</small>
             </span>
-            {area.id !== "library" && <b>{visiblePanels(area.id as StackArea).length || ""}</b>}
+            {count(area.id) > 0 && <b title={`${count(area.id)} saved`}>{count(area.id)}</b>}
           </button>
         ))}
-      </div>
-      {openAreas.length > 0 && (
-        <section className="open-blocks global-open-blocks" aria-labelledby="open-blocks-title">
-          <div id="open-blocks-title" className="nav-head">
-            Open panels{" "}
-            <span>
-              {openAreas.reduce((total, area) => total + visiblePanels(area.id).length, 0)}
-            </span>
-          </div>
-          {openAreas.map((area) => (
-            <div className="open-block-group" key={area.id}>
-              <button className="open-block-area" onClick={() => onArea(area.id)}>
-                {area.label}
-                <span>{visiblePanels(area.id).length}</span>
-              </button>
-              {visiblePanels(area.id).map((panel) => (
-                <button
-                  key={panel.id}
-                  className={
-                    activeArea === area.id && panel.id === stacks[area.id].activePanelId
-                      ? "active"
-                      : ""
-                  }
-                  onClick={() => onPanel(area.id, panel.id)}
-                  aria-current={
-                    activeArea === area.id && panel.id === stacks[area.id].activePanelId
-                      ? "true"
-                      : undefined
-                  }
-                >
-                  <span aria-hidden="true">{panel.collapsed ? "▸" : "▾"}</span>
-                  <span>{panel.displayTitle || titleFor(panel.location, objects)}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </section>
-      )}
-      <div className="browser-note">
-        Open panels and unsaved settings are saved in the project file.
       </div>
     </nav>
   );

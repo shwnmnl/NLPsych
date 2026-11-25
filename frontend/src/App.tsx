@@ -26,7 +26,9 @@ import { ActivityCatalog } from "./components/ActivityCatalog";
 import { ActivityFrame } from "./components/ActivityFrame";
 import { VariablesInventory } from "./components/VariablesInventory";
 import { ObjectViewer } from "./components/ObjectViewer";
-import { StackWorkspace } from "./components/StackWorkspace";
+import { AreaWorkspace } from "./components/AreaWorkspace";
+import { JobTray } from "./components/JobTray";
+import { JobProvider, useJobs } from "./workspace/JobStore";
 import { DocumentationHub } from "./documentation/DocumentationHub";
 import { DraftProvider, useDraftStore } from "./workspace/DraftStore";
 import {
@@ -44,12 +46,7 @@ import {
   addPanel,
   emptyAreaStacks,
   locationKey,
-  movePanel,
-  movePanelToIndex,
   removePanel,
-  renamePanel,
-  togglePanel,
-  togglePanelEnlarged,
   validAreaStacks,
 } from "./workspace/composition";
 import {
@@ -243,6 +240,7 @@ function Acquisition({
 
 function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
   const drafts = useDraftStore();
+  const jobs = useJobs();
   const [bundle, setBundle] = useState<WorkspaceBundle | null>();
   const [figure, setFigure] = useState<FigureResponse | null>(null);
   const [error, setError] = useState("");
@@ -939,16 +937,6 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     observations.find((item) => item.id === selectedId) ??
     (selectedCache?.id === selectedId ? selectedCache : undefined);
   const effectiveView: View = figure ? view : "table";
-  const currentDrafts = Object.values(drafts.records[projectInstanceId] ?? {}).filter(
-    (item) => item && item.status !== "pristine",
-  );
-  const reminderKey = (draft: (typeof currentDrafts)[number]) =>
-    draft ? `activity:${draft.activityId}:${draft.status}:${draft.updatedAt}` : "";
-  // The read-only demo cannot run anything, so it never offers to continue a draft.
-  const reminderDrafts =
-    dataSource.mode === "static"
-      ? []
-      : currentDrafts.filter((draft) => draft && !dismissedReminders.includes(reminderKey(draft)));
   const activeArea = areaStacks.activeArea;
   const currentStack = activeArea === "library" ? null : areaStacks.stacks[activeArea];
   function updateStack(
@@ -973,7 +961,16 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
         reports: "report",
       } as const
     )[area];
-    if (area === "figures" || area === "reports") return { kind: "activity", activityId: activity };
+    if (area === "reports") {
+      // Reopen the newest saved report; the builder is one click away in the list.
+      const latest = [...bundle!.project.objects]
+        .reverse()
+        .find((item) => item.kind === "report" && item.status !== "archived");
+      return latest
+        ? { kind: "report", objectId: latest.id }
+        : { kind: "activity", activityId: activity };
+    }
+    if (area === "figures") return { kind: "activity", activityId: activity };
     const availability = activityById(activity).availability(bundle!.project, dataSource.mode);
     if (availability.enabled) return { kind: "activity", activityId: activity };
     const object = bundle!.project.objects.find(
@@ -1382,6 +1379,11 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
       distinctParticipants: bundle.observations.distinct_participants,
     };
   const areaLabel = areaDefinitions.find((area) => area.id === activeArea)?.label ?? "Workspace";
+  const runningActivities = new Set(
+    Object.values(jobs.running)
+      .filter((job) => job.scope.startsWith(`${projectInstanceId}:`))
+      .map((job) => job.activityId),
+  );
   const stackObjects =
     activeArea === "library"
       ? []
@@ -1416,6 +1418,15 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
         <span className="top-divider" />
         <div className="project-name">{bundle.project.name}</div>
         <div className="top-actions">
+          <JobTray
+            projectInstanceId={projectInstanceId}
+            drafts={drafts.records}
+            onOpen={(activityId, resultId) =>
+              resultId && bundle.project.objects.some((item) => item.id === resultId)
+                ? openObject(resultId)
+                : openActivity(activityId)
+            }
+          />
           <button
             className="button primary new-analysis-button"
             aria-label="New analysis"
@@ -1470,53 +1481,32 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
             : "Synthetic example only. Nothing is uploaded or computed."}
         </span>
       </div>
-      {(reminderDrafts.length > 0 ||
-        (resumeObject &&
-          activeObject !== resumeObject &&
-          !dismissedReminders.includes(`figure:${resumeObject}`))) && (
-        <div className="resume-banner">
-          <strong>Continue draft</strong>
-          {reminderDrafts.map(
-            (draft) =>
-              draft && (
-                <span className="resume-item" key={draft.activityId}>
-                  <button className="button small" onClick={() => openActivity(draft.activityId)}>
-                    {activityById(draft.activityId).title} · {draft.status}
+      {resumeObject &&
+        activeObject !== resumeObject &&
+        !dismissedReminders.includes(`figure:${resumeObject}`) && (
+          <div className="resume-banner">
+            <strong>Continue draft</strong>
+            {resumeObject &&
+              activeObject !== resumeObject &&
+              !dismissedReminders.includes(`figure:${resumeObject}`) && (
+                <span className="resume-item">
+                  <button className="button small" onClick={() => openObject(resumeObject)}>
+                    Figure draft
                   </button>
                   <button
                     className="dismiss-reminder"
-                    aria-label={`Dismiss ${activityById(draft.activityId).title} draft reminder`}
-                    title="Dismiss reminder; draft remains available"
+                    aria-label="Dismiss figure draft reminder"
+                    title="Dismiss reminder; figure remains available"
                     onClick={() =>
-                      setDismissedReminders((current) => [...current, reminderKey(draft)])
+                      setDismissedReminders((current) => [...current, `figure:${resumeObject}`])
                     }
                   >
                     ×
                   </button>
                 </span>
-              ),
-          )}
-          {resumeObject &&
-            activeObject !== resumeObject &&
-            !dismissedReminders.includes(`figure:${resumeObject}`) && (
-              <span className="resume-item">
-                <button className="button small" onClick={() => openObject(resumeObject)}>
-                  Figure draft
-                </button>
-                <button
-                  className="dismiss-reminder"
-                  aria-label="Dismiss figure draft reminder"
-                  title="Dismiss reminder; figure remains available"
-                  onClick={() =>
-                    setDismissedReminders((current) => [...current, `figure:${resumeObject}`])
-                  }
-                >
-                  ×
-                </button>
-              </span>
-            )}
-        </div>
-      )}
+              )}
+          </div>
+        )}
       {status && (
         <div className="status global-status" role="status">
           {status}
@@ -1528,22 +1518,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
         <ProjectBrowser
           objects={bundle.project.objects}
           activeArea={activeArea}
-          stacks={areaStacks.stacks}
           onArea={switchArea}
-          onPanel={(area, id) => {
-            const panel = areaStacks.stacks[area].panels.find((item) => item.id === id);
-            if (!panel) return;
-            setContextSelection(undefined);
-            setAreaStacks((current) => ({
-              ...current,
-              activeArea: area,
-              stacks: { ...current.stacks, [area]: { ...current.stacks[area], activePanelId: id } },
-            }));
-            setLocation(panel.location);
-            if ("objectId" in panel.location && panel.location.objectId)
-              setActiveObject(panel.location.objectId);
-            setMobileOpen(false);
-          }}
           onNewAnalysis={openCatalog}
           mobileOpen={mobileOpen}
         />
@@ -1558,11 +1533,10 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
             />
           ) : (
             currentStack && (
-              <StackWorkspace
+              <AreaWorkspace
                 area={activeArea}
                 areaLabel={areaLabel}
-                panels={currentStack.panels}
-                activePanelId={currentStack.activePanelId}
+                active={activePanel?.location}
                 objects={stackObjects}
                 staticMode={dataSource.mode === "static"}
                 draftStatuses={Object.fromEntries(
@@ -1571,32 +1545,22 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
                     record?.status,
                   ]),
                 )}
+                runningActivities={runningActivities}
+                defaultObjectId={bundle.project.default_object_id}
                 renderLocation={renderLocation}
-                onAdd={(target) => navigate(target)}
-                onActivate={(id) => {
-                  const panel = currentStack.panels.find((item) => item.id === id);
+                onOpen={(target) => {
                   setContextSelection(undefined);
-                  updateStack(activeArea, (current) => ({ ...current, activePanelId: id }));
-                  if (panel) {
-                    setLocation(panel.location);
-                    if ("objectId" in panel.location && panel.location.objectId)
-                      setActiveObject(panel.location.objectId);
+                  if ("objectId" in target && target.objectId) {
+                    const object = bundle.project.objects.find(
+                      (item) => item.id === target.objectId,
+                    );
+                    if (object && target.kind !== "explore") {
+                      openObject(object.id);
+                      return;
+                    }
                   }
+                  navigate(target, activeArea);
                 }}
-                onCollapse={(id) => updateStack(activeArea, (current) => togglePanel(current, id))}
-                onEnlarge={(id) =>
-                  updateStack(activeArea, (current) => togglePanelEnlarged(current, id))
-                }
-                onRename={(id, title) =>
-                  updateStack(activeArea, (current) => renamePanel(current, id, title))
-                }
-                onMove={(id, direction) =>
-                  updateStack(activeArea, (current) => movePanel(current, id, direction))
-                }
-                onMoveTo={(id, index) =>
-                  updateStack(activeArea, (current) => movePanelToIndex(current, id, index))
-                }
-                onRemove={(id) => updateStack(activeArea, (current) => removePanel(current, id))}
               />
             )
           )}
@@ -1621,7 +1585,9 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
 export default function App({ dataSource = defaultDataSource }: { dataSource?: DataSource }) {
   return (
     <DraftProvider>
-      <WorkspaceApp dataSource={dataSource} />
+      <JobProvider>
+        <WorkspaceApp dataSource={dataSource} />
+      </JobProvider>
     </DraftProvider>
   );
 }

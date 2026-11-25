@@ -535,6 +535,7 @@ class ObjectsMixin:
         figure = None
         figures = {}
         notices = [runtime_limitation] if runtime_limitation else []
+        story = None
         purposes = {
             "dataset": "Source and working-data coverage",
             "variable": "Variable metadata, coverage, and lineage",
@@ -972,6 +973,17 @@ class ObjectsMixin:
                             "Stored coordinates could not be safely aligned to source rows; no map is shown."
                         )
             elif analysis_type in {"prediction", "prediction_experiment"}:
+                from nlpsych_web.service.modeling_story import experiment_story, prediction_story
+
+                try:
+                    story = (
+                        prediction_story(project, saved)
+                        if analysis_type == "prediction"
+                        else experiment_story(project, saved)
+                    )
+                except (KeyError, TypeError, ValueError, IndexError):
+                    # An unusual saved layout keeps its tables; only the summary is skipped.
+                    story = None
                 validation = str(
                     result.results.get(
                         "validation_scope", settings.get("validation_scope", "cross-validation")
@@ -1228,4 +1240,5 @@ class ObjectsMixin:
             figures=figures,
             related=related[:24],
             notices=[notice for notice in notices if notice],
+            story=story,
         )
