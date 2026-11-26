@@ -251,3 +251,19 @@ def test_modeling_results_lead_with_a_plain_language_story():
     experiment = stories["Does text predict anxiety and reflection?"]
     assert experiment["headline"] == "2 of 2 outcomes were predicted reliably."
     assert [item["outcome"] for item in experiment["outcomes"]] == ["GAD_Total", "reflection_score"]
+
+
+def test_topic_solutions_read_answer_first_with_their_checks_attached():
+    from nlpsych_web.service import WebProjectService
+
+    service = WebProjectService.prepared_demo()
+    project = service._require_project()
+    solution = next(item for item in project.analyses.values() if item.analysis_type == "structure")
+    story = service.object_detail(solution.id).view.story
+    assert story["headline"].startswith("The 48 responses fall into three topics")
+    assert story["stability"]["stable"] == 3
+    assert story["search"]["same_sizes"] == [2, 4, 5, 8, 10]
+    assert story["topics"][0]["quotes"]
+    assert "BERTopic" in story["methods_text"]
+    view = service.object_detail(solution.id).view
+    assert "annotations" in view.tables  # researcher names still reach the page

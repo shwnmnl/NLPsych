@@ -276,7 +276,7 @@ describe("ModelingResultViewer", () => {
 });
 
 describe("StructureResultViewer", () => {
-  it("keeps raw memberships visible and saves interpretation separately", async () => {
+  it("shows topics as cards and saves a researcher's name without changing memberships", async () => {
     const annotateTopic = vi.fn().mockResolvedValue(null);
     const onChanged = vi.fn().mockResolvedValue(undefined);
     const table = (records: Array<Record<string, string | number | boolean>>) => ({
@@ -312,6 +312,41 @@ describe("StructureResultViewer", () => {
         sections: [],
         figure: { data: [{ name: "Topic 0", x: [0], y: [1], marker: {} }], layout: {} },
         figures: {},
+        story: {
+          n: 3,
+          noise: 0,
+          k: 2,
+          fitted_size: 2,
+          verdict: "untested",
+          headline: "The 3 responses fall into two topics. Stability has not been checked yet.",
+          detail: "",
+          facts: [],
+          topics: [
+            {
+              topic_id: 0,
+              count: 2,
+              share: 2 / 3,
+              terms: ["alpha", "beta"],
+              quotes: ["alpha narrative"],
+              separation: null,
+              separation_label: null,
+              stability: null,
+            },
+            {
+              topic_id: 1,
+              count: 1,
+              share: 1 / 3,
+              terms: ["gamma"],
+              quotes: [],
+              separation: null,
+              separation_label: null,
+              stability: null,
+            },
+          ],
+          stability: null,
+          search: null,
+          methods_text: "",
+        },
         tables: {
           topics: table([
             { topic_id: 0, count: 2, top_terms: "alpha, beta" },
@@ -340,12 +375,12 @@ describe("StructureResultViewer", () => {
         onOpenObject={vi.fn()}
       />,
     );
-    expect(screen.getByText("Raw ID 0 · 2 documents")).toBeInTheDocument();
-    expect(screen.getByText("alpha narrative")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Researcher topic name"), {
-      target: { value: "Reflective accounts" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save annotation" }));
+    expect(screen.getByText(/two topics/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Topic 0/ })).toBeInTheDocument();
+    expect(screen.getAllByText("alpha narrative").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Name this topic" })[0]);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Reflective accounts" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(annotateTopic).toHaveBeenCalledWith("structure:1", 0, "Reflective accounts", "", 9),
     );

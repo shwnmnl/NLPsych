@@ -323,3 +323,359 @@
     width: 100%;
   }
 }
+
+/* ---- Topic solution page --------------------------------------------------------------- */
+
+.structure-topics {
+  display: grid;
+  gap: 12px;
+}
+
+.structure-topics h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.topic-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.topic-card.active {
+  border-color: var(--topic);
+  box-shadow: 0 0 0 1px var(--topic);
+}
+
+.topic-card.noise {
+  background: var(--color-surface-subtle);
+}
+
+.topic-card-select {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.topic-card-select i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--topic);
+}
+
+.topic-card-select strong {
+  font-size: 1rem;
+}
+
+.topic-card-select small {
+  grid-column: 2;
+  color: var(--color-text-muted);
+}
+
+.topic-size-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-subtle);
+}
+
+.topic-size-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--topic);
+}
+
+.topic-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.topic-terms span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-surface-subtle);
+  font-size: 0.78rem;
+}
+
+.topic-quotes {
+  display: grid;
+  gap: 6px;
+}
+
+.topic-quotes blockquote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--topic);
+  color: var(--color-text);
+  font-size: 0.84rem;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.topic-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topic-badges span {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.topic-badges .good {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.topic-badges .info {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.topic-badges .warn {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.topic-badges .bad {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.topic-name-button {
+  justify-self: start;
+  align-self: flex-start;
+  font-size: 0.84rem;
+}
+
+.topic-name-form {
+  display: grid;
+  gap: 8px;
+}
+
+.topic-name-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.topic-name-form textarea {
+  min-height: 60px;
+}
+
+.topic-name-form > div {
+  display: flex;
+  gap: 8px;
+}
+
+.structure-doc-list {
+  height: 400px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.structure-doc-list > div {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.structure-doc-list i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+}
+
+.structure-doc-list p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.structure-doc-list small {
+  color: var(--color-text-muted);
+}
+
+.structure-more > summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.structure-more[open] {
+  display: grid;
+  gap: 8px;
+}
+
+.structure-robust {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.structure-robust-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 2fr auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.structure-robust-row > span:first-child {
+  font-weight: 600;
+}
+
+.structure-runs {
+  display: flex;
+  gap: 4px;
+}
+
+.structure-runs i {
+  flex: 1 1 0;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.structure-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 170px;
+  padding: 12px 16px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.structure-sizes > div {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.structure-sizes span {
+  width: 70%;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-selected-border);
+}
+
+.structure-sizes .current span {
+  background: var(--color-accent);
+}
+
+.structure-sizes small,
+.structure-sizes b {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.structure-sizes .current b {
+  color: var(--color-text-strong);
+}
+
+.structure-crosswalk td,
+.structure-crosswalk th {
+  text-align: center;
+}
+
+.structure-crosswalk th[scope="row"],
+.structure-crosswalk thead th:first-child {
+  text-align: left;
+}
+
+.structure-crosswalk td span {
+  display: block;
+  padding: 8px 0;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.structure-changes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.structure-changes li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.structure-changes b {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.structure-changes b.good {
+  color: var(--color-success);
+}
+
+.structure-changes b.warn {
+  color: var(--color-warning);
+}
+
+.structure-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.structure-steps li {
+  display: grid;
+  gap: 2px;
+}
+
+.structure-steps li small {
+  color: var(--color-text-muted);
+}
+
+.structure-steps li.running strong {
+  color: var(--color-accent);
+}
+
+.structure-pair {
+  max-width: 820px;
+}

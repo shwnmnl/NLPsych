@@ -108,7 +108,14 @@ export interface ObjectDetailResponse {
     >;
     related: ProjectObject[];
     notices: string[];
-    story?: ModelingStory | ExperimentStory | ScaleStory | StructureCheckStory | null;
+    story?:
+      | ModelingStory
+      | ExperimentStory
+      | ScaleStory
+      | StructureCheckStory
+      | TopicStory
+      | TopicComparisonStory
+      | null;
   };
   summary: Record<string, unknown>;
   settings: Record<string, unknown>;
@@ -826,6 +833,70 @@ export interface StructureCheckStory {
     }>;
   } | null;
   methods_text: string;
+}
+export interface TopicStability {
+  mean: number | null;
+  minimum: number | null;
+  reruns: number[];
+  evaluated: number;
+}
+export interface TopicStory {
+  n: number;
+  noise: number;
+  k: number;
+  fitted_size: number | null;
+  verdict: "ready" | "check" | "untested";
+  headline: string;
+  detail: string;
+  facts: StoryFact[];
+  topics: Array<{
+    topic_id: number;
+    count: number;
+    share: number;
+    terms: string[];
+    quotes: string[];
+    separation: number | null;
+    separation_label: string | null;
+    stability: TopicStability | null;
+  }>;
+  stability: {
+    analysis_id: string;
+    runs: number;
+    kinds: string[];
+    kind_text: string;
+    topics: Record<string, TopicStability>;
+    stable: number;
+    mean: number | null;
+    text: string;
+  } | null;
+  search: {
+    analysis_id: string;
+    rows: Array<{
+      size: number;
+      topics: number | null;
+      topics_min: number;
+      topics_max: number;
+      unassigned: number | null;
+      agreement: number | null;
+    }>;
+    fitted_size: number | null;
+    same_sizes: number[];
+    text: string;
+  } | null;
+  methods_text: string;
+}
+export interface TopicComparisonStory {
+  reference: { id: string; name: string };
+  candidate: { id: string; name: string };
+  headline: string;
+  facts: StoryFact[];
+  rows: number[];
+  columns: number[];
+  counts: number[][];
+  kept: number[];
+  merged: number[];
+  split: number[];
+  changed: number;
 }
 export interface ExperimentStory {
   headline: string;

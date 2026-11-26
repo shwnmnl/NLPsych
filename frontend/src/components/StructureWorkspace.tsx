@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useJobStep } from "../workspace/JobStore";
 import { DataSourceError, type DataSource } from "../services/dataSource";
 import type {
@@ -10,7 +10,7 @@ import type {
 import { useActivityDraft } from "../workspace/DraftStore";
 import { draftDefaults, type StructureDraft } from "../workspace/types";
 import { StructureResultViewer } from "./StructureResultViewer";
-import { TopicSolutionSearch } from "./TopicSolutionSearch";
+import { chooseTopicSize, stabilityRequest, type SizeSearchRow } from "./structureRuns";
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -63,6 +63,14 @@ export function StructureWorkspace({
     compare: "Topic comparison",
     stability: "Topic stability check",
   });
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+  const [chosenSize, setChosenSize] = useState("");
   const [error, setError] = useState("");
   const representations = project.objects.filter(
     (item) => item.kind === "representation" && item.status === "saved",
@@ -72,16 +80,6 @@ export function StructureWorkspace({
       item.kind === "structure" &&
       item.analysis_type === "structure" &&
       !["stale", "archived"].includes(item.status),
-  );
-  const comparisons = project.objects.filter(
-    (item) =>
-      item.analysis_type === "structure_comparison" && !["stale", "archived"].includes(item.status),
-  );
-  const savedResults = project.objects.filter(
-    (item) =>
-      ["structure", "structure_comparison", "structure_stability"].includes(
-        item.analysis_type ?? "",
-      ) && !["stale", "archived"].includes(item.status),
   );
   useEffect(() => {
     if (source.mode === "local")
@@ -184,10 +182,7 @@ export function StructureWorkspace({
     (representationDetail?.view.metrics ?? []).map((item) => [item.label, item.value]),
   );
   const verified = representationDetail?.provenance.verification_status === "verified";
-  const documentCount = Number(
-    (representationDetail?.view.metrics ?? []).find((item) => item.label === "Observations")
-      ?.value ?? 0,
-  );
+  const documentCount = Number(metrics.Observations ?? 0);
   // Mirrors default_min_cluster_size in nlpsych/structure/topic_model.py.
   const automaticMinClusterSize = documentCount
     ? Math.min(50, Math.max(5, Math.round(0.02 * documentCount)))
@@ -210,58 +205,90 @@ export function StructureWorkspace({
     calculate_probabilities: true,
     random_state: values.seed,
   };
-  const equivalent = solutions.find(
-    (item) =>
-      item.computation_identity?.project_data_hash === project.data_hash &&
-      item.computation_identity?.source_representation_id === values.representationId &&
-      canonical(item.computation_identity?.settings) === canonical(effectiveSettings),
-  );
-  const documents = Number(metrics.Observations ?? 0);
+  const equivalent = values.autoSize
+    ? undefined
+    : solutions.find(
+        (item) =>
+          item.computation_identity?.project_data_hash === project.data_hash &&
+          item.computation_identity?.source_representation_id === values.representationId &&
+          canonical(item.computation_identity?.settings) === canonical(effectiveSettings),
+      );
   const dimensions = Number(metrics.Dimensions ?? 0);
   const preflight = [
-    !values.representationId ? "Choose a saved representation." : "",
+    !values.representationId ? "Choose a saved text representation." : "",
     representationDetail && !verified
       ? "This representation has not been verified yet; preview-only representations cannot be used for topics."
       : "",
     runtime && !runtime.bertopic_available ? "BERTopic is unavailable in this runtime." : "",
     runtime && !runtime.hdbscan_available ? "HDBSCAN is unavailable in this runtime." : "",
     values.reducer === "umap" && runtime && !runtime.umap_available
-      ? "UMAP is not installed. Choose PCA instead, or install UMAP."
+      ? "UMAP is not installed. Choose PCA under Change settings, or install UMAP."
       : "",
-    documents > 0 && documents < 4 ? "At least four eligible texts are required." : "",
-    documents > 0 && (values.minClusterSize ?? 0) > documents
-      ? "Minimum cluster size cannot exceed eligible documents."
+    documentCount > 0 && documentCount < 4 ? "At least four texts are needed." : "",
+    !values.autoSize && documentCount > 0 && (values.minClusterSize ?? 0) > documentCount
+      ? "The smallest topic size cannot exceed the number of texts."
       : "",
-    dimensions > 0 && values.dimensions > Math.min(documents, dimensions)
-      ? "Reducer dimensions exceed the representation/sample bound."
+    dimensions > 0 && values.dimensions > Math.min(documentCount, dimensions)
+      ? "Too many reduction dimensions for this representation."
       : "",
   ].filter(Boolean);
 
   async function discover(runAgain = false) {
     if (equivalent && !runAgain) {
-      await loadResult(equivalent.id);
+      onOpenResult(equivalent.id);
       return;
     }
-    setBusy("fit");
     setError("");
+    setChosenSize("");
     draft.mark("running");
+    const baseSpec: StructureRunSpec = {
+      representation_id: values.representationId,
+      name: `Topics · ${representationDetail?.object.name ?? "representation"}`,
+      ...effectiveSettings,
+      ngram_range: [1, values.ngramMax],
+      expected_revision: project.revision,
+    };
     try {
-      const spec: StructureRunSpec = {
-        representation_id: values.representationId,
-        name: `Topics · ${representationDetail?.object.name ?? "representation"}`,
-        ...effectiveSettings,
-        ngram_range: [1, values.ngramMax],
-        expected_revision: project.revision,
-      };
-      const response = await source.runStructure(spec);
-      if (response?.analysis_id) {
-        await onChanged();
-        draft.discard();
-        await loadResult(response.analysis_id);
+      let spec = baseSpec;
+      if (values.autoSize) {
+        setBusy("fit:search");
+        const search = await source.searchStructure({
+          ...baseSpec,
+          hdbscan_min_cluster_size: null,
+          name: `Topic size search · ${representationDetail?.object.name ?? "representation"}`,
+        });
+        const rows = (search?.tables.summary?.records ?? []) as unknown as SizeSearchRow[];
+        const choice = chooseTopicSize(rows);
+        if (!choice) throw new Error("The size search found no usable topic size.");
+        setChosenSize(choice.reason);
+        spec = {
+          ...baseSpec,
+          hdbscan_min_cluster_size: choice.size,
+          expected_revision: search?.project.revision ?? baseSpec.expected_revision,
+        };
       }
+      setBusy("fit:model");
+      const fitted = await source.runStructure(spec);
+      const fitId = fitted?.analysis_id;
+      if (!fitId) throw new Error("The topic fit returned no saved result.");
+      if (values.checkStability) {
+        setBusy("fit:stability");
+        await source.runStructureStability(
+          stabilityRequest(fitId, {
+            seed: values.seed,
+            runs: values.stabilityRuns,
+            kind: values.stabilityKind,
+            revision: fitted.project.revision,
+          }),
+        );
+      }
+      await onChanged();
+      draft.discard();
+      if (mounted.current) onOpenResult(fitId);
     } catch (reason) {
       setError(structureError(reason));
       draft.mark("error");
+      await onChanged().catch(() => undefined);
     } finally {
       setBusy("");
     }
@@ -274,15 +301,16 @@ export function StructureWorkspace({
       const response = await source.compareStructures({
         reference_id: values.referenceId,
         candidate_id: values.candidateId,
-        name: "Saved topic solution comparison",
+        name: `${solutions.find((item) => item.id === values.referenceId)?.name ?? "Topics"} vs ${solutions.find((item) => item.id === values.candidateId)?.name ?? "topics"}`.slice(
+          0,
+          120,
+        ),
         minimum_jaccard: 0,
         expected_revision: project.revision,
       });
-      if (response?.analysis_id) {
-        await onChanged();
-        draft.discard();
-        await loadResult(response.analysis_id);
-      }
+      await onChanged();
+      draft.discard();
+      if (response?.analysis_id && mounted.current) onOpenResult(response.analysis_id);
     } catch (reason) {
       setError(structureError(reason));
       draft.mark("error");
@@ -295,21 +323,17 @@ export function StructureWorkspace({
     setError("");
     draft.mark("running");
     try {
-      const response = await source.runStructureStability({
-        analysis_id: values.referenceId,
-        name: "Two-seed topic sensitivity",
-        reruns: [
-          { kind: "seed", random_state: values.seed + 1, parameters: {} },
-          { kind: "seed", random_state: values.seed + 2, parameters: {} },
-        ],
-        max_embedding_bytes: 256 * 1024 * 1024,
-        expected_revision: project.revision,
-      });
-      if (response?.analysis_id) {
-        await onChanged();
-        draft.discard();
-        await loadResult(response.analysis_id);
-      }
+      await source.runStructureStability(
+        stabilityRequest(values.referenceId, {
+          seed: values.seed,
+          runs: values.stabilityRuns,
+          kind: values.stabilityKind,
+          revision: project.revision,
+        }),
+      );
+      await onChanged();
+      draft.discard();
+      if (mounted.current) onOpenResult(values.referenceId);
     } catch (reason) {
       setError(structureError(reason));
       draft.mark("error");
@@ -318,162 +342,220 @@ export function StructureWorkspace({
     }
   }
 
+  const fitSteps = [
+    ...(values.autoSize
+      ? [
+          {
+            key: "fit:search",
+            title: "Try topic sizes",
+            text: "Several smallest topic sizes, three seeds each; the most consistent size is used.",
+          },
+        ]
+      : []),
+    {
+      key: "fit:model",
+      title: "Fit the topics",
+      text: "Reduce the embeddings, cluster them, and describe each topic by its most typical terms.",
+    },
+    ...(values.checkStability
+      ? [
+          {
+            key: "fit:stability",
+            title: "Check stability",
+            text: `Refit with ${values.stabilityRuns} ${values.stabilityKind === "seed" ? "other seeds" : "resampled datasets"} and match each topic to its counterpart.`,
+          },
+        ]
+      : []),
+  ];
+  const stabilityChoices = (
+    <>
+      <label>
+        Refits
+        <select
+          value={values.stabilityRuns}
+          onChange={(event) => draft.update({ stabilityRuns: Number(event.target.value) })}
+        >
+          {[3, 5, 8].map((count) => (
+            <option key={count} value={count}>
+              {count}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Each refit uses
+        <select
+          value={values.stabilityKind}
+          onChange={(event) =>
+            draft.update({ stabilityKind: event.target.value as "seed" | "bootstrap" })
+          }
+        >
+          <option value="seed">another random seed</option>
+          <option value="bootstrap">a resampled dataset</option>
+        </select>
+      </label>
+    </>
+  );
+  const referenceName = solutions.find((item) => item.id === values.referenceId)?.name;
+
   return (
     <section className="structure-workspace" aria-labelledby="structure-title">
-      <header className="language-header">
+      <header className="model-result-header">
         <div>
-          <h2 id="structure-title">Topic discovery & structure</h2>
-          <p>
-            Find topics in a saved representation, then label them, compare solutions and check
-            their stability.
+          <p className="eyebrow">Structure</p>
+          <h1 id="structure-title">
+            {values.mode === "compare"
+              ? "Compare two solutions"
+              : values.mode === "stability"
+                ? "Check stability"
+                : "Find topics"}
+          </h1>
+          <p className="model-lede">
+            {values.mode === "compare"
+              ? "See which topics stay, merge or split between two saved solutions. Nothing is refit."
+              : values.mode === "stability"
+                ? `Refit ${referenceName ?? "a solution"} and see whether each topic comes back.`
+                : "Group responses by what they talk about. The result opens with the topics and how robust they are."}
           </p>
         </div>
-        <span className="badge">Local · manual start</span>
       </header>
       {error && (
         <div className="inline-note error" role="alert">
           {error}
         </div>
       )}
-      {busy && busy !== "result" && (
-        <div className="operation-status" role="status">
-          <strong>
-            {busy === "fit"
-              ? "Fitting reducer, HDBSCAN and c-TF-IDF…"
-              : busy === "compare"
-                ? "Matching saved memberships…"
-                : "Running the stability check…"}
-          </strong>
-          <span>
-            This synchronous local operation has no safe mid-fit cancellation. Duplicate submission
-            is disabled; leaving does not promise cancellation, and completed results remain in the
-            project.
-          </span>
+      {values.mode !== "stability" && (
+        <div className="model-purpose" role="group" aria-label="What do you want to do?">
+          {(
+            [
+              ["discover", "Find topics", "Fit a topic solution"],
+              ["compare", "Compare two solutions", "What stays, merges or splits"],
+            ] as const
+          ).map(([key, title, note]) => (
+            <button
+              key={key}
+              className={values.mode === key ? "active" : ""}
+              onClick={() => draft.update({ mode: key })}
+            >
+              <strong>{title}</strong>
+              <span>{note}</span>
+            </button>
+          ))}
         </div>
       )}
-      <div className="model-purpose" role="group" aria-label="Structure workflow">
-        <button
-          className={values.mode === "discover" ? "active" : ""}
-          onClick={() => draft.update({ mode: "discover" })}
-        >
-          <strong>Discover topics</strong>
-          <span>Fit and save a topic solution</span>
-        </button>
-        <button
-          className={values.mode === "compare" ? "active" : ""}
-          onClick={() => draft.update({ mode: "compare" })}
-        >
-          <strong>Compare solutions</strong>
-          <span>How two saved solutions differ</span>
-        </button>
-        <button
-          className={values.mode === "stability" ? "active" : ""}
-          onClick={() => draft.update({ mode: "stability" })}
-        >
-          <strong>Stability</strong>
-          <span>Refit with other seeds or samples</span>
-        </button>
-      </div>
-      {savedResults.length > 0 && (
-        <section className="card structure-result-switcher">
-          <div>
-            <p className="overline">Saved structure results</p>
-            <h3>Inspect without leaving this workspace</h3>
-          </div>
-          <label>
-            Result
-            <select
-              value={activeResult?.object.id ?? ""}
-              onChange={(event) => event.target.value && void loadResult(event.target.value)}
-            >
-              <option value="">Choose a saved result…</option>
-              {savedResults.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </section>
-      )}
       {values.mode === "discover" ? (
-        <div className="structure-config-layout">
-          <div className="structure-main">
-            <section className="card structure-section">
-              <p className="overline">1 · Verified source</p>
-              <h3>Representation</h3>
-              <label>
-                Saved representation
-                <select
-                  aria-label="Topic representation"
-                  value={values.representationId}
-                  onChange={(event) => draft.update({ representationId: event.target.value })}
-                >
-                  <option value="">Choose…</option>
-                  {representations.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {representationDetail && (
-                <div className="language-metrics">
-                  <div>
-                    <span>Source fields</span>
-                    <strong>
-                      {String(
-                        representationDetail.settings.source_column ??
-                          representationDetail.object.name,
-                      )}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Documents</span>
-                    <strong>{String(metrics.Observations ?? "—")}</strong>
-                  </div>
-                  <div>
-                    <span>Dimensions</span>
-                    <strong>{String(metrics.Dimensions ?? "—")}</strong>
-                  </div>
-                  <div>
-                    <span>Verification</span>
-                    <strong>{verified ? "Verified" : "Not verified"}</strong>
-                  </div>
+        <div className="measure-columns">
+          <div className="measure-form card">
+            <label className="measure-name">
+              Which texts?
+              <select
+                aria-label="Topic representation"
+                value={values.representationId}
+                onChange={(event) => draft.update({ representationId: event.target.value })}
+              >
+                <option value="">Choose a saved text representation…</option>
+                {representations.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              <small className="muted">
+                {representationDetail
+                  ? `${documentCount} texts · ${dimensions} dimensions · ${verified ? "verified" : "not verified"}`
+                  : "Topics are found in a saved text representation (made in Language)."}
+              </small>
+            </label>
+            <section className="measure-step">
+              <h3>How small can a topic be?</h3>
+              <div className="segmented" role="radiogroup" aria-label="Smallest topic size">
+                {(
+                  [
+                    [true, "Find it for me"],
+                    [false, "Set it myself"],
+                  ] as const
+                ).map(([auto, text]) => (
+                  <button
+                    key={text}
+                    role="radio"
+                    aria-checked={values.autoSize === auto}
+                    className={values.autoSize === auto ? "active" : ""}
+                    onClick={() => draft.update({ autoSize: auto })}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {values.autoSize ? (
+                <small className="muted">
+                  Tries several smallest topic sizes with three random seeds each, then fits the
+                  middle of the range whose topics agree most across seeds and leave the fewest
+                  responses out. Every size it tried appears on the result page.
+                </small>
+              ) : (
+                <div className="measure-range">
+                  <span>At least</span>
+                  <input
+                    aria-label="Smallest topic size"
+                    type="number"
+                    min="2"
+                    placeholder={automaticMinClusterSize ? String(automaticMinClusterSize) : "5"}
+                    value={values.minClusterSize ?? ""}
+                    onChange={(event) =>
+                      draft.update({
+                        minClusterSize: event.target.value ? Number(event.target.value) : null,
+                      })
+                    }
+                  />
+                  <span>responses per topic</span>
                 </div>
               )}
             </section>
-            <TopicSolutionSearch
-              source={source}
-              spec={{
-                representation_id: values.representationId,
-                name: `Topics · ${representationDetail?.object.name ?? "representation"}`,
-                ...effectiveSettings,
-                ngram_range: [1, values.ngramMax],
-                expected_revision: project.revision,
-              }}
-              disabled={!values.representationId || !verified}
-              onUse={(size) => draft.update({ minClusterSize: size })}
-              onChanged={onChanged}
-            />
-            <section className="card structure-section">
-              <p className="overline">2 · Clustering geometry</p>
-              <h3>Reducer & HDBSCAN</h3>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={values.checkStability}
+                onChange={(event) => draft.update({ checkStability: event.target.checked })}
+              />
+              <span>
+                <strong>Check stability afterwards</strong>
+                <br />
+                <small className="muted">
+                  Refits {values.stabilityRuns} times and shows whether each topic comes back.
+                </small>
+              </span>
+            </label>
+            <p className="model-defaults">
+              {values.reducer === "umap"
+                ? `UMAP to ${values.dimensions} dimensions (${values.neighbors} neighbours, cosine)`
+                : values.reducer === "pca"
+                  ? `PCA to ${values.dimensions} dimensions`
+                  : "No reduction"}{" "}
+              · HDBSCAN · {values.topWords} terms per topic ·{" "}
+              {values.ngramMax === 1
+                ? "single words"
+                : values.ngramMax === 2
+                  ? "words and two-word phrases"
+                  : "phrases up to three words"}
+              {values.stopWords ? " · common words removed" : ""} · seed {values.seed}
+            </p>
+            <details className="model-advanced">
+              <summary>Change settings</summary>
               <div className="model-fields">
                 <label>
-                  Clustering reducer
+                  Reduce before clustering
                   <select
                     value={values.reducer}
                     onChange={(event) =>
                       draft.update({ reducer: event.target.value as "pca" | "umap" })
                     }
                   >
-                    <option value="pca">PCA · deterministic</option>
-                    <option value="umap">UMAP · stochastic</option>
+                    <option value="umap">UMAP</option>
+                    <option value="pca">PCA</option>
                   </select>
                 </label>
                 <label>
-                  Clustering dimensions
+                  Dimensions
                   <input
                     type="number"
                     min="2"
@@ -482,45 +564,10 @@ export function StructureWorkspace({
                     onChange={(event) => draft.update({ dimensions: Number(event.target.value) })}
                   />
                 </label>
-                <label>
-                  Smallest topic size
-                  <input
-                    type="number"
-                    min="2"
-                    placeholder={
-                      automaticMinClusterSize
-                        ? `Automatic (${automaticMinClusterSize})`
-                        : "Automatic"
-                    }
-                    value={values.minClusterSize ?? ""}
-                    onChange={(event) =>
-                      draft.update({
-                        minClusterSize: event.target.value ? Number(event.target.value) : null,
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  Minimum samples
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="HDBSCAN default"
-                    value={values.minSamples ?? ""}
-                    onChange={(event) =>
-                      draft.update({
-                        minSamples: event.target.value ? Number(event.target.value) : null,
-                      })
-                    }
-                  />
-                </label>
-              </div>
-              {values.reducer === "umap" && (
-                <details className="language-disclosure">
-                  <summary>UMAP clustering reduction</summary>
-                  <div className="model-fields">
+                {values.reducer === "umap" && (
+                  <>
                     <label>
-                      Neighbors
+                      Neighbours
                       <input
                         type="number"
                         min="2"
@@ -541,24 +588,24 @@ export function StructureWorkspace({
                         onChange={(event) => draft.update({ minDist: Number(event.target.value) })}
                       />
                     </label>
-                  </div>
-                  <p>
-                    UMAP shapes the clustering input. It is distinct from the saved 2D document
-                    visualization.
-                  </p>
-                </details>
-              )}
-              <p className="model-context-note">
-                HDBSCAN uses Euclidean distance after the declared reducer, EOM cluster selection,
-                prediction data enabled, and may label observations as noise.
-              </p>
-            </section>
-            <section className="card structure-section">
-              <p className="overline">3 · Topic descriptions</p>
-              <h3>c-TF-IDF terms</h3>
-              <div className="model-fields">
+                  </>
+                )}
                 <label>
-                  Displayed terms
+                  Minimum samples
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="HDBSCAN default"
+                    value={values.minSamples ?? ""}
+                    onChange={(event) =>
+                      draft.update({
+                        minSamples: event.target.value ? Number(event.target.value) : null,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Terms per topic
                   <input
                     type="number"
                     min="2"
@@ -568,16 +615,16 @@ export function StructureWorkspace({
                   />
                 </label>
                 <label>
-                  Maximum n-gram
+                  Phrases
                   <select
                     value={values.ngramMax}
                     onChange={(event) =>
                       draft.update({ ngramMax: Number(event.target.value) as 1 | 2 | 3 })
                     }
                   >
-                    <option value={1}>Unigrams</option>
-                    <option value={2}>Unigrams + bigrams</option>
-                    <option value={3}>Up to trigrams</option>
+                    <option value={1}>Single words</option>
+                    <option value={2}>Words and two-word phrases</option>
+                    <option value={3}>Up to three-word phrases</option>
                   </select>
                 </label>
                 <label>
@@ -610,117 +657,98 @@ export function StructureWorkspace({
                     }
                   />
                 </label>
+                <label>
+                  Random seed
+                  <input
+                    type="number"
+                    value={values.seed}
+                    onChange={(event) => draft.update({ seed: Number(event.target.value) })}
+                  />
+                </label>
+                {stabilityChoices}
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={values.stopWords}
+                    onChange={(event) => draft.update({ stopWords: event.target.checked })}
+                  />
+                  Remove common words (stop words for the text's language)
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={values.reduceFrequent}
+                    onChange={(event) => draft.update({ reduceFrequent: event.target.checked })}
+                  />
+                  Down-weight words frequent in every topic
+                </label>
               </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={values.stopWords}
-                  onChange={(event) => draft.update({ stopWords: event.target.checked })}
-                />
-                Remove common words (English stop words unless the text is in another language)
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={values.reduceFrequent}
-                  onChange={(event) => draft.update({ reduceFrequent: event.target.checked })}
-                />
-                Reduce overly frequent c-TF-IDF terms
-              </label>
-              <p className="model-context-note">
-                Terms describe fitted memberships; they are not researcher annotations or validated
-                constructs.
-              </p>
-            </section>
-          </div>
-          <aside className="card model-recipe">
-            <p className="overline">Fit preflight</p>
-            <h3>{documents ? `${documents} eligible documents` : "Choose a representation"}</h3>
-            <dl>
-              <div>
-                <dt>Reducer</dt>
-                <dd>
-                  {values.reducer.toUpperCase()} · {values.dimensions}D
-                </dd>
+            </details>
+            {preflight.length > 0 && (
+              <div className="inline-note warning">
+                {preflight.map((item) => (
+                  <div key={item}>{item}</div>
+                ))}
               </div>
-              <div>
-                <dt>Clustering</dt>
-                <dd>
-                  HDBSCAN · smallest topic{" "}
-                  {values.minClusterSize ?? automaticMinClusterSize ?? "automatic"}
-                </dd>
-              </div>
-              <div>
-                <dt>Seed</dt>
-                <dd>{values.seed}</dd>
-              </div>
-              <div>
-                <dt>Runtime</dt>
-                <dd>
-                  {runtime === undefined
-                    ? "Checking…"
-                    : runtime?.bertopic_available && runtime.hdbscan_available
-                      ? "Core ready"
-                      : "Blocked"}
-                </dd>
-              </div>
-            </dl>
+            )}
             {runtime?.blockers.map((item) => (
               <div className="inline-note warning" key={item}>
                 {item}
               </div>
             ))}
-            <p className="small muted">
-              Expect noise/unassigned observations, especially with small or diffuse corpora. No
-              model or text leaves this process.
-            </p>
-            {equivalent && (
-              <div className="inline-note success">
-                An equivalent saved solution exists. Opening it avoids an accidental identical
-                refit.
-              </div>
-            )}
-            {preflight.length > 0 && (
-              <div className="model-preflight">
-                <strong>Resolve before fitting</strong>
-                <ul>
-                  {preflight.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <button
-              className="button primary model-run"
-              disabled={Boolean(busy) || preflight.length > 0}
-              onClick={() => void discover()}
-            >
-              {equivalent ? `Open existing · ${equivalent.name}` : "Fit & save topic solution"}
-            </button>
-            {equivalent && (
+            <div className="measure-actions">
               <button
-                className="button"
-                disabled={Boolean(busy)}
-                onClick={() => void discover(true)}
+                className="button primary"
+                disabled={Boolean(busy) || preflight.length > 0}
+                onClick={() => void discover()}
               >
-                Run again intentionally
+                {busy.startsWith("fit")
+                  ? "Running…"
+                  : equivalent
+                    ? `Open the saved solution`
+                    : "Find topics"}
               </button>
-            )}
+              {equivalent && (
+                <button
+                  className="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => void discover(true)}
+                >
+                  Fit again anyway
+                </button>
+              )}
+              <small className="muted">
+                {equivalent
+                  ? "A solution with exactly these settings is already saved."
+                  : "Runs in the background; you can keep working and come back."}
+              </small>
+            </div>
+          </div>
+          <aside className="measure-preview-panel" aria-label="What will happen">
+            <p className="overline">What will happen</p>
+            <ol className="structure-steps">
+              {fitSteps.map((step) => (
+                <li
+                  key={step.key}
+                  className={busy === step.key ? "running" : ""}
+                  aria-current={busy === step.key ? "step" : undefined}
+                >
+                  <strong>{step.title}</strong>
+                  <small>{busy === step.key ? "Running now…" : step.text}</small>
+                </li>
+              ))}
+            </ol>
+            {chosenSize && <p className="measure-preview-note">Size search: {chosenSize}</p>}
+            <small className="muted">
+              {documentCount ? `${documentCount} texts · ` : ""}nothing leaves this computer
+            </small>
           </aside>
         </div>
       ) : (
-        <section className="card structure-pair">
-          <p className="overline">
-            {values.mode === "compare" ? "Compare solutions" : "Stability check"}
-          </p>
-          <h3>
-            {values.mode === "compare"
-              ? "Choose any two topic solutions"
-              : "Choose a reference solution"}
-          </h3>
+        <section className="measure-form card structure-pair">
           <div className="model-fields">
             <label>
-              Reference solution
+              {values.mode === "compare" ? "First solution" : "Solution to check"}
               <select
                 value={values.referenceId}
                 onChange={(event) => draft.update({ referenceId: event.target.value })}
@@ -733,9 +761,9 @@ export function StructureWorkspace({
                 ))}
               </select>
             </label>
-            {values.mode === "compare" && (
+            {values.mode === "compare" ? (
               <label>
-                Candidate solution
+                Second solution
                 <select
                   value={values.candidateId}
                   onChange={(event) => draft.update({ candidateId: event.target.value })}
@@ -750,53 +778,37 @@ export function StructureWorkspace({
                     ))}
                 </select>
               </label>
+            ) : (
+              stabilityChoices
             )}
           </div>
-          <p>
-            Comparison uses exact saved source/text identities, includes noise in ARI, matches
-            memberships by Jaccard, and reports splits, merges, unmatched topics and changed source
-            texts. It never refits either solution.
+          <p className="muted small">
+            {values.mode === "compare"
+              ? "Matches the same responses across both solutions and names which topics stay, merge or split. Neither solution is refit."
+              : "Each refit is a full topic fit. Stability shows sensitivity to the random start or the sample; it does not prove a topic is meaningful."}
           </p>
-          {values.mode === "stability" && (
-            <div className="inline-note warning">
-              This optional batch runs two complete seed perturbations. It measures sensitivity—not
-              correctness or construct validity—and records failures.
-            </div>
-          )}
-          <button
-            className="button primary"
-            disabled={
-              Boolean(busy) ||
-              !values.referenceId ||
-              (values.mode === "compare" && !values.candidateId)
-            }
-            onClick={() => void (values.mode === "compare" ? compare() : stability())}
-          >
-            {values.mode === "compare" ? "Compare saved solutions" : "Run two-seed sensitivity"}
-          </button>
-          {comparisons.map((item) => (
-            <button className="button" key={item.id} onClick={() => void loadResult(item.id)}>
-              Reopen here · {item.name}
+          <div className="measure-actions">
+            <button
+              className="button primary"
+              disabled={
+                Boolean(busy) ||
+                !values.referenceId ||
+                (values.mode === "compare" && !values.candidateId)
+              }
+              onClick={() => void (values.mode === "compare" ? compare() : stability())}
+            >
+              {busy
+                ? "Running…"
+                : values.mode === "compare"
+                  ? "Compare"
+                  : `Refit ${values.stabilityRuns} times`}
             </button>
-          ))}
-        </section>
-      )}
-      {activeResult && (
-        <section className="structure-inline-result" aria-label="Topic model result">
-          <StructureResultViewer
-            detail={activeResult}
-            source={source}
-            project={project}
-            onChanged={async () => {
-              await onChanged();
-              await loadResult(activeResult.object.id);
-            }}
-            onOpenObject={onOpenResult}
-            onOpenStructure={(id, mode = "compare") => {
-              draft.update({ mode, referenceId: id });
-              setActiveResult(null);
-            }}
-          />
+            {values.mode === "stability" && (
+              <button className="button" onClick={() => draft.update({ mode: "discover" })}>
+                Back to Find topics
+              </button>
+            )}
+          </div>
         </section>
       )}
     </section>

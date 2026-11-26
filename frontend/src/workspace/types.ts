@@ -274,6 +274,12 @@ export interface StructureDraft {
   stopWords: boolean;
   reduceFrequent: boolean;
   seed: number;
+  /** Run the size search first and fit the size it recommends. */
+  autoSize: boolean;
+  /** Refit with other seeds after fitting. */
+  checkStability: boolean;
+  stabilityRuns: number;
+  stabilityKind: "seed" | "bootstrap";
 }
 
 export const draftDefaults = {
@@ -327,6 +333,10 @@ export const draftDefaults = {
     stopWords: true,
     reduceFrequent: true,
     seed: 42,
+    autoSize: true,
+    checkStability: true,
+    stabilityRuns: 5,
+    stabilityKind: "seed",
   } as StructureDraft,
   modeling: {
     purpose: "predict",

@@ -20,8 +20,14 @@ const START_LABELS: Record<ActivityId, string> = {
 
 // Kinds that are columns of the data rather than results.
 const HIDDEN_KINDS = new Set(["variable", "derived_variable", "text_field", "dataset"]);
-// Runs a scale's own page summarizes (scores, internal consistency); the Project Library keeps them.
-const SUMMARIZED_ANALYSES = new Set(["scale_scoring", "reliability"]);
+// Runs that another result's page summarizes (a scale's scores and internal consistency, a topic
+// solution's stability check and size search); the Project Library keeps them.
+const SUMMARIZED_ANALYSES = new Set([
+  "scale_scoring",
+  "reliability",
+  "structure_stability",
+  "structure_search",
+]);
 
 /** Figures generated inside an analysis ("figure:<analysis>:<name>") live with that analysis. */
 const isAnalysisFigure = (object: ProjectObject) =>
@@ -65,6 +71,8 @@ export function listRows(objects: ProjectObject[]): Row[] {
 function kindLabel(object: ProjectObject) {
   if (object.kind === "report") return "Report";
   if (object.kind === "scale_spec") return "Scale";
+  if (object.analysis_type === "structure") return "Topics";
+  if (object.analysis_type === "structure_comparison") return "Topic comparison";
   if (object.analysis_type === "efa" || object.analysis_type === "factor_assessment")
     return "Item structure";
   if (object.kind === "figure" && object.analysis_type === "figure") return "Figure";

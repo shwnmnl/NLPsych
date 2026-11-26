@@ -1115,6 +1115,13 @@ class ObjectsMixin:
                     preferred = "loadings" if analysis_type == "efa" else "scree_parallel"
                     figure = figures.get(preferred, next(iter(figures.values())))
             elif analysis_type == "structure":
+                from nlpsych_web.service import structure_story as topic_stories
+
+                try:
+                    story = topic_stories.structure_story(project, saved)
+                except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                    # An unusual saved layout keeps its tables; only the summary is skipped.
+                    story = None
                 assignments = result.tables.get("assignments", pd.DataFrame())
                 topic_table = result.tables.get("topics", pd.DataFrame())
                 topic_ids = set(assignments.get("topic_id", pd.Series(dtype=int)).astype(int))
@@ -1183,6 +1190,13 @@ class ObjectsMixin:
                 if topic_table.empty:
                     notices.append("No persisted topic summary is available for this saved result.")
             elif analysis_type == "structure_comparison":
+                from nlpsych_web.service import structure_story as topic_stories
+
+                try:
+                    story = topic_stories.comparison_story(project, saved)
+                except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                    # An unusual saved layout keeps its tables; only the summary is skipped.
+                    story = None
                 summary = result.results
                 metrics = [
                     ObjectMetric(

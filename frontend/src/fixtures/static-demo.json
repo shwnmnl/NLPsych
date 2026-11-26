@@ -35471,7 +35471,244 @@
         "notices": [
           "New topic-model figures can't be built for a reopened project, because project files don't store the fitted model. Everything saved here (topics, labels, figures) is available."
         ],
-        "story": null
+        "story": {
+          "n": 48,
+          "noise": 0,
+          "k": 3,
+          "fitted_size": 5,
+          "verdict": "ready",
+          "headline": "The 48 responses fall into three topics, and the same three come back when the model is refit.",
+          "detail": "Every response was assigned to a topic. Three refits with other random seeds matched every topic to the one here with identical membership (Jaccard overlap 1.00). Sizes 2 to 10 give three topics; this solution uses 5. At 15, two topics remain and 8% of responses are left out.",
+          "facts": [
+            {
+              "label": "Topics",
+              "value": "3",
+              "note": "sizes 18, 18, 12"
+            },
+            {
+              "label": "Assigned",
+              "value": "48 of 48",
+              "note": "none left out"
+            },
+            {
+              "label": "Stable topics",
+              "value": "3 of 3",
+              "note": "identical in all 3 refits"
+            },
+            {
+              "label": "Other topic sizes",
+              "value": "2 – 10",
+              "note": "give three topics"
+            }
+          ],
+          "topics": [
+            {
+              "topic_id": 0,
+              "count": 18,
+              "share": 0.375,
+              "terms": [
+                "understand",
+                "words",
+                "avoiding",
+                "response",
+                "try",
+                "instead avoiding",
+                "uncertain",
+                "revisit",
+                "understand reasons",
+                "understand response"
+              ],
+              "quotes": [
+                "I revisit past decisions and imagine how a different choice might have unfolded.",
+                "Writing helps me connect a present feeling to patterns I have seen before."
+              ],
+              "separation": 0.43450073077324625,
+              "separation_label": "Partly overlaps others",
+              "stability": {
+                "mean": 1.0,
+                "minimum": 1.0,
+                "reruns": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "evaluated": 3
+              }
+            },
+            {
+              "topic_id": 1,
+              "count": 18,
+              "share": 0.375,
+              "terms": [
+                "prefer",
+                "usually",
+                "curious",
+                "adding",
+                "know separate",
+                "people",
+                "routines prefer",
+                "prefer explanations",
+                "pause know",
+                "know"
+              ],
+              "quotes": [
+                "I prefer explanations that fit the available evidence without adding unnecessary detail.",
+                "I value calm routines and prefer to gather context before changing course."
+              ],
+              "separation": 0.9976761944896272,
+              "separation_label": "Clearly separate",
+              "stability": {
+                "mean": 1.0,
+                "minimum": 1.0,
+                "reruns": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "evaluated": 3
+              }
+            },
+            {
+              "topic_id": 2,
+              "count": 12,
+              "share": 0.25,
+              "terms": [
+                "aside",
+                "vivid difficult",
+                "difficult set",
+                "events",
+                "changes",
+                "changes quickly",
+                "events stay",
+                "checking missed",
+                "notice small",
+                "long"
+              ],
+              "quotes": [
+                "I notice small changes quickly and sometimes keep checking whether I missed a warning.",
+                "Unexpected events stay vivid for me and are difficult to set aside."
+              ],
+              "separation": 0.9972103548146941,
+              "separation_label": "Clearly separate",
+              "stability": {
+                "mean": 1.0,
+                "minimum": 1.0,
+                "reruns": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "evaluated": 3
+              }
+            }
+          ],
+          "stability": {
+            "analysis_id": "8536f9f3ccae4caa8fbc0a2bb503b0bf",
+            "runs": 3,
+            "kinds": [
+              "seed"
+            ],
+            "kind_text": "other random seeds",
+            "topics": {
+              "0": {
+                "mean": 1.0,
+                "minimum": 1.0,
+                "reruns": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "evaluated": 3
+              },
+              "1": {
+                "mean": 1.0,
+                "minimum": 1.0,
+                "reruns": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "evaluated": 3
+              },
+              "2": {
+                "mean": 1.0,
+                "minimum": 1.0,
+                "reruns": [
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "evaluated": 3
+              }
+            },
+            "stable": 3,
+            "mean": 1.0,
+            "text": "Three refits with other random seeds matched every topic to the one here with identical membership (Jaccard overlap 1.00)."
+          },
+          "search": {
+            "analysis_id": "8fa4b30782474cf5a1cd3018a1f94e8f",
+            "rows": [
+              {
+                "size": 2,
+                "topics": 3.0,
+                "topics_min": 3,
+                "topics_max": 3,
+                "unassigned": 0.0,
+                "agreement": 1.0
+              },
+              {
+                "size": 4,
+                "topics": 3.0,
+                "topics_min": 3,
+                "topics_max": 3,
+                "unassigned": 0.0,
+                "agreement": 1.0
+              },
+              {
+                "size": 5,
+                "topics": 3.0,
+                "topics_min": 3,
+                "topics_max": 3,
+                "unassigned": 0.0,
+                "agreement": 1.0
+              },
+              {
+                "size": 8,
+                "topics": 3.0,
+                "topics_min": 3,
+                "topics_max": 3,
+                "unassigned": 0.0,
+                "agreement": 1.0
+              },
+              {
+                "size": 10,
+                "topics": 3.0,
+                "topics_min": 3,
+                "topics_max": 3,
+                "unassigned": 0.0,
+                "agreement": 1.0
+              },
+              {
+                "size": 15,
+                "topics": 2.0,
+                "topics_min": 2,
+                "topics_max": 2,
+                "unassigned": 0.08333333333333333,
+                "agreement": 0.7483266398929049
+              }
+            ],
+            "fitted_size": 5,
+            "same_sizes": [
+              2,
+              4,
+              5,
+              8,
+              10
+            ],
+            "text": "Sizes 2 to 10 give three topics; this solution uses 5. At 15, two topics remain and 8% of responses are left out."
+          },
+          "methods_text": "Topics were identified with BERTopic. Saved sentence embeddings were reduced to 5 dimensions with UMAP (15 neighbours, cosine distance) and clustered with HDBSCAN (smallest topic size 5); topics were described by c-TF-IDF terms (unigrams and bigrams, stop words removed). All 48 responses were assigned to one of 3 topics. Refitting with other random seeds (3 refits) recovered 3 of 3 topics (mean Jaccard overlap = 1.00). Smallest topic sizes from 2 to 10 yielded the same number of topics."
+        }
       },
       "summary": {
         "analysis_type": "structure",

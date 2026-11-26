@@ -76,23 +76,15 @@ export function ObjectViewer({
     return <ScaleResultViewer detail={detail} onAddToReport={onAddToReport} />;
   if (["structure", "structure_comparison", "structure_stability"].includes(detail.analysis_type))
     return (
-      <>
-        <div className="context-action-bar">
-          {onAddToReport && (
-            <button className="button" onClick={() => onAddToReport(detail.object.id)}>
-              Add this result to a report
-            </button>
-          )}
-        </div>
-        <StructureResultViewer
-          detail={detail}
-          source={source}
-          project={project}
-          onChanged={onChanged}
-          onOpenObject={onOpenObject}
-          onOpenStructure={onOpenStructure}
-        />
-      </>
+      <StructureResultViewer
+        detail={detail}
+        source={source}
+        project={project}
+        onChanged={onChanged}
+        onOpenObject={onOpenObject}
+        onOpenStructure={onOpenStructure}
+        onAddToReport={onAddToReport}
+      />
     );
   if (detail.analysis_type === "representation_comparison")
     return (

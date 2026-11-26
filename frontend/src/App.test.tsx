@@ -313,17 +313,18 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Structure Topics/ }));
     await screen.findByRole("heading", { name: "Topic discovery & structure" });
     await screen.findByRole("heading", { name: "Topics in reflections" });
-    expect(screen.getByText("Making sense of reactions")).toBeInTheDocument();
-    expect(screen.getByText("Staying grounded")).toBeInTheDocument();
-    expect(screen.getByText("Scanning for threat")).toBeInTheDocument();
-    expect(screen.getByLabelText("Figure")).toHaveValue("document_map");
-    expect(screen.getByRole("option", { name: "Term bars" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "BERTopic document view" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Build and save figure" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save annotation" })).not.toBeInTheDocument();
+    for (const name of ["Making sense of reactions", "Staying grounded", "Scanning for threat"])
+      expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+    expect(screen.getByText(/same three come back when the model is refit/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Topic figure")).toHaveValue("document_map");
+    expect(screen.getByRole("option", { name: "Top terms per topic" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Document view (BERTopic)" })).toBeInTheDocument();
+    // Read-only: no fitting, naming or variable creation.
+    expect(screen.queryByText("Make another view")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Create derived topic variables" }),
+      screen.queryByRole("button", { name: /Name this topic|Rename/ }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText("Save topic membership as variables")).not.toBeInTheDocument();
   });
 
   it("uses one compact representation workflow without creating a semantic map", async () => {

@@ -242,6 +242,10 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
   const drafts = useDraftStore();
   const jobs = useJobs();
   const [bundle, setBundle] = useState<WorkspaceBundle | null>();
+  // The latest project, for callbacks that finish after a refresh (a job opening its result
+  // must see the object it just saved, not the project captured when it started).
+  const latestBundle = useRef<WorkspaceBundle | null | undefined>(bundle);
+  latestBundle.current = bundle;
   const [figure, setFigure] = useState<FigureResponse | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -684,6 +688,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
   async function refresh(focusObjectId?: string) {
     const loaded = await dataSource.loadWorkspace();
     if (!loaded) return;
+    latestBundle.current = loaded;
     install(loaded, "refresh");
     if (!focusObjectId) return;
     const target = loaded.project.objects.find(
@@ -1016,7 +1021,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     navigate({ kind: "catalog" }, activeArea === "library" ? "working-data" : activeArea);
   }
   function openObject(id: string) {
-    const target = bundle!.project.objects.find((item) => item.id === id);
+    const target = (latestBundle.current ?? bundle)!.project.objects.find((item) => item.id === id);
     if (!target) return;
     if (target.status === "archived") {
       setStatus("Restore this archived object in Project Library before opening it in a Stack.");
