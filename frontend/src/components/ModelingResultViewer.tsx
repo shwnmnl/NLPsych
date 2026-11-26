@@ -6,6 +6,7 @@ import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
 import type { ExperimentStory, ModelingStory, ObjectDetailResponse } from "../types/contracts";
+import { FigureLink } from "./FigureLink";
 import { ScientificTable } from "./ScientificTable";
 
 const Plot = createPlotlyComponent(Plotly);
@@ -211,7 +212,7 @@ function SavedFigure({
         className="text-button model-chart-edit"
         onClick={() => onOpenObject(`figure:${detail.object.id}:${encodeURIComponent(name)}`)}
       >
-        Edit in Figure Studio
+        Open in Figure Studio
       </button>
     </>
   );
@@ -590,6 +591,13 @@ function OutcomeBody({
           {story.permutation && (
             <ChartCard title="Could this score happen by chance?" caption={story.permutation.text}>
               <PermutationChart test={story.permutation} height={story.paired ? 230 : 300} />
+              {detail.view.figures?.permutation_null && (
+                <FigureLink
+                  analysisId={detail.object.id}
+                  figure="permutation_null"
+                  onOpen={onOpenObject}
+                />
+              )}
             </ChartCard>
           )}
           {!story.permutation && !story.paired && (
@@ -620,6 +628,11 @@ function OutcomeBody({
               caption={story.fold_scores.text}
             >
               <FoldScores scores={story.fold_scores} candidate={story.candidate} />
+              <FigureLink
+                analysisId={detail.object.id}
+                figure="fold_scores"
+                onOpen={onOpenObject}
+              />
             </ChartCard>
           )}
         </div>

@@ -18,6 +18,7 @@ from .contracts import (
     DatasetReviewFinishRequest,
     DatasetReviewResponse,
     FactorRunRequest,
+    FigureGalleryResponse,
     FigurePreviewRequest,
     FigureResponse,
     HealthResponse,
@@ -400,6 +401,10 @@ def create_app(
     @app.post("/api/v1/modeling/experiments", response_model=AnalysisRunResponse)
     def run_modeling_experiment(request: ModelingRunRequest) -> AnalysisRunResponse:
         return service.run_modeling_experiment(request)
+
+    @app.get("/api/v1/figure-gallery", response_model=FigureGalleryResponse)
+    def figure_gallery() -> FigureGalleryResponse:
+        return service.figure_gallery()
 
     @app.post("/api/v1/saved-figures/get", response_model=SavedFigureResponse)
     def saved_figure(request: SavedFigureGetRequest) -> SavedFigureResponse:

@@ -21,6 +21,7 @@ import { LanguageWorkspace } from "./components/LanguageWorkspace";
 import { ModelingWorkspace } from "./components/ModelingWorkspace";
 import { StructureWorkspace } from "./components/StructureWorkspace";
 import { SavedFigureEditor } from "./components/SavedFigureEditor";
+import { FigureStudio } from "./components/FigureStudio";
 import { ReportWorkspace } from "./components/ReportWorkspace";
 import { ActivityCatalog } from "./components/ActivityCatalog";
 import { ActivityFrame } from "./components/ActivityFrame";
@@ -1020,8 +1021,14 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
   function openCatalog() {
     navigate({ kind: "catalog" }, activeArea === "library" ? "working-data" : activeArea);
   }
+  /** Open a figure in Figure Studio: a saved figure, or a result's key chart (not an object). */
+  function openFigure(id: string) {
+    setMobileOpen(false);
+    navigate({ kind: "figure", objectId: id }, "figures");
+  }
   function openObject(id: string) {
     const target = (latestBundle.current ?? bundle)!.project.objects.find((item) => item.id === id);
+    if (!target && id.startsWith("figure:")) return openFigure(id);
     if (!target) return;
     if (target.status === "archived") {
       setStatus("Restore this archived object in Project Library before opening it in a Stack.");
@@ -1243,16 +1250,12 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
             />
           )}
           {targetLocation.activityId === "figures" && (
-            <SavedFigureEditor
+            <FigureStudio
               key={`${projectInstanceId}:figures:activity`}
               source={dataSource}
-              objectId=""
               project={bundle!.project}
               onChanged={refresh}
-              portableDraft={drafts.editorRecords[projectInstanceId]?.figures.activity}
-              onPortableDraft={(draft) =>
-                drafts.writeEditor(projectInstanceId, "figures", "activity", draft)
-              }
+              onOpenFigure={openFigure}
             />
           )}
           {targetLocation.activityId === "report" && (
@@ -1289,6 +1292,8 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
           objectId={targetLocation.objectId}
           project={bundle!.project}
           onChanged={refresh}
+          onBack={() => navigate({ kind: "activity", activityId: "figures" }, "figures")}
+          onOpenFigure={openFigure}
           portableDraft={drafts.editorRecords[projectInstanceId]?.figures[targetLocation.objectId]}
           onPortableDraft={(draft) =>
             drafts.writeEditor(projectInstanceId, "figures", targetLocation.objectId, draft)

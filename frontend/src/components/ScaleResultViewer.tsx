@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { ObjectDetailResponse, ScaleStory } from "../types/contracts";
+import { FigureLink } from "./FigureLink";
 
 const Plot = createPlotlyComponent(Plotly);
 const ACCENT = "#5b63e0";
@@ -60,7 +61,13 @@ export function ScaleAnswer({ story, children }: { story: ScaleStory; children?:
   );
 }
 
-function ScoreDistribution({ story }: { story: ScaleStory }) {
+function ScoreDistribution({
+  story,
+  onOpenObject,
+}: {
+  story: ScaleStory;
+  onOpenObject?: (id: string) => void;
+}) {
   const [scoreName, setScoreName] = useState(story.scores[0]?.name ?? "");
   const [split, setSplit] = useState("");
   const score = story.scores.find((item) => item.name === scoreName) ?? story.scores[0];
@@ -140,6 +147,11 @@ function ScoreDistribution({ story }: { story: ScaleStory }) {
           className="model-chart"
           style={{ width: "100%", height: 300 }}
         />
+        <FigureLink
+          analysisId={story.scoring_analysis_id}
+          figure="score_distribution"
+          onOpen={onOpenObject}
+        />
       </div>
       <p>
         {score.kind === "total" && !groups
@@ -150,7 +162,13 @@ function ScoreDistribution({ story }: { story: ScaleStory }) {
   );
 }
 
-function ItemTable({ story }: { story: ScaleStory }) {
+function ItemTable({
+  story,
+  onOpenObject,
+}: {
+  story: ScaleStory;
+  onOpenObject?: (id: string) => void;
+}) {
   const alpha = story.reliability.alpha;
   const discrete = story.responses.length > 0 && story.responses.length <= 9;
   const index = new Map(story.responses.map((value, position) => [value, position]));
@@ -240,6 +258,13 @@ function ItemTable({ story }: { story: ScaleStory }) {
         </div>
       )}
       <p>{story.item_text}</p>
+      {discrete && (
+        <FigureLink
+          analysisId={story.scoring_analysis_id}
+          figure="item_answers"
+          onOpen={onOpenObject}
+        />
+      )}
     </section>
   );
 }
@@ -449,9 +474,11 @@ function ScoringCode({ story }: { story: ScaleStory }) {
 
 export function ScaleResultViewer({
   detail,
+  onOpenObject,
   onAddToReport,
 }: {
   detail: ObjectDetailResponse;
+  onOpenObject?: (id: string) => void;
   onAddToReport?: (id: string) => void;
 }) {
   const story = detail.view.story as ScaleStory | null | undefined;
@@ -494,8 +521,8 @@ export function ScaleResultViewer({
               </details>
             </ScaleAnswer>
             <div className="model-chart-grid">
-              <ScoreDistribution story={story} />
-              <ItemTable story={story} />
+              <ScoreDistribution story={story} onOpenObject={onOpenObject} />
+              <ItemTable story={story} onOpenObject={onOpenObject} />
             </div>
             <Structure story={story} />
             <Subscales story={story} />

@@ -12,6 +12,7 @@ import type {
   TopicComparisonStory,
   TopicStory,
 } from "../types/contracts";
+import { FigureLink } from "./FigureLink";
 import { ScientificTable } from "./ScientificTable";
 import { stabilityRequest } from "./structureRuns";
 
@@ -515,6 +516,11 @@ function TopicSolutionView({
                 <p className="muted">No saved figures.</p>
               )}
             </div>
+            <FigureLink
+              analysisId={detail.object.id}
+              figure={selectedFigure}
+              onOpen={onOpenObject}
+            />
             <p>
               {selectedFigure === "document_map"
                 ? "Each dot is a response, placed by a 2D projection of its embedding for viewing only. Topics were found in a separate clustering space."

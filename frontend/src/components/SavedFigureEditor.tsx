@@ -4,16 +4,16 @@ import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
 import { humanize } from "./labels";
 import type {
-  FigureSourceSpec,
   ProjectResponse,
   SavedFigureAppearance,
   SavedFigureResponse,
 } from "../types/contracts";
+import { PALETTES, SIZE_PRESETS, STYLE_PRESETS, applyAppearance } from "./figureAppearance";
 import type { FigureEditorDraft } from "../workspace/types";
 
 const Plot = createPlotlyComponent(Plotly);
 type ResolvedAppearance = Required<SavedFigureAppearance>;
-const appearanceDefaults: ResolvedAppearance = {
+export const appearanceDefaults: ResolvedAppearance = {
   title: "",
   subtitle: "",
   x_label: null,
@@ -115,6 +115,8 @@ export function SavedFigureEditor({
   objectId,
   project,
   onChanged,
+  onBack,
+  onOpenFigure,
   portableDraft,
   onPortableDraft,
 }: {
@@ -122,40 +124,26 @@ export function SavedFigureEditor({
   objectId: string;
   project: ProjectResponse;
   onChanged: () => Promise<void>;
+  /** Back to the Figure Studio gallery. */
+  onBack?: () => void;
+  /** Open another figure (the version just saved). */
+  onOpenFigure?: (id: string) => void;
   portableDraft?: FigureEditorDraft;
   onPortableDraft?: (draft: FigureEditorDraft) => void;
 }) {
-  const figureSources = useMemo(
-    () =>
-      project.objects.filter(
-        (item) => item.kind === "figure" && !["stale", "archived"].includes(item.status),
-      ),
-    [project.objects],
-  );
-  const [selectedId, setSelectedId] = useState(
-    objectId || portableDraft?.selectedId || figureSources[0]?.id || "",
-  );
+  const selectedId = objectId;
   const [figure, setFigure] = useState<SavedFigureResponse>();
   const [draft, setDraft] = useState<ResolvedAppearance>();
   const [baseline, setBaseline] = useState<ResolvedAppearance>();
   const [name, setName] = useState(portableDraft?.name ?? "Figure revision");
   const [busy, setBusy] = useState("");
   const [status, setStatus] = useState("");
-  const [mode, setMode] = useState<"single" | "multipanel">(portableDraft?.mode ?? "single");
-  const [panels, setPanels] = useState<FigureSourceSpec[]>(portableDraft?.panels ?? []);
-  const [removed, setRemoved] = useState<FigureSourceSpec>();
-  const [columns, setColumns] = useState(portableDraft?.columns ?? 2);
-  const [multiName, setMultiName] = useState(portableDraft?.multiName ?? "Publication multipanel");
-  const [multiPreview, setMultiPreview] = useState<SavedFigureResponse>();
   const [intentionalFork, setIntentionalFork] = useState(portableDraft?.intentionalFork ?? false);
   const initialPortableDraft = useRef(portableDraft);
   const portableDraftCallback = useRef(onPortableDraft);
   useEffect(() => {
     portableDraftCallback.current = onPortableDraft;
   }, [onPortableDraft]);
-  useEffect(() => {
-    if (objectId) setSelectedId(objectId);
-  }, [objectId]);
   useEffect(() => {
     if (!selectedId) return;
     let active = true;
@@ -166,7 +154,11 @@ export function SavedFigureEditor({
     source
       .loadSavedFigure(selectedId)
       .then((loaded) => {
-        if (!active || !loaded) return;
+        if (!active) return;
+        if (!loaded) {
+          setStatus("This figure is not available.");
+          return;
+        }
         const normalized = { ...appearanceDefaults, ...loaded.appearance };
         const restoredDraft = initialPortableDraft.current;
         const restored =
@@ -176,7 +168,7 @@ export function SavedFigureEditor({
         setFigure({ ...loaded, appearance: normalized });
         setDraft(restored);
         setBaseline(normalized);
-        if (!(restoredDraft?.selectedId === selectedId)) setName(`${loaded.name} · revised`);
+        if (!(restoredDraft?.selectedId === selectedId)) setName(`${loaded.name} · my version`);
         initialPortableDraft.current = undefined;
       })
       .catch(
@@ -193,156 +185,76 @@ export function SavedFigureEditor({
       selectedId,
       appearance: draft,
       name,
-      mode,
-      panels,
-      columns,
-      multiName,
+      mode: "single",
+      panels: [],
+      columns: 2,
+      multiName: "",
       intentionalFork,
-      dirty: dirty || panels.length > 0,
+      dirty,
     });
-  }, [columns, dirty, draft, intentionalFork, mode, multiName, name, panels, selectedId]);
+  }, [dirty, draft, intentionalFork, name, selectedId]);
+  // The local app redraws on the server too (authoritative, and needed for projection recolouring).
+  const [serverFigure, setServerFigure] = useState<SavedFigureResponse["figure"]>();
   useEffect(() => {
-    if (mode !== "single" || !dirty || !draft || source.mode !== "local") return;
+    setServerFigure(undefined);
+    if (!dirty || !draft || source.mode !== "local") return;
     const timer = window.setTimeout(() => {
-      setBusy("preview");
       source
         .previewSavedFigure(selectedId, draft)
-        .then((response) => {
-          if (response) {
-            setFigure(response);
-            setStatus("Preview updated. Only the appearance changes; the results do not.");
-          }
-        })
-        .catch((reason) => setStatus(reason instanceof Error ? reason.message : String(reason)))
-        .finally(() => setBusy(""));
+        .then((response) => response && setServerFigure(response.figure))
+        .catch((reason) => setStatus(reason instanceof Error ? reason.message : String(reason)));
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [mode, dirty, draft, selectedId, source]);
-  if (!selectedId)
-    return (
-      <section className="studio-empty-state" aria-labelledby="empty-figure-studio-title">
-        <span className="studio-empty-icon" aria-hidden="true">
-          ◇
-        </span>
-        <div>
-          <p className="eyebrow">Figures / Global Figure Studio</p>
-          <h1 id="empty-figure-studio-title">Figure Studio</h1>
-          <p>
-            There are no saved Plotly sources to edit yet. Save a plot from an analysis or create an
-            eligible quick plot, and it will appear here.
-          </p>
-        </div>
-        <span className="chip">Source-linked editing</span>
-      </section>
-    );
-  if (!figure || !draft || !baseline)
+  }, [dirty, draft, selectedId, source]);
+  // Fixed sizes (journal, slide) are drawn at their true size and scaled down to fit the pane,
+  // so text keeps the proportions it will have in the downloaded file.
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [paneWidth, setPaneWidth] = useState(0);
+  const loaded = Boolean(figure && draft);
+  useEffect(() => {
+    const node = previewRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setPaneWidth(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loaded]);
+  const shown = useMemo(
+    () => (figure && draft ? (serverFigure ?? applyAppearance(figure.figure, draft)) : undefined),
+    [figure, draft, serverFigure],
+  );
+  if (!selectedId) return null;
+  if (!figure || !draft || !baseline || !shown)
     return (
       <section className="studio-empty-state loading-state">
         <span className="spinner" aria-hidden="true" />
         <div>
-          <p className="eyebrow">Figures / Global Figure Studio</p>
-          <h1>Loading Figure Studio…</h1>
+          <p className="eyebrow">Figure Studio</p>
+          <h1>Loading the figure…</h1>
           {status && <p role="alert">{status}</p>}
         </div>
       </section>
     );
   const update = <K extends keyof ResolvedAppearance>(key: K, value: ResolvedAppearance[K]) =>
     setDraft((prior) => (prior ? { ...prior, [key]: value } : prior));
+  const updateMany = (values: Partial<ResolvedAppearance>) =>
+    setDraft((prior) => (prior ? { ...prior, ...values } : prior));
   const colorOptions = (figure.provenance.color_options ?? []) as Array<{
     name: string;
     kind: string;
     missing: number;
     levels: number;
   }>;
-  const activeFigure = mode === "multipanel" && multiPreview ? multiPreview : figure;
-  function addCurrent() {
-    const panel = {
-      analysis_id: figure!.analysis_id,
-      figure_name: figure!.figure_name,
-      label: figure!.name,
-    };
-    if (
-      !panels.some(
-        (item) => item.analysis_id === panel.analysis_id && item.figure_name === panel.figure_name,
-      )
-    )
-      setPanels((current) => [...current, panel]);
-    else
-      setStatus(
-        "That source is already included. Use Duplicate when repeated presentation is intentional.",
-      );
-    setMultiPreview(undefined);
-  }
-  function movePanel(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= panels.length) return;
-    const next = [...panels];
-    [next[index], next[target]] = [next[target], next[index]];
-    setPanels(next);
-    setMultiPreview(undefined);
-  }
-  function removePanel(index: number) {
-    setRemoved(panels[index]);
-    setPanels((current) => current.filter((_, position) => position !== index));
-    setMultiPreview(undefined);
-  }
-  async function previewMulti() {
-    setBusy("multipanel-preview");
-    setStatus("");
-    try {
-      const response = await source.previewMultipanel(
-        multiName,
-        panels,
-        columns,
-        draft!,
-        project.revision,
-      );
-      if (response) {
-        setMultiPreview(response);
-        setStatus(`Combined ${panels.length} panels without rerunning any analysis.`);
-      }
-    } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy("");
-    }
-  }
-  async function saveMulti() {
-    setBusy("multipanel-save");
-    setStatus("");
-    try {
-      const response = await source.composeMultipanel(
-        multiName,
-        panels,
-        columns,
-        draft!,
-        project.revision,
-      );
-      if (response) {
-        setStatus(`Saved the ${panels.length}-panel figure.`);
-        await onChanged();
-      }
-    } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy("");
-    }
-  }
-  async function previewNow() {
-    setBusy("preview");
-    setStatus("");
-    try {
-      const response = await source.previewSavedFigure(selectedId, draft!);
-      if (response) {
-        setFigure(response);
-        setStatus("Figure redrawn from the unchanged results.");
-      }
-    } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy("");
-    }
-  }
+  const sizeKey =
+    SIZE_PRESETS.find((item) => item.width === draft.width && item.height === draft.height)?.key ??
+    "";
+  const styleKey =
+    STYLE_PRESETS.find((item) =>
+      Object.entries(item.values).every(
+        ([key, value]) => draft[key as keyof ResolvedAppearance] === value,
+      ),
+    )?.key ?? "";
+  const local = source.mode === "local";
+  const scale = draft.width && paneWidth ? Math.min(1, (paneWidth - 8) / draft.width) : 1;
   async function save() {
     setBusy("save");
     setStatus("");
@@ -352,8 +264,9 @@ export function SavedFigureEditor({
         : await source.saveFigureRevision(selectedId, name, draft!, project.revision);
       if (response) {
         setBaseline(draft);
-        setStatus(`Saved a new version of the figure. The analysis was not rerun.`);
         await onChanged();
+        if (response.analysis_id && onOpenFigure) onOpenFigure(response.analysis_id);
+        else setStatus("Saved as your version. The original is unchanged.");
       }
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason));
@@ -361,19 +274,24 @@ export function SavedFigureEditor({
       setBusy("");
     }
   }
-  async function html() {
-    const body = await source.savedFigureHtml(selectedId, draft);
-    if (body) download("nlpsych-figure.html", body, "text/html");
-  }
-  async function browserImage(format: "png" | "svg") {
-    setBusy(format);
+  async function exportAs(format: string) {
     setStatus("");
+    if (format === "json")
+      return download("nlpsych-figure.plotly.json", JSON.stringify(shown, null, 2));
+    if (format === "python")
+      return download("reproduce_figure.py", figure!.reproduction_code, "text/x-python");
+    if (format === "html") {
+      const body = await source.savedFigureHtml(selectedId, draft);
+      if (body) download("nlpsych-figure.html", body, "text/html");
+      return;
+    }
+    setBusy(format);
     try {
       const engine = Plotly as unknown as {
         toImage: (figure: unknown, options: Record<string, unknown>) => Promise<string>;
       };
       const uri = await engine.toImage(
-        { data: activeFigure.figure.data, layout: activeFigure.figure.layout },
+        { data: shown!.data, layout: shown!.layout },
         {
           format,
           width: draft!.width ?? 1200,
@@ -385,489 +303,290 @@ export function SavedFigureEditor({
       anchor.href = uri;
       anchor.download = `nlpsych-figure.${format}`;
       anchor.click();
-      setStatus(`Exported ${format.toUpperCase()} from the exact visible Plotly specification.`);
     } catch (reason) {
       setStatus(
-        `Static ${format.toUpperCase()} export is unavailable in this browser: ${reason instanceof Error ? reason.message : String(reason)}`,
+        `${format.toUpperCase()} export is unavailable in this browser: ${reason instanceof Error ? reason.message : String(reason)}`,
       );
     } finally {
       setBusy("");
     }
   }
+  const sourceLine = `From ${humanize(String(figure.provenance.analysis_type ?? "figure")).toLowerCase()}`;
   return (
     <section className="saved-figure-editor figure-studio" aria-labelledby="saved-figure-title">
-      <div className="eyebrow">Figures / Global Figure Studio</div>
-      <div className="title-row">
+      <header className="model-result-header">
         <div>
-          <h1 id="saved-figure-title">Figure Studio</h1>
-          <p>
-            Restyle figures from your analyses and combine them into panels. Saving keeps the
-            original.
-          </p>
-        </div>
-        <span className={`badge ${dirty ? "warning" : ""}`}>
-          {dirty ? "Unsaved appearance" : "Saved source"}
-        </span>
-      </div>
-      <div className="model-purpose figure-mode" role="group" aria-label="Figure Studio mode">
-        <button className={mode === "single" ? "active" : ""} onClick={() => setMode("single")}>
-          <strong>Single figure</strong>
-          <span>Source-linked presentation revision</span>
-        </button>
-        <button
-          className={mode === "multipanel" ? "active" : ""}
-          onClick={() => {
-            setMode("multipanel");
-            if (!panels.length) addCurrent();
-          }}
-        >
-          <strong>Multipanel</strong>
-          <span>Combine compatible saved sources</span>
-        </button>
-      </div>
-      <section className="card figure-source-bar">
-        <label>
-          Figure
-          <select
-            aria-label="Figure to edit"
-            value={selectedId}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            {figureSources.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name} · {item.description}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div>
-          <h2>{figure.name}</h2>
-          <span>
-            {humanize(String(figure.provenance.analysis_type ?? "figure"))} ·{" "}
-            {String(figure.provenance.effective_n ?? "—")} rows plotted
-          </span>
-          {mode === "multipanel" && (
-            <button className="button small" onClick={addCurrent}>
-              Add current source
+          {onBack && (
+            <button className="text-button" onClick={onBack}>
+              ← All figures
             </button>
           )}
+          <h1 id="saved-figure-title">{figure.name}</h1>
+          <p className="model-lede">{sourceLine} · only the look changes here; the data never do</p>
         </div>
-      </section>
-      {mode === "multipanel" && (
-        <section className="card multipanel-composer">
-          <div className="section-heading">
-            <div>
-              <p className="overline">Frozen source panels</p>
-              <h2>Composition order & grid</h2>
+        <div className="model-header-actions">
+          <details className="figure-download">
+            <summary className="button">Download</summary>
+            <div role="menu">
+              {(
+                [
+                  ["png", "PNG · high resolution"],
+                  ["svg", "SVG · vector"],
+                  ["html", "Interactive HTML"],
+                  ["json", "Plotly JSON"],
+                  ["python", "Python script that redraws it"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  role="menuitem"
+                  disabled={
+                    Boolean(busy) || (key === "html" && !local) || (key === "python" && dirty)
+                  }
+                  title={
+                    key === "python" && dirty
+                      ? "Save your version first; the script redraws saved figures."
+                      : key === "html" && !local
+                        ? "Needs the local app."
+                        : undefined
+                  }
+                  onClick={(event) => {
+                    (event.currentTarget.closest("details") as HTMLDetailsElement).open = false;
+                    void exportAs(key);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <span className="chip">{panels.length} / 12 panels</span>
-          </div>
-          <div className="compact-fields">
-            <label>
-              Figure name
-              <input value={multiName} onChange={(event) => setMultiName(event.target.value)} />
-            </label>
-            <label>
-              Columns
-              <select
-                value={columns}
-                onChange={(event) => {
-                  setColumns(Number(event.target.value));
-                  setMultiPreview(undefined);
-                }}
-              >
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-              </select>
-            </label>
-            <label>
-              Horizontal gutter
-              <input
-                type="number"
-                min=".02"
-                max=".3"
-                step=".01"
-                value={draft.horizontal_spacing}
-                onChange={(event) => update("horizontal_spacing", Number(event.target.value))}
-              />
-            </label>
-            <label>
-              Vertical gutter
-              <input
-                type="number"
-                min=".02"
-                max=".3"
-                step=".01"
-                value={draft.vertical_spacing}
-                onChange={(event) => update("vertical_spacing", Number(event.target.value))}
-              />
-            </label>
-          </div>
-          <div className="multipanel-list">
-            {panels.map((panel, index) => (
-              <div key={`${panel.analysis_id}:${panel.figure_name}:${index}`}>
-                <span className="panel-letter">{String.fromCharCode(65 + index)}</span>
-                <label>
-                  Panel label
-                  <input
-                    aria-label={`Panel ${index + 1} label`}
-                    value={panel.label}
-                    onChange={(event) => {
-                      setPanels((current) =>
-                        current.map((item, position) =>
-                          position === index ? { ...item, label: event.target.value } : item,
-                        ),
-                      );
-                      setMultiPreview(undefined);
-                    }}
-                  />
-                </label>
-                <code>
-                  {panel.analysis_id.slice(0, 8)} · {panel.figure_name}
-                </code>
-                <div className="button-row">
-                  <button
-                    className="button small"
-                    disabled={!index}
-                    onClick={() => movePanel(index, -1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    className="button small"
-                    disabled={index === panels.length - 1}
-                    onClick={() => movePanel(index, 1)}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    className="button small"
-                    disabled={panels.length >= 12}
-                    onClick={() => {
-                      setPanels((current) => [
-                        ...current.slice(0, index + 1),
-                        { ...panel, label: `${panel.label} copy` },
-                        ...current.slice(index + 1),
-                      ]);
-                      setMultiPreview(undefined);
-                    }}
-                  >
-                    Duplicate
-                  </button>
-                  <button className="button small" onClick={() => removePanel(index)}>
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          {removed && (
-            <button
-              className="button small"
-              disabled={panels.length >= 12}
-              onClick={() => {
-                setPanels((current) => [...current, removed]);
-                setRemoved(undefined);
-                setMultiPreview(undefined);
+          </details>
+          <button
+            className="button primary"
+            disabled={!local || busy === "save" || !dirty || !name.trim()}
+            title={
+              !local
+                ? "Saving needs the local app."
+                : !dirty
+                  ? "Change something first."
+                  : undefined
+            }
+            onClick={() => void save()}
+          >
+            {busy === "save" ? "Saving…" : "Save as my version"}
+          </button>
+        </div>
+      </header>
+      <div className="figure-editor-layout">
+        <div className="figure-editor-preview" aria-label="Preview" ref={previewRef}>
+          {draft.width ? (
+            <div
+              className="figure-paper"
+              style={{
+                width: draft.width * scale,
+                height: draft.height * scale,
+                overflow: "hidden",
               }}
             >
-              Restore removed panel · {removed.label}
-            </button>
-          )}
-          <div className="inline-note">
-            Only compatible 2D Plotly xy traces are combined. Nested panels, 3D scenes, secondary
-            axes and annotations can't be combined; you'll be told why.
-          </div>
-          <div className="button-row">
-            <button
-              className="button"
-              disabled={Boolean(busy) || !panels.length}
-              onClick={() => void previewMulti()}
-            >
-              Preview panels
-            </button>
-            <button
-              className="button primary"
-              disabled={Boolean(busy) || !multiPreview || !multiName.trim()}
-              onClick={() => void saveMulti()}
-            >
-              Save named multipanel
-            </button>
-          </div>
-        </section>
-      )}
-      <div className="editor-grid figure-studio-grid">
-        <div className="card figure-canvas">
-          <Plot
-            data={activeFigure.figure.data as never}
-            layout={
-              {
-                ...activeFigure.figure.layout,
-                autosize: !activeFigure.figure.layout.width,
-              } as never
-            }
-            config={{ responsive: !activeFigure.figure.layout.width, displaylogo: false } as never}
-            useResizeHandler={!activeFigure.figure.layout.width}
-            className="plotly-map studio-preview"
-          />
-        </div>
-        <form
-          className="card editor-controls figure-controls"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <div className="control-heading">
-            <div>
-              <p className="overline">Presentation specification</p>
-              <h2>Publication controls</h2>
+              <div
+                style={{
+                  width: draft.width,
+                  height: draft.height,
+                  transform: `scale(${scale})`,
+                  transformOrigin: "top left",
+                }}
+              >
+                <Plot
+                  data={shown.data as never}
+                  layout={{ ...shown.layout, autosize: false } as never}
+                  config={{ displaylogo: false } as never}
+                  style={{ width: draft.width, height: draft.height }}
+                />
+              </div>
             </div>
-            {busy === "preview" && <span className="chip">Updating…</span>}
-          </div>
+          ) : (
+            <div className="figure-paper" style={{ width: "100%" }}>
+              <Plot
+                data={shown.data as never}
+                layout={{ ...shown.layout, autosize: true } as never}
+                config={{ responsive: true, displaylogo: false } as never}
+                useResizeHandler
+                style={{ width: "100%", height: draft.height }}
+              />
+            </div>
+          )}
+          <small className="muted">
+            {SIZE_PRESETS.find((item) => item.key === sizeKey)?.label ?? "Custom size"}
+            {draft.width && scale < 1 ? ` · shown at ${Math.round(scale * 100)}%` : ""} · changes
+            show as you make them
+          </small>
+        </div>
+        <form className="figure-controls-simple" onSubmit={(event) => event.preventDefault()}>
           <label>
-            Figure title
+            Title
             <input value={draft.title} onChange={(event) => update("title", event.target.value)} />
-          </label>
-          <label>
-            Subtitle
-            <input
-              value={draft.subtitle}
-              onChange={(event) => update("subtitle", event.target.value)}
-              placeholder="Optional context, cohort, or method"
-            />
           </label>
           <div className="compact-fields">
             <label>
-              X-axis title / units
+              X axis
               <input
                 value={draft.x_label ?? ""}
                 onChange={(event) => update("x_label", event.target.value)}
               />
             </label>
             <label>
-              Y-axis title / units
+              Y axis
               <input
                 value={draft.y_label ?? ""}
                 onChange={(event) => update("y_label", event.target.value)}
               />
             </label>
           </div>
+          <fieldset className="figure-presets">
+            <legend>Size</legend>
+            {SIZE_PRESETS.map((item) => (
+              <button
+                type="button"
+                key={item.key}
+                className={`chip-toggle ${sizeKey === item.key ? "on" : ""}`}
+                aria-pressed={sizeKey === item.key}
+                onClick={() =>
+                  updateMany({ width: item.width, height: item.height, font_size: item.font })
+                }
+              >
+                {item.label}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset className="figure-presets">
+            <legend>Style</legend>
+            {STYLE_PRESETS.map((item) => (
+              <button
+                type="button"
+                key={item.key}
+                className={`chip-toggle ${styleKey === item.key ? "on" : ""}`}
+                aria-pressed={styleKey === item.key}
+                onClick={() => updateMany(item.values as Partial<ResolvedAppearance>)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset className="figure-presets">
+            <legend>Colours</legend>
+            {(
+              [
+                ["safe", "Colour-blind safe"],
+                ["brand", "NLPsych"],
+                ["plotly", "Bright"],
+                ["pastel", "Pastel"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                className={`palette-toggle ${draft.categorical_palette === key ? "on" : ""}`}
+                aria-pressed={draft.categorical_palette === key}
+                onClick={() => update("categorical_palette", key)}
+                title={label}
+              >
+                <span aria-hidden="true">
+                  {PALETTES[key].slice(0, 4).map((color) => (
+                    <i key={color} style={{ background: color }} />
+                  ))}
+                </span>
+                {label}
+              </button>
+            ))}
+          </fieldset>
           {colorOptions.length > 0 && (
             <label>
-              Color aligned observations by
+              Colour points by
               <select
                 value={draft.color_by ?? "none"}
                 onChange={(event) => update("color_by", event.target.value)}
               >
-                <option value="none">One presentation color</option>
+                <option value="none">One colour</option>
                 {colorOptions.map((option) => (
                   <option key={option.name} value={option.name}>
-                    {option.name} · {option.kind}
+                    {option.name}
                     {option.missing ? ` · ${option.missing} missing` : ""}
-                    {option.kind === "categorical" ? ` · ${option.levels} levels` : ""}
                   </option>
                 ))}
               </select>
-              <small>
-                Coordinates and row joins remain frozen. Categories above 24 levels are rejected;
-                numeric variables use a continuous scale.
-              </small>
             </label>
           )}
-          <div className="compact-fields">
-            <label>
-              Chart style
-              <select
-                value={draft.template}
-                onChange={(event) =>
-                  update("template", event.target.value as ResolvedAppearance["template"])
-                }
-              >
-                <option value="plotly_white">Publication light</option>
-                <option value="plotly_dark">Publication dark</option>
-                <option value="simple_white">Minimal light</option>
-              </select>
-            </label>
-            <label>
-              Legend position
-              <select
-                value={draft.legend_position}
-                onChange={(event) =>
-                  update(
-                    "legend_position",
-                    event.target.value as ResolvedAppearance["legend_position"],
-                  )
-                }
-              >
-                <option value="top">Top</option>
-                <option value="right">Right</option>
-                <option value="bottom">Bottom</option>
-                <option value="none">Hidden</option>
-              </select>
-            </label>
-            <label>
-              Width
-              <input
-                type="number"
-                min="480"
-                max="3200"
-                value={draft.width ?? ""}
-                placeholder="Responsive"
-                onChange={(event) =>
-                  update("width", event.target.value ? Number(event.target.value) : null)
-                }
-              />
-            </label>
-            <label>
-              Height
-              <input
-                type="number"
-                min="300"
-                max="1800"
-                value={draft.height}
-                onChange={(event) => update("height", Number(event.target.value))}
-              />
-            </label>
-          </div>
-          <details>
-            <summary>Traces, type & color</summary>
-            <div className="compact-fields">
-              <label>
-                Marker size
-                <input
-                  type="number"
-                  min="2"
-                  max="40"
-                  value={draft.marker_size}
-                  onChange={(event) => update("marker_size", Number(event.target.value))}
-                />
-              </label>
-              <label>
-                Marker opacity
-                <input
-                  type="number"
-                  min=".05"
-                  max="1"
-                  step=".05"
-                  value={draft.marker_opacity}
-                  onChange={(event) => update("marker_opacity", Number(event.target.value))}
-                />
-              </label>
-              <label>
-                Marker shape
-                <select
-                  value={draft.marker_symbol}
-                  onChange={(event) =>
-                    update(
-                      "marker_symbol",
-                      event.target.value as ResolvedAppearance["marker_symbol"],
-                    )
-                  }
-                >
-                  <option value="circle">Circle</option>
-                  <option value="square">Square</option>
-                  <option value="diamond">Diamond</option>
-                  <option value="cross">Cross</option>
-                  <option value="triangle-up">Triangle</option>
-                </select>
-              </label>
-              <label>
-                Line width
-                <input
-                  type="number"
-                  min="0"
-                  max="12"
-                  step=".5"
-                  value={draft.line_width}
-                  onChange={(event) => update("line_width", Number(event.target.value))}
-                />
-              </label>
-              <label>
-                Categorical palette
-                <select
-                  value={draft.categorical_palette}
-                  onChange={(event) =>
-                    update(
-                      "categorical_palette",
-                      event.target.value as ResolvedAppearance["categorical_palette"],
-                    )
-                  }
-                >
-                  <option value="brand">NLPsych brand</option>
-                  <option value="safe">Color-safe</option>
-                  <option value="plotly">Plotly</option>
-                  <option value="pastel">Pastel</option>
-                </select>
-              </label>
-              <label>
-                Continuous scale
-                <select
-                  value={draft.continuous_scale}
-                  onChange={(event) =>
-                    update(
-                      "continuous_scale",
-                      event.target.value as ResolvedAppearance["continuous_scale"],
-                    )
-                  }
-                >
-                  <option>Viridis</option>
-                  <option>Cividis</option>
-                  <option>Plasma</option>
-                  <option>RdBu</option>
-                  <option>Blues</option>
-                </select>
-              </label>
-            </div>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.show_labels}
-                disabled={!colorOptions.length}
-                onChange={(event) => update("show_labels", event.target.checked)}
-              />
-              Show aligned observation labels
-            </label>
-          </details>
-          <details>
-            <summary>Axes, ranges & grid</summary>
-            <RangeControl
-              label="X-axis range"
-              value={draft.x_range}
-              onChange={(value) => update("x_range", value)}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.show_grid}
+              onChange={(event) => update("show_grid", event.target.checked)}
             />
-            <RangeControl
-              label="Y-axis range"
-              value={draft.y_range}
-              onChange={(value) => update("y_range", value)}
-            />
-            <div className="compact-fields">
-              <label>
-                X tick format
-                <input
-                  value={draft.x_tick_format}
-                  onChange={(event) => update("x_tick_format", event.target.value)}
-                />
-              </label>
-              <label>
-                Y tick format
-                <input
-                  value={draft.y_tick_format}
-                  onChange={(event) => update("y_tick_format", event.target.value)}
-                />
-              </label>
-            </div>
-            <label className="check">
+            Gridlines
+          </label>
+          <details className="figure-more">
+            <summary>More settings</summary>
+            <label>
+              Subtitle
               <input
-                type="checkbox"
-                checked={draft.show_grid}
-                onChange={(event) => update("show_grid", event.target.checked)}
+                value={draft.subtitle}
+                onChange={(event) => update("subtitle", event.target.value)}
+                placeholder="Optional context, cohort, or method"
               />
-              Show grid
             </label>
-          </details>
-          <details>
-            <summary>Typography, spacing & annotation</summary>
             <div className="compact-fields">
+              <label>
+                Legend
+                <select
+                  value={draft.legend_position}
+                  onChange={(event) =>
+                    update(
+                      "legend_position",
+                      event.target.value as ResolvedAppearance["legend_position"],
+                    )
+                  }
+                >
+                  <option value="top">Top</option>
+                  <option value="right">Right</option>
+                  <option value="bottom">Bottom</option>
+                  <option value="none">Hidden</option>
+                </select>
+              </label>
+              <label>
+                Background style
+                <select
+                  value={draft.template}
+                  onChange={(event) =>
+                    update("template", event.target.value as ResolvedAppearance["template"])
+                  }
+                >
+                  <option value="plotly_white">Light with grid</option>
+                  <option value="simple_white">Plain</option>
+                  <option value="plotly_dark">Dark</option>
+                </select>
+              </label>
+              <label>
+                Width (px)
+                <input
+                  type="number"
+                  min="480"
+                  max="3200"
+                  value={draft.width ?? ""}
+                  placeholder="Fit"
+                  onChange={(event) =>
+                    update("width", event.target.value ? Number(event.target.value) : null)
+                  }
+                />
+              </label>
+              <label>
+                Height (px)
+                <input
+                  type="number"
+                  min="300"
+                  max="1800"
+                  value={draft.height}
+                  onChange={(event) => update("height", Number(event.target.value))}
+                />
+              </label>
               <label>
                 Font
                 <select
@@ -896,160 +615,143 @@ export function SavedFigureEditor({
                 />
               </label>
               <label>
-                Top margin
+                Point size
                 <input
                   type="number"
-                  value={draft.margin_top}
-                  onChange={(event) => update("margin_top", Number(event.target.value))}
+                  min="2"
+                  max="40"
+                  value={draft.marker_size}
+                  onChange={(event) => update("marker_size", Number(event.target.value))}
                 />
               </label>
               <label>
-                Bottom margin
+                Opacity
                 <input
                   type="number"
-                  value={draft.margin_bottom}
-                  onChange={(event) => update("margin_bottom", Number(event.target.value))}
+                  min=".05"
+                  max="1"
+                  step=".05"
+                  value={draft.marker_opacity}
+                  onChange={(event) => update("marker_opacity", Number(event.target.value))}
+                />
+              </label>
+              <label>
+                Point shape
+                <select
+                  value={draft.marker_symbol}
+                  onChange={(event) =>
+                    update(
+                      "marker_symbol",
+                      event.target.value as ResolvedAppearance["marker_symbol"],
+                    )
+                  }
+                >
+                  <option value="circle">Circle</option>
+                  <option value="square">Square</option>
+                  <option value="diamond">Diamond</option>
+                  <option value="cross">Cross</option>
+                  <option value="triangle-up">Triangle</option>
+                </select>
+              </label>
+              <label>
+                Continuous colours
+                <select
+                  value={draft.continuous_scale}
+                  onChange={(event) =>
+                    update(
+                      "continuous_scale",
+                      event.target.value as ResolvedAppearance["continuous_scale"],
+                    )
+                  }
+                >
+                  <option>Viridis</option>
+                  <option>Cividis</option>
+                  <option>Plasma</option>
+                  <option>RdBu</option>
+                  <option>Blues</option>
+                </select>
+              </label>
+            </div>
+            <RangeControl
+              label="X-axis range"
+              value={draft.x_range}
+              onChange={(value) => update("x_range", value)}
+            />
+            <RangeControl
+              label="Y-axis range"
+              value={draft.y_range}
+              onChange={(value) => update("y_range", value)}
+            />
+            <div className="compact-fields">
+              <label>
+                X tick format
+                <input
+                  value={draft.x_tick_format}
+                  onChange={(event) => update("x_tick_format", event.target.value)}
+                />
+              </label>
+              <label>
+                Y tick format
+                <input
+                  value={draft.y_tick_format}
+                  onChange={(event) => update("y_tick_format", event.target.value)}
                 />
               </label>
             </div>
             <label>
-              Figure annotation
+              Note on the figure
               <textarea
                 value={draft.annotation_text}
                 onChange={(event) => update("annotation_text", event.target.value)}
               />
             </label>
-          </details>
-          <details>
-            <summary>Export privacy</summary>
+            {colorOptions.length > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.show_labels}
+                  onChange={(event) => update("show_labels", event.target.checked)}
+                />
+                Show point labels
+              </label>
+            )}
             <label className="check">
               <input
                 type="checkbox"
                 checked={draft.sanitize_hover}
                 onChange={(event) => update("sanitize_hover", event.target.checked)}
               />
-              Remove hover text and row identifiers from this saved/exported presentation
+              Strip hover text and row IDs from saved and downloaded versions
             </label>
-            <p className="small muted">
-              Interactive figures may otherwise expose row IDs, narratives, predictions, labels, or
-              source values. No export is automatically deidentified.
-            </p>
+            <p className="small muted">{String(figure.provenance.privacy_warning)}</p>
+            <label>
+              Name of your version
+              <input value={name} onChange={(event) => setName(event.target.value)} />
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={intentionalFork}
+                onChange={(event) => setIntentionalFork(event.target.checked)}
+              />
+              Save even if an identical version exists
+            </label>
           </details>
-          <div className="button-row">
-            <button
-              type="button"
-              className="button"
-              disabled={Boolean(busy) || !dirty || mode === "multipanel"}
-              onClick={() => void previewNow()}
-            >
-              Preview
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={!dirty}
-              onClick={() => {
-                setDraft(baseline);
-                setMultiPreview(undefined);
-              }}
-            >
-              Reset appearance
-            </button>
-          </div>
-          {mode === "single" && (
-            <>
-              <hr />
-              <label>
-                Name for the new version
-                <input value={name} onChange={(event) => setName(event.target.value)} />
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={intentionalFork}
-                  onChange={(event) => setIntentionalFork(event.target.checked)}
-                />
-                Intentional fork if an identical source/spec revision already exists
-              </label>
-              <button
-                type="button"
-                className="button primary"
-                disabled={
-                  busy === "save" || busy.startsWith("multipanel") || !name.trim() || !dirty
-                }
-                onClick={() => void save()}
-              >
-                {busy === "save" ? "Saving…" : "Save as new revision"}
-              </button>
-            </>
+          <button
+            type="button"
+            className="text-button"
+            disabled={!dirty}
+            onClick={() => setDraft(baseline)}
+          >
+            Undo all changes
+          </button>
+          {status && (
+            <p className="status" role="status">
+              {status}
+            </p>
           )}
         </form>
       </div>
-      <div className="card export-card">
-        <div>
-          <p className="overline">Reproducible output</p>
-          <h2>Export exact visible specification</h2>
-          <p>
-            Download as image, interactive HTML, Plotly JSON, or a Python script that redraws it.
-          </p>
-        </div>
-        <div className="button-row">
-          <button
-            className="button"
-            onClick={() =>
-              download("nlpsych-figure.plotly.json", JSON.stringify(activeFigure.figure, null, 2))
-            }
-          >
-            Plotly JSON
-          </button>
-          <button
-            className="button"
-            disabled={mode === "multipanel" && Boolean(multiPreview)}
-            onClick={() => void html()}
-          >
-            Interactive HTML
-          </button>
-          <button
-            className="button"
-            disabled={dirty || (mode === "multipanel" && Boolean(multiPreview))}
-            title={dirty ? "Save this version before downloading its script." : undefined}
-            onClick={() =>
-              download("reproduce_figure.py", activeFigure.reproduction_code, "text/x-python")
-            }
-          >
-            Python script
-          </button>
-          <button
-            className="button"
-            disabled={Boolean(busy)}
-            onClick={() => void browserImage("svg")}
-          >
-            SVG
-          </button>
-          <button
-            className="button"
-            disabled={Boolean(busy)}
-            onClick={() => void browserImage("png")}
-          >
-            PNG
-          </button>
-          <button
-            className="button"
-            disabled
-            title="PDF export requires an installed Plotly static renderer such as Kaleido; none is bundled."
-          >
-            PDF unavailable
-          </button>
-        </div>
-      </div>
-      <div className="inline-note warning">
-        <strong>Privacy disclosure</strong> · {String(figure.provenance.privacy_warning)}
-      </div>
-      {status && (
-        <p className="status" role="status">
-          {status}
-        </p>
-      )}
     </section>
   );
 }

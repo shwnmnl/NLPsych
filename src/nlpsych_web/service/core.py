@@ -753,6 +753,7 @@ figure.write_html("projection-figure-v1.html", include_plotlyjs=True)
 
     def static_bundle(self) -> dict[str, Any]:
         project = self.project()
+        gallery = self.figure_gallery()
         return {
             "project": project.model_dump(mode="json"),
             "observations": self.observations().model_dump(mode="json"),
@@ -768,10 +769,17 @@ figure.write_html("projection-figure-v1.html", include_plotlyjs=True)
                 if item.kind == "report"
             },
             "saved_figures": {
-                item.id: self.saved_figure(item.id).model_dump(mode="json")
-                for item in project.objects
-                if item.kind == "figure" and item.id != FIGURE_ID
+                **{
+                    item.id: self.saved_figure(item.id).model_dump(mode="json")
+                    for item in project.objects
+                    if item.kind == "figure" and item.id != FIGURE_ID
+                },
+                **{
+                    entry.object_id: self.saved_figure(entry.object_id).model_dump(mode="json")
+                    for entry in gallery.entries
+                },
             },
+            "figure_gallery": gallery.model_dump(mode="json"),
             "dataset_review": self.dataset_review().model_dump(mode="json"),
             "reproduction": self.reproduction(FIGURE_ID).model_dump(mode="json"),
         }

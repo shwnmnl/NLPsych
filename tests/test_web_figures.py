@@ -327,3 +327,54 @@ def test_unsupported_nested_or_3d_figures_fail_without_mutation():
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "multipanel_invalid"
     assert project.revision == before_revision and len(project.analyses) == before_count
+
+
+def test_gallery_lists_your_figures_then_each_results_key_charts():
+    from nlpsych_web.service import WebProjectService
+
+    service = WebProjectService.prepared_demo()
+    entries = service.figure_gallery().entries
+    groups = [entry.group for entry in entries]
+    assert groups == sorted(groups, key=lambda group: group != "yours")  # yours first
+    names = {entry.name for entry in entries}
+    assert "synthetic_anxiety · Score distribution" in names
+    assert any(name.endswith("Could this happen by chance?") for name in names)
+    # Every entry resolves to a drawable figure, derived ones included.
+    for entry in entries:
+        assert service.saved_figure(entry.object_id).figure["data"]
+    # Archiving a result removes its charts; nothing was copied, so nothing lingers.
+    project = service._require_project()
+    scoring = next(
+        saved.id for saved in project.analyses.values() if saved.analysis_type == "scale_scoring"
+    )
+    from nlpsych_web.contracts import ObjectArchiveRequest
+
+    service.set_object_archived(
+        ObjectArchiveRequest(object_id=scoring, archived=True, expected_revision=project.revision)
+    )
+    assert all(entry.source_id != scoring for entry in service.figure_gallery().entries)
+
+
+def test_key_charts_save_as_versions_and_compose_with_their_markers():
+    from nlpsych.figures import compose_figures, source_figure
+    from nlpsych_web.contracts import SavedFigureAppearance, SavedFigureRevisionRequest
+    from nlpsych_web.service import WebProjectService
+
+    service = WebProjectService.prepared_demo()
+    project = service._require_project()
+    scoring = next(a.id for a in project.analyses.values() if a.analysis_type == "scale_scoring")
+    saved = service.save_figure_revision(
+        SavedFigureRevisionRequest(
+            object_id=f"figure:{scoring}:score_distribution",
+            name="Scores for the paper",
+            appearance=SavedFigureAppearance(title="Anxiety scores"),
+            expected_revision=project.revision,
+        )
+    )
+    assert saved.analysis_id in project.analyses
+    predictions = [a.id for a in project.analyses.values() if a.analysis_type == "prediction"][:2]
+    charts = [source_figure(project, pid, "permutation_null") for pid in predictions]
+    combined = compose_figures(charts, ["A", "B"], columns=2)
+    # Each chart's observed-value line and its label land on that panel's own axes.
+    assert {shape.xref for shape in combined.layout.shapes} == {"x", "x2"}
+    assert len(combined.layout.annotations) > 2

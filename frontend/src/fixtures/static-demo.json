@@ -9467,6 +9467,7 @@
         "notices": [],
         "story": {
           "name": "synthetic_anxiety",
+          "scoring_analysis_id": "5fa0628986ad43608bd0fa499ca1da35",
           "items": [
             "anxiety_1",
             "anxiety_2",
@@ -87794,7 +87795,4645 @@
         }
       },
       "reproduction_code": "\"\"\"Rebuild a pinned NLPsych figure revision from its safe project archive.\"\"\"\nfrom pathlib import Path\nfrom nlpsych.figures import rebuild_figure, source_figure\nfrom nlpsych.project_io import load_project_archive\n\nproject = load_project_archive(Path(\"project.nlpsych\").read_bytes())\nsaved = project.analyses['afcb8c7381c8461e9e5fd82a306d4382']\n# Stored Plotly is the faithful fallback if an upstream runtime source is absent.\n# No model refit or unspecified in-session object is required.\ntry:\n    figure = rebuild_figure(project, saved.result) if saved.analysis_type in {\"figure\", \"multipanel\"} else source_figure(project, saved.id, 'figure')\nexcept (KeyError, ValueError):\n    figure = saved.result.figures['figure']\nfigure.write_json(\"nlpsych-figure.plotly.json\")\nfigure.write_html(\"nlpsych-figure.html\", include_plotlyjs=True)\n"
+    },
+    "figure:f4250b97ae414b70b15b996379506e4a:document_map": {
+      "object_id": "figure:f4250b97ae414b70b15b996379506e4a:document_map",
+      "analysis_id": "f4250b97ae414b70b15b996379506e4a",
+      "figure_name": "document_map",
+      "name": "Topics in reflections",
+      "figure": {
+        "data": [
+          {
+            "customdata": [
+              [
+                "4d119192ff6cd99d954c8b106fd3018aca429a3bed0ba056d78306020165a89e",
+                "reflection",
+                "P001",
+                "I compare uncertain moments with earlier<br>experiences before deciding what they mean."
+              ],
+              [
+                "b9a70b8b956b9f277df85cd3ade47aa44dd2454bd0aac4e99c092ff243e3199b",
+                "reflection",
+                "P002",
+                "I try to understand the reasons for my reactions<br>instead of avoiding them."
+              ],
+              [
+                "78d649be520d90b57a575fdde574e7bb547633525af9568e16bee2ba84975bfa",
+                "reflection",
+                "P004",
+                "I revisit past decisions and imagine how a<br>different choice might have unfolded."
+              ],
+              [
+                "7278166869b5b8810ec21c31745f0e79f126007f80ac4ab06222b8666f374bc4",
+                "reflection",
+                "P008",
+                "I work through difficult thoughts by explaining<br>them clearly in words."
+              ],
+              [
+                "9bb1d13b77a738ef19f0eca9c7382e8a101e67d4c9eb8e008c0f8526a5a63e30",
+                "reflection",
+                "P011",
+                "Writing helps me connect a present feeling to<br>patterns I have seen before."
+              ],
+              [
+                "e1a03188a45e0193b1caf29876bdfb658365577bd89960810550f3d7df7dffe6",
+                "reflection",
+                "P014",
+                "I often understand my response only after I have<br>described the situation to someone."
+              ],
+              [
+                "954316a55573f10934a26f7ba759f3beced2f8cee25e84fe14bc5664210500f2",
+                "reflection",
+                "P017",
+                "I compare uncertain moments with earlier<br>experiences before deciding what they mean.<br>Thinking about it again a few weeks later, I<br>still see it that way."
+              ],
+              [
+                "f01f75519d70149ef011ce207487d1f2b6f82debe9d670ccc15d075d7dad917e",
+                "reflection",
+                "P018",
+                "I try to understand the reasons for my reactions<br>instead of avoiding them. Thinking about it<br>again a few weeks later, I still see it that<br>way."
+              ],
+              [
+                "f86f0a9a4a37b314c7b2fc7cf6ebbc9a9893da021455ed7ad6f144509ad45bb2",
+                "reflection",
+                "P020",
+                "I revisit past decisions and imagine how a<br>different choice might have unfolded. Thinking<br>about it again a few weeks later, I still see it<br>that way."
+              ],
+              [
+                "07db07ff2ac183c7dede209c9926e2f2cea52e0326cb2cfa3d24ea90511cfddb",
+                "reflection",
+                "P024",
+                "I work through difficult thoughts by explaining<br>them clearly in words. Thinking about it again a<br>few weeks later, I still see it that way."
+              ],
+              [
+                "8537db5dfb07f940e857d57bdcb3c8ad027c51cc16250f307c2c81e3c6b371fc",
+                "reflection",
+                "P027",
+                "Writing helps me connect a present feeling to<br>patterns I have seen before. Thinking about it<br>again a few weeks later, I still see it that<br>way."
+              ],
+              [
+                "dd36d3722765e6335550ec70899dd59891e392e4eea64861ff773c2151d90872",
+                "reflection",
+                "P030",
+                "I often understand my response only after I have<br>described the situation to someone. Thinking<br>about it again a few weeks later, I still see it<br>that way."
+              ],
+              [
+                "b707cb982265a5489a312cae3018e31f271ad67cf89e54b4c3a1b22d9dc3f5bc",
+                "reflection",
+                "P033",
+                "I compare uncertain moments with earlier<br>experiences before deciding what they mean.<br>Talking it through with someone helped me put it<br>into words."
+              ],
+              [
+                "267aeb6c763be9ed9a0c0183d01706c88394d67a50806bd59b6e41912eab8dc9",
+                "reflection",
+                "P034",
+                "I try to understand the reasons for my reactions<br>instead of avoiding them. Talking it through<br>with someone helped me put it into words."
+              ],
+              [
+                "0a0dc596c9ebd164c2b4a2d282f2132a4356caa30a4713eb5fbda2364b357307",
+                "reflection",
+                "P036",
+                "I revisit past decisions and imagine how a<br>different choice might have unfolded. Talking it<br>through with someone helped me put it into<br>words."
+              ],
+              [
+                "2d24e3d98b9afc1a5fe5c0911e90e0d34159b5b4a5ffef4b46c72b8b0960e994",
+                "reflection",
+                "P040",
+                "I work through difficult thoughts by explaining<br>them clearly in words. Talking it through with<br>someone helped me put it into words."
+              ],
+              [
+                "86fa5e793493cdff75c3c055090dd54de3e9ea5362037a668e3d06d427db6799",
+                "reflection",
+                "P043",
+                "Writing helps me connect a present feeling to<br>patterns I have seen before. Talking it through<br>with someone helped me put it into words."
+              ],
+              [
+                "627dbad5f20b88e5139224cfe128f192493369850b7bf1aaf013edb71a7fea44",
+                "reflection",
+                "P046",
+                "I often understand my response only after I have<br>described the situation to someone. Talking it<br>through with someone helped me put it into<br>words."
+              ]
+            ],
+            "hovertemplate": "<b>%{customdata[2]}</b><br>%{customdata[3]}<extra>Topic 0</extra>",
+            "marker": {
+              "color": "#6476e8",
+              "opacity": 0.82,
+              "size": 9
+            },
+            "mode": "markers",
+            "name": "Topic 0",
+            "x": {
+              "dtype": "f8",
+              "bdata": "+0vjQhRJ4D+BP3XDX5TfPzALgfDp1d8/tn9mzNEA4D/UD6VtqNPfP8Jx+AAVh98/dvT6qrYA4D9qp5njHbrfPx0hpMgv4d8/XfGEMqEa4D+/2rZFqAPgPwW3Iw1nA+A/NfgOMV884D9JIFOUzBDgPzREua9xKeA/QU05xI8X4D8lUO06RyXgPyKbC0rem98/"
+            },
+            "y": {
+              "dtype": "f8",
+              "bdata": "eu7gSVxTuT9EvCkZhhnPv9+2EcQjYb6/QsdbH4uzvT9KEL8l0SKvv2xqOwsSTM2/6dV9IMInlL8viVExNOi6v8avbZzwoKe/unDzXRNCxT+TMbhB0deQPy6fa2ktXLy/hJnetKaqwz+qKc88xG63P4hhVU07K8c/SRpG8fr5sj9OAOuIVd21P0cTKl9R28u/"
+            },
+            "type": "scatter"
+          },
+          {
+            "customdata": [
+              [
+                "e42d32d458c09fbbb86e7d0056aa071ef5d1c040838578886abfe2f79cd7455f",
+                "reflection",
+                "P003",
+                "I value calm routines and prefer to gather<br>context before changing course."
+              ],
+              [
+                "62db4ccdc4093328a23ec4e3ffc043480c39ad5f185f042f12b1705d457f9bd2",
+                "reflection",
+                "P005",
+                "I am curious about why other people respond<br>differently from me."
+              ],
+              [
+                "f35683b19c92e91fe4ebe72a0697e415d410466844e7c6569745f1b81ff33c60",
+                "reflection",
+                "P007",
+                "I stay curious when an event contradicts what I<br>expected to happen."
+              ],
+              [
+                "b267ac9d7ea3cad62e2f0782a196515457b707dba79a92457e3bfa9afa0d9e1c",
+                "reflection",
+                "P010",
+                "I usually pause, name what I know, and separate<br>it from what I am guessing."
+              ],
+              [
+                "fe83b9be522f5b562aebbf69c18741f80ef1d0b1c6a5479b4794410d56005278",
+                "reflection",
+                "P013",
+                "I prefer explanations that fit the available<br>evidence without adding unnecessary detail."
+              ],
+              [
+                "6dc3b854d7d085949cc2c685364fec38c274b172b6fa157419a161652368637c",
+                "reflection",
+                "P016",
+                "I can usually tolerate uncertainty while I wait<br>for more reliable information."
+              ],
+              [
+                "d6be598e623db8bea3698ebe8a2449df00cb63b432083ca34d2829062c592168",
+                "reflection",
+                "P019",
+                "I value calm routines and prefer to gather<br>context before changing course. Thinking about<br>it again a few weeks later, I still see it that<br>way."
+              ],
+              [
+                "359b4ffa8f0055ecc7a963a230889f03e352614bcbee2fd8459c10d8b7c04107",
+                "reflection",
+                "P021",
+                "I am curious about why other people respond<br>differently from me. Thinking about it again a<br>few weeks later, I still see it that way."
+              ],
+              [
+                "283456bbc62e92f85397bcb58abe1383ef7eb9401b6d32bd11b16e09c20c2743",
+                "reflection",
+                "P023",
+                "I stay curious when an event contradicts what I<br>expected to happen. Thinking about it again a<br>few weeks later, I still see it that way."
+              ],
+              [
+                "3d4d37389d2514455fd13d956f6ffe6d2026dc4a3b98dcd813a309350a598253",
+                "reflection",
+                "P026",
+                "I usually pause, name what I know, and separate<br>it from what I am guessing. Thinking about it<br>again a few weeks later, I still see it that<br>way."
+              ],
+              [
+                "02cd15cb51cabb25fa6d8b0a0f5a82f4981e697e01f8a06ddcf3aee584bb1cad",
+                "reflection",
+                "P029",
+                "I prefer explanations that fit the available<br>evidence without adding unnecessary detail.<br>Thinking about it again a few weeks later, I<br>still see it that way."
+              ],
+              [
+                "752a4f2f74c4ed2ae10585584576488cd44bca5f8aad62f98af8666a3174e37c",
+                "reflection",
+                "P032",
+                "I can usually tolerate uncertainty while I wait<br>for more reliable information. Thinking about it<br>again a few weeks later, I still see it that<br>way."
+              ],
+              [
+                "26204f30f925e9a71049da1a7c26b587eb8501b2704bbbce918e834255c49b6e",
+                "reflection",
+                "P035",
+                "I value calm routines and prefer to gather<br>context before changing course. Talking it<br>through with someone helped me put it into<br>words."
+              ],
+              [
+                "bfeaa595e9b1a649e869cbcc14a3751b210a1e87c3b42572c61e24abeeae5c7e",
+                "reflection",
+                "P037",
+                "I am curious about why other people respond<br>differently from me. Talking it through with<br>someone helped me put it into words."
+              ],
+              [
+                "2f375bbe86de126ebb10621774ea8973cf164de906bc525fe636a3758d7e1b09",
+                "reflection",
+                "P039",
+                "I stay curious when an event contradicts what I<br>expected to happen. Talking it through with<br>someone helped me put it into words."
+              ],
+              [
+                "b8cf4003dee98e71073a96fb24051d1c099c5c3083699ae12c4b94e59b89fcfd",
+                "reflection",
+                "P042",
+                "I usually pause, name what I know, and separate<br>it from what I am guessing. Talking it through<br>with someone helped me put it into words."
+              ],
+              [
+                "cb23e245e48ff4eb0b6ec9e420db9b20434516bcd59693d2f46b472954a249b0",
+                "reflection",
+                "P045",
+                "I prefer explanations that fit the available<br>evidence without adding unnecessary detail.<br>Talking it through with someone helped me put it<br>into words."
+              ],
+              [
+                "b7f46f237ac55c4d4c90bb60a85e1ea717e693e5d298db8dc88663fe8fd5e8e5",
+                "reflection",
+                "P048",
+                "I can usually tolerate uncertainty while I wait<br>for more reliable information. Talking it<br>through with someone helped me put it into<br>words."
+              ]
+            ],
+            "hovertemplate": "<b>%{customdata[2]}</b><br>%{customdata[3]}<extra>Topic 1</extra>",
+            "marker": {
+              "color": "#20a37a",
+              "opacity": 0.82,
+              "size": 9
+            },
+            "mode": "markers",
+            "name": "Topic 1",
+            "x": {
+              "dtype": "f8",
+              "bdata": "iXxBFAIEDMAvTDEXXvsLwHYWvBSSBQzALcrrvcEJDMD5mSUk7wgMwDAuFY7aEgzAB1Veg8wHDMCHyAGeMf4LwLH9eIblBAzAGzDqWqgBDMAgLrWAhPULwHG5HLxCCgzAcwwyq/wSDMALxc7rkw4MwJBESAXZCAzA7TLoiKL+C8Ctp6uAN/kLwPMKs9I1BAzA"
+            },
+            "y": {
+              "dtype": "f8",
+              "bdata": "kVx3QUHltL8eG5++DhS5P4+fV/6U17o/F6ylahXThz8PJ3wWeP+6v6/PWoMnIca/c9Db4Soyob9TEoEfogu3PxZYnlOs/bY/6UTDvVJmuz+U29ehbx6wPz46vQoTobi/x4y/XfIJrb//DT4Shj2dv0FM1lyvO3i/pkVVozsbtT+AJJxKYu2tP4zhf6FvdqO/"
+            },
+            "type": "scatter"
+          },
+          {
+            "customdata": [
+              [
+                "6db3827d427e0470a41cbb0136cafd28e2af1e16ee262f2b4ea6aa10c36b947a",
+                "reflection",
+                "P006",
+                "Uncertainty can keep me thinking long after an<br>event has passed."
+              ],
+              [
+                "5b932f1b234d1afce7f42727970e4408577609a68cf4b19d0626f05a5ac476e7",
+                "reflection",
+                "P009",
+                "I notice small changes quickly and sometimes<br>keep checking whether I missed a warning."
+              ],
+              [
+                "761d0ce0e975dd5085d6489f80b7569594de66a54cc9a95c3ade80c10990fbd3",
+                "reflection",
+                "P012",
+                "When information is incomplete I can imagine<br>many outcomes at once."
+              ],
+              [
+                "9116e7844fb9c6fc4c89d7fd7403285d1832c054a61fb748e4a68089d0aaffdd",
+                "reflection",
+                "P015",
+                "Unexpected events stay vivid for me and are<br>difficult to set aside."
+              ],
+              [
+                "fdca24266b8d7f1f44f035c4f651287150aa3ccf55a4196d43a0b16ab850c6ea",
+                "reflection",
+                "P022",
+                "Uncertainty can keep me thinking long after an<br>event has passed. Thinking about it again a few<br>weeks later, I still see it that way."
+              ],
+              [
+                "84ee5ee408e28c123132b198487617ec755d731e619a86a426a1bf7eefeac0d2",
+                "reflection",
+                "P025",
+                "I notice small changes quickly and sometimes<br>keep checking whether I missed a warning.<br>Thinking about it again a few weeks later, I<br>still see it that way."
+              ],
+              [
+                "8441db38c8744538f0d8194089b76edc46856dc12f1480bcc6f83399ba6bbdd3",
+                "reflection",
+                "P028",
+                "When information is incomplete I can imagine<br>many outcomes at once. Thinking about it again a<br>few weeks later, I still see it that way."
+              ],
+              [
+                "5f8bfc1df78094ef26595266683f28ee879968a1fcba5d7622b0f58630eaf8d5",
+                "reflection",
+                "P031",
+                "Unexpected events stay vivid for me and are<br>difficult to set aside. Thinking about it again<br>a few weeks later, I still see it that way."
+              ],
+              [
+                "2ca7a49d7856b3bf132be27eb9ff6c1937917c1dacb2b157023e753957c6fc76",
+                "reflection",
+                "P038",
+                "Uncertainty can keep me thinking long after an<br>event has passed. Talking it through with<br>someone helped me put it into words."
+              ],
+              [
+                "345b32b46ac66dedfd27f86263014591ec8a31f300f26ecb0f3544cb6dde4c75",
+                "reflection",
+                "P041",
+                "I notice small changes quickly and sometimes<br>keep checking whether I missed a warning.<br>Talking it through with someone helped me put it<br>into words."
+              ],
+              [
+                "18f26868e5f04099a65c0e81e29ed4f342d11fe200cfce47856c99a15d6bfde0",
+                "reflection",
+                "P044",
+                "When information is incomplete I can imagine<br>many outcomes at once. Talking it through with<br>someone helped me put it into words."
+              ],
+              [
+                "a108d6a5d31c8caa15a83b18677112dcceaf731edf536311c76692677385d8ff",
+                "reflection",
+                "P047",
+                "Unexpected events stay vivid for me and are<br>difficult to set aside. Talking it through with<br>someone helped me put it into words."
+              ]
+            ],
+            "hovertemplate": "<b>%{customdata[2]}</b><br>%{customdata[3]}<extra>Topic 2</extra>",
+            "marker": {
+              "color": "#d48939",
+              "opacity": 0.82,
+              "size": 9
+            },
+            "mode": "markers",
+            "name": "Topic 2",
+            "x": {
+              "dtype": "f8",
+              "bdata": "ZBFXGqgAEkDAAM619ggSQFqHLAoI/hFAWfl9cucAEkATj4dbHQMSQFO/ZRWXAhJAb40sWQoAEkC9w8wP6AcSQHCAKH3dBBJAc0cvP4gNEkCyXjGDW/0RQFRc82XzBBJA"
+            },
+            "y": {
+              "dtype": "f8",
+              "bdata": "tsCbkYgDdD9e06TgIavLP4XaCJ89gMO/tmJzlfx4ur8O0+dXrPamP8vjxUSJnrY/My6M5RHPvb8kzx93OwU9v+wiu9hyA7M/87bZuHUOzT/yUNENQp7Dv9C4HxG8v6i/"
+            },
+            "type": "scatter"
+          }
+        ],
+        "layout": {
+          "clickmode": "event+select",
+          "hoverlabel": {
+            "align": "left",
+            "font": {
+              "size": 12
+            }
+          },
+          "margin": {
+            "b": 48,
+            "l": 52,
+            "r": 18,
+            "t": 62
+          },
+          "meta": {
+            "clustering_space": "umap",
+            "visualization_space": "PCA of original saved embeddings"
+          },
+          "template": {
+            "data": {
+              "barpolar": [
+                {
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "barpolar"
+                }
+              ],
+              "bar": [
+                {
+                  "error_x": {
+                    "color": "#2a3f5f"
+                  },
+                  "error_y": {
+                    "color": "#2a3f5f"
+                  },
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "bar"
+                }
+              ],
+              "carpet": [
+                {
+                  "aaxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "baxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "type": "carpet"
+                }
+              ],
+              "choropleth": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "choropleth"
+                }
+              ],
+              "contourcarpet": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "contourcarpet"
+                }
+              ],
+              "contour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "contour"
+                }
+              ],
+              "heatmap": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "heatmap"
+                }
+              ],
+              "histogram2dcontour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2dcontour"
+                }
+              ],
+              "histogram2d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2d"
+                }
+              ],
+              "histogram": [
+                {
+                  "marker": {
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "histogram"
+                }
+              ],
+              "mesh3d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "mesh3d"
+                }
+              ],
+              "parcoords": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "parcoords"
+                }
+              ],
+              "pie": [
+                {
+                  "automargin": true,
+                  "type": "pie"
+                }
+              ],
+              "scatter3d": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatter3d"
+                }
+              ],
+              "scattercarpet": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattercarpet"
+                }
+              ],
+              "scattergeo": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergeo"
+                }
+              ],
+              "scattergl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergl"
+                }
+              ],
+              "scattermapbox": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermapbox"
+                }
+              ],
+              "scattermap": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermap"
+                }
+              ],
+              "scatterpolargl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolargl"
+                }
+              ],
+              "scatterpolar": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolar"
+                }
+              ],
+              "scatter": [
+                {
+                  "fillpattern": {
+                    "fillmode": "overlay",
+                    "size": 10,
+                    "solidity": 0.2
+                  },
+                  "type": "scatter"
+                }
+              ],
+              "scatterternary": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterternary"
+                }
+              ],
+              "surface": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "surface"
+                }
+              ],
+              "table": [
+                {
+                  "cells": {
+                    "fill": {
+                      "color": "#EBF0F8"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "header": {
+                    "fill": {
+                      "color": "#C8D4E3"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "type": "table"
+                }
+              ]
+            },
+            "layout": {
+              "annotationdefaults": {
+                "arrowcolor": "#2a3f5f",
+                "arrowhead": 0,
+                "arrowwidth": 1
+              },
+              "autotypenumbers": "strict",
+              "coloraxis": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              },
+              "colorscale": {
+                "diverging": [
+                  [
+                    0,
+                    "#8e0152"
+                  ],
+                  [
+                    0.1,
+                    "#c51b7d"
+                  ],
+                  [
+                    0.2,
+                    "#de77ae"
+                  ],
+                  [
+                    0.3,
+                    "#f1b6da"
+                  ],
+                  [
+                    0.4,
+                    "#fde0ef"
+                  ],
+                  [
+                    0.5,
+                    "#f7f7f7"
+                  ],
+                  [
+                    0.6,
+                    "#e6f5d0"
+                  ],
+                  [
+                    0.7,
+                    "#b8e186"
+                  ],
+                  [
+                    0.8,
+                    "#7fbc41"
+                  ],
+                  [
+                    0.9,
+                    "#4d9221"
+                  ],
+                  [
+                    1,
+                    "#276419"
+                  ]
+                ],
+                "sequential": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ],
+                "sequentialminus": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ]
+              },
+              "colorway": [
+                "#636efa",
+                "#EF553B",
+                "#00cc96",
+                "#ab63fa",
+                "#FFA15A",
+                "#19d3f3",
+                "#FF6692",
+                "#B6E880",
+                "#FF97FF",
+                "#FECB52"
+              ],
+              "font": {
+                "color": "#2a3f5f"
+              },
+              "geo": {
+                "bgcolor": "white",
+                "lakecolor": "white",
+                "landcolor": "white",
+                "showlakes": true,
+                "showland": true,
+                "subunitcolor": "#C8D4E3"
+              },
+              "hoverlabel": {
+                "align": "left"
+              },
+              "hovermode": "closest",
+              "mapbox": {
+                "style": "light"
+              },
+              "paper_bgcolor": "white",
+              "plot_bgcolor": "white",
+              "polar": {
+                "angularaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "radialaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                }
+              },
+              "scene": {
+                "xaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "yaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "zaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                }
+              },
+              "shapedefaults": {
+                "line": {
+                  "color": "#2a3f5f"
+                }
+              },
+              "ternary": {
+                "aaxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "baxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "caxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                }
+              },
+              "title": {
+                "x": 0.05
+              },
+              "xaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              },
+              "yaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              }
+            }
+          },
+          "title": {
+            "text": "Topic-document map · visualization only",
+            "x": 0.02
+          },
+          "xaxis": {
+            "title": {
+              "text": "Original-embedding PCA view 1"
+            }
+          },
+          "yaxis": {
+            "title": {
+              "text": "Original-embedding PCA view 2"
+            }
+          }
+        }
+      },
+      "appearance": {
+        "title": "Topic-document map · visualization only",
+        "subtitle": "",
+        "x_label": "Original-embedding PCA view 1",
+        "y_label": "Original-embedding PCA view 2",
+        "x_range": null,
+        "y_range": null,
+        "x_tick_format": "",
+        "y_tick_format": "",
+        "template": "plotly_white",
+        "show_legend": true,
+        "legend_position": "top",
+        "legend_title": "",
+        "width": null,
+        "height": 520,
+        "font_family": "Arial",
+        "font_size": 14,
+        "paper_bgcolor": "white",
+        "plot_bgcolor": "white",
+        "show_grid": true,
+        "margin_left": 52,
+        "margin_right": 18,
+        "margin_top": 62,
+        "margin_bottom": 48,
+        "marker_size": 9.0,
+        "marker_opacity": 0.82,
+        "marker_symbol": "circle",
+        "line_width": 2,
+        "categorical_palette": "brand",
+        "continuous_scale": "Viridis",
+        "color_by": null,
+        "show_labels": false,
+        "annotation_text": "",
+        "sanitize_hover": false,
+        "show_panel_letters": true,
+        "horizontal_spacing": 0.1,
+        "vertical_spacing": 0.14
+      },
+      "provenance": {
+        "source_data_hash": "eb1f361af592a44ce29e1fc44023db188490a248cc5c8291b90d33b3da55c30a",
+        "analysis_type": "structure",
+        "analysis_dependencies": [
+          "representation-synthetic-v1"
+        ],
+        "figure_spec": null,
+        "trace_hash": "0b11cf0fff9601c5376ced199d576f04a631c43fcca61396733a09a313d75972",
+        "projection_id": null,
+        "color_options": [],
+        "effective_n": 6,
+        "privacy_warning": "Interactive exports may contain row identifiers, hover text, predictions or source labels. They are not automatically deidentified.",
+        "static_export_formats": [
+          "browser_png",
+          "browser_svg"
+        ],
+        "static_export_unavailable": {
+          "pdf": "PDF requires an installed Plotly static renderer such as Kaleido; none is bundled."
+        }
+      },
+      "reproduction_code": "\"\"\"Rebuild a pinned NLPsych figure revision from its safe project archive.\"\"\"\nfrom pathlib import Path\nfrom nlpsych.figures import rebuild_figure, source_figure\nfrom nlpsych.project_io import load_project_archive\n\nproject = load_project_archive(Path(\"project.nlpsych\").read_bytes())\nsaved = project.analyses['f4250b97ae414b70b15b996379506e4a']\n# Stored Plotly is the faithful fallback if an upstream runtime source is absent.\n# No model refit or unspecified in-session object is required.\ntry:\n    figure = rebuild_figure(project, saved.result) if saved.analysis_type in {\"figure\", \"multipanel\"} else source_figure(project, saved.id, 'document_map')\nexcept (KeyError, ValueError):\n    figure = saved.result.figures['document_map']\nfigure.write_json(\"nlpsych-figure.plotly.json\")\nfigure.write_html(\"nlpsych-figure.html\", include_plotlyjs=True)\n"
+    },
+    "figure:f4250b97ae414b70b15b996379506e4a:topic_sizes": {
+      "object_id": "figure:f4250b97ae414b70b15b996379506e4a:topic_sizes",
+      "analysis_id": "f4250b97ae414b70b15b996379506e4a",
+      "figure_name": "topic_sizes",
+      "name": "Topics in reflections",
+      "figure": {
+        "data": [
+          {
+            "marker": {
+              "color": [
+                "#6476e8",
+                "#6476e8",
+                "#6476e8"
+              ]
+            },
+            "x": [
+              "Topic 0",
+              "Topic 1",
+              "Topic 2"
+            ],
+            "y": {
+              "dtype": "i1",
+              "bdata": "EhIM"
+            },
+            "type": "bar"
+          }
+        ],
+        "layout": {
+          "margin": {
+            "b": 56,
+            "l": 52,
+            "r": 18,
+            "t": 58
+          },
+          "template": {
+            "data": {
+              "barpolar": [
+                {
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "barpolar"
+                }
+              ],
+              "bar": [
+                {
+                  "error_x": {
+                    "color": "#2a3f5f"
+                  },
+                  "error_y": {
+                    "color": "#2a3f5f"
+                  },
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "bar"
+                }
+              ],
+              "carpet": [
+                {
+                  "aaxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "baxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "type": "carpet"
+                }
+              ],
+              "choropleth": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "choropleth"
+                }
+              ],
+              "contourcarpet": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "contourcarpet"
+                }
+              ],
+              "contour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "contour"
+                }
+              ],
+              "heatmap": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "heatmap"
+                }
+              ],
+              "histogram2dcontour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2dcontour"
+                }
+              ],
+              "histogram2d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2d"
+                }
+              ],
+              "histogram": [
+                {
+                  "marker": {
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "histogram"
+                }
+              ],
+              "mesh3d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "mesh3d"
+                }
+              ],
+              "parcoords": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "parcoords"
+                }
+              ],
+              "pie": [
+                {
+                  "automargin": true,
+                  "type": "pie"
+                }
+              ],
+              "scatter3d": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatter3d"
+                }
+              ],
+              "scattercarpet": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattercarpet"
+                }
+              ],
+              "scattergeo": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergeo"
+                }
+              ],
+              "scattergl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergl"
+                }
+              ],
+              "scattermapbox": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermapbox"
+                }
+              ],
+              "scattermap": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermap"
+                }
+              ],
+              "scatterpolargl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolargl"
+                }
+              ],
+              "scatterpolar": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolar"
+                }
+              ],
+              "scatter": [
+                {
+                  "fillpattern": {
+                    "fillmode": "overlay",
+                    "size": 10,
+                    "solidity": 0.2
+                  },
+                  "type": "scatter"
+                }
+              ],
+              "scatterternary": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterternary"
+                }
+              ],
+              "surface": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "surface"
+                }
+              ],
+              "table": [
+                {
+                  "cells": {
+                    "fill": {
+                      "color": "#EBF0F8"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "header": {
+                    "fill": {
+                      "color": "#C8D4E3"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "type": "table"
+                }
+              ]
+            },
+            "layout": {
+              "annotationdefaults": {
+                "arrowcolor": "#2a3f5f",
+                "arrowhead": 0,
+                "arrowwidth": 1
+              },
+              "autotypenumbers": "strict",
+              "coloraxis": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              },
+              "colorscale": {
+                "diverging": [
+                  [
+                    0,
+                    "#8e0152"
+                  ],
+                  [
+                    0.1,
+                    "#c51b7d"
+                  ],
+                  [
+                    0.2,
+                    "#de77ae"
+                  ],
+                  [
+                    0.3,
+                    "#f1b6da"
+                  ],
+                  [
+                    0.4,
+                    "#fde0ef"
+                  ],
+                  [
+                    0.5,
+                    "#f7f7f7"
+                  ],
+                  [
+                    0.6,
+                    "#e6f5d0"
+                  ],
+                  [
+                    0.7,
+                    "#b8e186"
+                  ],
+                  [
+                    0.8,
+                    "#7fbc41"
+                  ],
+                  [
+                    0.9,
+                    "#4d9221"
+                  ],
+                  [
+                    1,
+                    "#276419"
+                  ]
+                ],
+                "sequential": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ],
+                "sequentialminus": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ]
+              },
+              "colorway": [
+                "#636efa",
+                "#EF553B",
+                "#00cc96",
+                "#ab63fa",
+                "#FFA15A",
+                "#19d3f3",
+                "#FF6692",
+                "#B6E880",
+                "#FF97FF",
+                "#FECB52"
+              ],
+              "font": {
+                "color": "#2a3f5f"
+              },
+              "geo": {
+                "bgcolor": "white",
+                "lakecolor": "white",
+                "landcolor": "white",
+                "showlakes": true,
+                "showland": true,
+                "subunitcolor": "#C8D4E3"
+              },
+              "hoverlabel": {
+                "align": "left"
+              },
+              "hovermode": "closest",
+              "mapbox": {
+                "style": "light"
+              },
+              "paper_bgcolor": "white",
+              "plot_bgcolor": "white",
+              "polar": {
+                "angularaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "radialaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                }
+              },
+              "scene": {
+                "xaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "yaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "zaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                }
+              },
+              "shapedefaults": {
+                "line": {
+                  "color": "#2a3f5f"
+                }
+              },
+              "ternary": {
+                "aaxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "baxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "caxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                }
+              },
+              "title": {
+                "x": 0.05
+              },
+              "xaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              },
+              "yaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              }
+            }
+          },
+          "title": {
+            "text": "Assigned documents by topic",
+            "x": 0.02
+          },
+          "yaxis": {
+            "title": {
+              "text": "Documents"
+            }
+          }
+        }
+      },
+      "appearance": {
+        "title": "Assigned documents by topic",
+        "subtitle": "",
+        "x_label": null,
+        "y_label": "Documents",
+        "x_range": null,
+        "y_range": null,
+        "x_tick_format": "",
+        "y_tick_format": "",
+        "template": "plotly_white",
+        "show_legend": true,
+        "legend_position": "top",
+        "legend_title": "",
+        "width": null,
+        "height": 520,
+        "font_family": "Arial",
+        "font_size": 14,
+        "paper_bgcolor": "white",
+        "plot_bgcolor": "white",
+        "show_grid": true,
+        "margin_left": 52,
+        "margin_right": 18,
+        "margin_top": 58,
+        "margin_bottom": 56,
+        "marker_size": 10.0,
+        "marker_opacity": 0.82,
+        "marker_symbol": "circle",
+        "line_width": 2,
+        "categorical_palette": "brand",
+        "continuous_scale": "Viridis",
+        "color_by": null,
+        "show_labels": false,
+        "annotation_text": "",
+        "sanitize_hover": false,
+        "show_panel_letters": true,
+        "horizontal_spacing": 0.1,
+        "vertical_spacing": 0.14
+      },
+      "provenance": {
+        "source_data_hash": "eb1f361af592a44ce29e1fc44023db188490a248cc5c8291b90d33b3da55c30a",
+        "analysis_type": "structure",
+        "analysis_dependencies": [
+          "representation-synthetic-v1"
+        ],
+        "figure_spec": null,
+        "trace_hash": "a0660b6d28ff7bc16c9a1b4552c155ec74e0bc5a79a286def4bacbbbb58c2911",
+        "projection_id": null,
+        "color_options": [],
+        "effective_n": 3,
+        "privacy_warning": "Interactive exports may contain row identifiers, hover text, predictions or source labels. They are not automatically deidentified.",
+        "static_export_formats": [
+          "browser_png",
+          "browser_svg"
+        ],
+        "static_export_unavailable": {
+          "pdf": "PDF requires an installed Plotly static renderer such as Kaleido; none is bundled."
+        }
+      },
+      "reproduction_code": "\"\"\"Rebuild a pinned NLPsych figure revision from its safe project archive.\"\"\"\nfrom pathlib import Path\nfrom nlpsych.figures import rebuild_figure, source_figure\nfrom nlpsych.project_io import load_project_archive\n\nproject = load_project_archive(Path(\"project.nlpsych\").read_bytes())\nsaved = project.analyses['f4250b97ae414b70b15b996379506e4a']\n# Stored Plotly is the faithful fallback if an upstream runtime source is absent.\n# No model refit or unspecified in-session object is required.\ntry:\n    figure = rebuild_figure(project, saved.result) if saved.analysis_type in {\"figure\", \"multipanel\"} else source_figure(project, saved.id, 'topic_sizes')\nexcept (KeyError, ValueError):\n    figure = saved.result.figures['topic_sizes']\nfigure.write_json(\"nlpsych-figure.plotly.json\")\nfigure.write_html(\"nlpsych-figure.html\", include_plotlyjs=True)\n"
+    },
+    "figure:5fa0628986ad43608bd0fa499ca1da35:score_distribution": {
+      "object_id": "figure:5fa0628986ad43608bd0fa499ca1da35:score_distribution",
+      "analysis_id": "5fa0628986ad43608bd0fa499ca1da35",
+      "figure_name": "score_distribution",
+      "name": "Scoring · synthetic_anxiety",
+      "figure": {
+        "data": [
+          {
+            "hovertemplate": "%{x}: %{y} people<extra></extra>",
+            "marker": {
+              "color": "#5b63e0"
+            },
+            "name": "synthetic_anxiety",
+            "x": [
+              3.5,
+              3.0,
+              2.5,
+              3.5,
+              2.25,
+              3.5,
+              2.0,
+              2.75,
+              4.0,
+              2.5,
+              3.0,
+              3.5,
+              2.25,
+              3.0,
+              4.25,
+              1.75,
+              3.5,
+              3.25,
+              2.75,
+              3.0,
+              2.0,
+              4.0,
+              1.25,
+              3.75,
+              3.75,
+              1.75,
+              3.75,
+              3.75,
+              2.0,
+              2.75,
+              4.0,
+              1.25,
+              3.5,
+              3.0,
+              2.5,
+              3.0,
+              2.75,
+              4.0,
+              1.75,
+              3.5,
+              3.75,
+              2.5,
+              3.5,
+              3.75,
+              1.5,
+              3.0,
+              4.5,
+              2.0
+            ],
+            "type": "histogram"
+          }
+        ],
+        "layout": {
+          "template": {
+            "data": {
+              "barpolar": [
+                {
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "barpolar"
+                }
+              ],
+              "bar": [
+                {
+                  "error_x": {
+                    "color": "#2a3f5f"
+                  },
+                  "error_y": {
+                    "color": "#2a3f5f"
+                  },
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "bar"
+                }
+              ],
+              "carpet": [
+                {
+                  "aaxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "baxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "type": "carpet"
+                }
+              ],
+              "choropleth": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "choropleth"
+                }
+              ],
+              "contourcarpet": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "contourcarpet"
+                }
+              ],
+              "contour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "contour"
+                }
+              ],
+              "heatmap": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "heatmap"
+                }
+              ],
+              "histogram2dcontour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2dcontour"
+                }
+              ],
+              "histogram2d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2d"
+                }
+              ],
+              "histogram": [
+                {
+                  "marker": {
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "histogram"
+                }
+              ],
+              "mesh3d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "mesh3d"
+                }
+              ],
+              "parcoords": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "parcoords"
+                }
+              ],
+              "pie": [
+                {
+                  "automargin": true,
+                  "type": "pie"
+                }
+              ],
+              "scatter3d": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatter3d"
+                }
+              ],
+              "scattercarpet": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattercarpet"
+                }
+              ],
+              "scattergeo": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergeo"
+                }
+              ],
+              "scattergl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergl"
+                }
+              ],
+              "scattermapbox": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermapbox"
+                }
+              ],
+              "scattermap": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermap"
+                }
+              ],
+              "scatterpolargl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolargl"
+                }
+              ],
+              "scatterpolar": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolar"
+                }
+              ],
+              "scatter": [
+                {
+                  "fillpattern": {
+                    "fillmode": "overlay",
+                    "size": 10,
+                    "solidity": 0.2
+                  },
+                  "type": "scatter"
+                }
+              ],
+              "scatterternary": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterternary"
+                }
+              ],
+              "surface": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "surface"
+                }
+              ],
+              "table": [
+                {
+                  "cells": {
+                    "fill": {
+                      "color": "#EBF0F8"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "header": {
+                    "fill": {
+                      "color": "#C8D4E3"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "type": "table"
+                }
+              ]
+            },
+            "layout": {
+              "annotationdefaults": {
+                "arrowcolor": "#2a3f5f",
+                "arrowhead": 0,
+                "arrowwidth": 1
+              },
+              "autotypenumbers": "strict",
+              "coloraxis": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              },
+              "colorscale": {
+                "diverging": [
+                  [
+                    0,
+                    "#8e0152"
+                  ],
+                  [
+                    0.1,
+                    "#c51b7d"
+                  ],
+                  [
+                    0.2,
+                    "#de77ae"
+                  ],
+                  [
+                    0.3,
+                    "#f1b6da"
+                  ],
+                  [
+                    0.4,
+                    "#fde0ef"
+                  ],
+                  [
+                    0.5,
+                    "#f7f7f7"
+                  ],
+                  [
+                    0.6,
+                    "#e6f5d0"
+                  ],
+                  [
+                    0.7,
+                    "#b8e186"
+                  ],
+                  [
+                    0.8,
+                    "#7fbc41"
+                  ],
+                  [
+                    0.9,
+                    "#4d9221"
+                  ],
+                  [
+                    1,
+                    "#276419"
+                  ]
+                ],
+                "sequential": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ],
+                "sequentialminus": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ]
+              },
+              "colorway": [
+                "#636efa",
+                "#EF553B",
+                "#00cc96",
+                "#ab63fa",
+                "#FFA15A",
+                "#19d3f3",
+                "#FF6692",
+                "#B6E880",
+                "#FF97FF",
+                "#FECB52"
+              ],
+              "font": {
+                "color": "#2a3f5f"
+              },
+              "geo": {
+                "bgcolor": "white",
+                "lakecolor": "white",
+                "landcolor": "white",
+                "showlakes": true,
+                "showland": true,
+                "subunitcolor": "#C8D4E3"
+              },
+              "hoverlabel": {
+                "align": "left"
+              },
+              "hovermode": "closest",
+              "mapbox": {
+                "style": "light"
+              },
+              "paper_bgcolor": "white",
+              "plot_bgcolor": "white",
+              "polar": {
+                "angularaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "radialaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                }
+              },
+              "scene": {
+                "xaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "yaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "zaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                }
+              },
+              "shapedefaults": {
+                "line": {
+                  "color": "#2a3f5f"
+                }
+              },
+              "ternary": {
+                "aaxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "baxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "caxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                }
+              },
+              "title": {
+                "x": 0.05
+              },
+              "xaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              },
+              "yaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              }
+            }
+          },
+          "bargap": 0.06,
+          "showlegend": false,
+          "title": {
+            "text": "synthetic_anxiety scores",
+            "x": 0.02,
+            "xanchor": "left"
+          },
+          "margin": {
+            "l": 58,
+            "r": 28,
+            "t": 70,
+            "b": 56
+          },
+          "height": 460,
+          "xaxis": {
+            "title": {
+              "text": "synthetic_anxiety score"
+            }
+          },
+          "yaxis": {
+            "title": {
+              "text": "People"
+            }
+          }
+        }
+      },
+      "appearance": {
+        "title": "synthetic_anxiety scores",
+        "subtitle": "",
+        "x_label": "synthetic_anxiety score",
+        "y_label": "People",
+        "x_range": null,
+        "y_range": null,
+        "x_tick_format": "",
+        "y_tick_format": "",
+        "template": "plotly_white",
+        "show_legend": false,
+        "legend_position": "top",
+        "legend_title": "",
+        "width": null,
+        "height": 460,
+        "font_family": "Arial",
+        "font_size": 14,
+        "paper_bgcolor": "white",
+        "plot_bgcolor": "white",
+        "show_grid": true,
+        "margin_left": 58,
+        "margin_right": 28,
+        "margin_top": 70,
+        "margin_bottom": 56,
+        "marker_size": 10.0,
+        "marker_opacity": 0.82,
+        "marker_symbol": "circle",
+        "line_width": 2,
+        "categorical_palette": "brand",
+        "continuous_scale": "Viridis",
+        "color_by": null,
+        "show_labels": false,
+        "annotation_text": "",
+        "sanitize_hover": false,
+        "show_panel_letters": true,
+        "horizontal_spacing": 0.1,
+        "vertical_spacing": 0.14
+      },
+      "provenance": {
+        "source_data_hash": "eb1f361af592a44ce29e1fc44023db188490a248cc5c8291b90d33b3da55c30a",
+        "analysis_type": "scale_scoring",
+        "analysis_dependencies": [],
+        "figure_spec": null,
+        "trace_hash": "b3225207717b65fc0bfd3bba29cc31945fe9f8828ba9be04792fbe288924f798",
+        "projection_id": null,
+        "color_options": [],
+        "effective_n": 48,
+        "privacy_warning": "Interactive exports may contain row identifiers, hover text, predictions or source labels. They are not automatically deidentified.",
+        "static_export_formats": [
+          "browser_png",
+          "browser_svg"
+        ],
+        "static_export_unavailable": {
+          "pdf": "PDF requires an installed Plotly static renderer such as Kaleido; none is bundled."
+        }
+      },
+      "reproduction_code": "\"\"\"Rebuild a pinned NLPsych figure revision from its safe project archive.\"\"\"\nfrom pathlib import Path\nfrom nlpsych.figures import rebuild_figure, source_figure\nfrom nlpsych.project_io import load_project_archive\n\nproject = load_project_archive(Path(\"project.nlpsych\").read_bytes())\nsaved = project.analyses['5fa0628986ad43608bd0fa499ca1da35']\n# Stored Plotly is the faithful fallback if an upstream runtime source is absent.\n# No model refit or unspecified in-session object is required.\ntry:\n    figure = rebuild_figure(project, saved.result) if saved.analysis_type in {\"figure\", \"multipanel\"} else source_figure(project, saved.id, 'score_distribution')\nexcept (KeyError, ValueError):\n    figure = saved.result.figures['score_distribution']\nfigure.write_json(\"nlpsych-figure.plotly.json\")\nfigure.write_html(\"nlpsych-figure.html\", include_plotlyjs=True)\n"
+    },
+    "figure:projection-synthetic-pca-v1:__projection__": {
+      "object_id": "figure:projection-synthetic-pca-v1:__projection__",
+      "analysis_id": "projection-synthetic-pca-v1",
+      "figure_name": "__projection__",
+      "name": "Prepared PCA projection",
+      "figure": {
+        "data": [
+          {
+            "customdata": [
+              [
+                "row:str:\"P003\"",
+                "P003"
+              ],
+              [
+                "row:str:\"P005\"",
+                "P005"
+              ],
+              [
+                "row:str:\"P007\"",
+                "P007"
+              ],
+              [
+                "row:str:\"P010\"",
+                "P010"
+              ],
+              [
+                "row:str:\"P013\"",
+                "P013"
+              ],
+              [
+                "row:str:\"P016\"",
+                "P016"
+              ],
+              [
+                "row:str:\"P019\"",
+                "P019"
+              ],
+              [
+                "row:str:\"P021\"",
+                "P021"
+              ],
+              [
+                "row:str:\"P023\"",
+                "P023"
+              ],
+              [
+                "row:str:\"P026\"",
+                "P026"
+              ],
+              [
+                "row:str:\"P029\"",
+                "P029"
+              ],
+              [
+                "row:str:\"P032\"",
+                "P032"
+              ],
+              [
+                "row:str:\"P035\"",
+                "P035"
+              ],
+              [
+                "row:str:\"P037\"",
+                "P037"
+              ],
+              [
+                "row:str:\"P039\"",
+                "P039"
+              ],
+              [
+                "row:str:\"P042\"",
+                "P042"
+              ],
+              [
+                "row:str:\"P045\"",
+                "P045"
+              ],
+              [
+                "row:str:\"P048\"",
+                "P048"
+              ]
+            ],
+            "hoverlabel": {
+              "align": "left",
+              "font": {
+                "size": 12
+              }
+            },
+            "hovertemplate": "%{hovertext}<extra>%{fullData.name}</extra>",
+            "hovertext": [
+              "<b>P003</b><br>I value calm routines and prefer to gather<br>context before changing course.",
+              "<b>P005</b><br>I am curious about why other people respond<br>differently from me.",
+              "<b>P007</b><br>I stay curious when an event contradicts what I<br>expected to happen.",
+              "<b>P010</b><br>I usually pause, name what I know, and separate<br>it from what I am guessing.",
+              "<b>P013</b><br>I prefer explanations that fit the available<br>evidence without adding unnecessary detail.",
+              "<b>P016</b><br>I can usually tolerate uncertainty while I wait<br>for more reliable information.",
+              "<b>P019</b><br>I value calm routines and prefer to gather<br>context before changing course. Thinking about<br>it again a few weeks later, I still see it that<br>way.",
+              "<b>P021</b><br>I am curious about why other people respond<br>differently from me. Thinking about it again a<br>few weeks later, I still see it that way.",
+              "<b>P023</b><br>I stay curious when an event contradicts what I<br>expected to happen. Thinking about it again a<br>few weeks later, I still see it that way.",
+              "<b>P026</b><br>I usually pause, name what I know, and separate<br>it from what I am guessing. Thinking about it<br>again a few weeks later, I still see it that<br>way.",
+              "<b>P029</b><br>I prefer explanations that fit the available<br>evidence without adding unnecessary detail.<br>Thinking about it again a few weeks later, I<br>still see it that way.",
+              "<b>P032</b><br>I can usually tolerate uncertainty while I wait<br>for more reliable information. Thinking about it<br>again a few weeks later, I still see it that<br>way.",
+              "<b>P035</b><br>I value calm routines and prefer to gather<br>context before changing course. Talking it<br>through with someone helped me put it into<br>words.",
+              "<b>P037</b><br>I am curious about why other people respond<br>differently from me. Talking it through with<br>someone helped me put it into words.",
+              "<b>P039</b><br>I stay curious when an event contradicts what I<br>expected to happen. Talking it through with<br>someone helped me put it into words.",
+              "<b>P042</b><br>I usually pause, name what I know, and separate<br>it from what I am guessing. Talking it through<br>with someone helped me put it into words.",
+              "<b>P045</b><br>I prefer explanations that fit the available<br>evidence without adding unnecessary detail.<br>Talking it through with someone helped me put it<br>into words.",
+              "<b>P048</b><br>I can usually tolerate uncertainty while I wait<br>for more reliable information. Talking it<br>through with someone helped me put it into<br>words."
+            ],
+            "marker": {
+              "color": "#4f8f91",
+              "line": {
+                "color": "#ffffff",
+                "width": 1.5
+              },
+              "opacity": 0.82,
+              "size": 11
+            },
+            "mode": "markers",
+            "name": "Grounded",
+            "text": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "textposition": "top center",
+            "x": [
+              -3.5019570906147846,
+              -3.497738057319587,
+              -3.502720033636076,
+              -3.5047640645582505,
+              -3.50436237563849,
+              -3.5092059231008292,
+              -3.5038080466425785,
+              -3.4991180748266433,
+              -3.502390909736015,
+              -3.5008093931883315,
+              -3.4948816352168848,
+              -3.5050100990549073,
+              -3.5092709898613577,
+              -3.507118074653254,
+              -3.5043201840094937,
+              -3.499333448015355,
+              -3.4966878940949386,
+              -3.502055784310295
+            ],
+            "y": [
+              -0.08162315223977347,
+              0.09796230462880515,
+              0.10485202035454065,
+              0.011633078877556753,
+              -0.10546064900350081,
+              -0.17288679040723084,
+              -0.033585872717510144,
+              0.09002125996728098,
+              0.0898082451006704,
+              0.10703007824783452,
+              0.06296441746950016,
+              -0.09620780002772109,
+              -0.05671651262653082,
+              -0.028555006850650596,
+              -0.005916295061427824,
+              0.08244679200767865,
+              0.05845172081723948,
+              -0.038012970413492914
+            ],
+            "type": "scatter"
+          },
+          {
+            "customdata": [
+              [
+                "row:str:\"P001\"",
+                "P001"
+              ],
+              [
+                "row:str:\"P002\"",
+                "P002"
+              ],
+              [
+                "row:str:\"P004\"",
+                "P004"
+              ],
+              [
+                "row:str:\"P008\"",
+                "P008"
+              ],
+              [
+                "row:str:\"P011\"",
+                "P011"
+              ],
+              [
+                "row:str:\"P014\"",
+                "P014"
+              ],
+              [
+                "row:str:\"P017\"",
+                "P017"
+              ],
+              [
+                "row:str:\"P018\"",
+                "P018"
+              ],
+              [
+                "row:str:\"P020\"",
+                "P020"
+              ],
+              [
+                "row:str:\"P024\"",
+                "P024"
+              ],
+              [
+                "row:str:\"P027\"",
+                "P027"
+              ],
+              [
+                "row:str:\"P030\"",
+                "P030"
+              ],
+              [
+                "row:str:\"P033\"",
+                "P033"
+              ],
+              [
+                "row:str:\"P034\"",
+                "P034"
+              ],
+              [
+                "row:str:\"P036\"",
+                "P036"
+              ],
+              [
+                "row:str:\"P040\"",
+                "P040"
+              ],
+              [
+                "row:str:\"P043\"",
+                "P043"
+              ],
+              [
+                "row:str:\"P046\"",
+                "P046"
+              ]
+            ],
+            "hoverlabel": {
+              "align": "left",
+              "font": {
+                "size": 12
+              }
+            },
+            "hovertemplate": "%{hovertext}<extra>%{fullData.name}</extra>",
+            "hovertext": [
+              "<b>P001</b><br>I compare uncertain moments with earlier<br>experiences before deciding what they mean.",
+              "<b>P002</b><br>I try to understand the reasons for my reactions<br>instead of avoiding them.",
+              "<b>P004</b><br>I revisit past decisions and imagine how a<br>different choice might have unfolded.",
+              "<b>P008</b><br>I work through difficult thoughts by explaining<br>them clearly in words.",
+              "<b>P011</b><br>Writing helps me connect a present feeling to<br>patterns I have seen before.",
+              "<b>P014</b><br>I often understand my response only after I have<br>described the situation to someone.",
+              "<b>P017</b><br>I compare uncertain moments with earlier<br>experiences before deciding what they mean.<br>Thinking about it again a few weeks later, I<br>still see it that way.",
+              "<b>P018</b><br>I try to understand the reasons for my reactions<br>instead of avoiding them. Thinking about it<br>again a few weeks later, I still see it that<br>way.",
+              "<b>P020</b><br>I revisit past decisions and imagine how a<br>different choice might have unfolded. Thinking<br>about it again a few weeks later, I still see it<br>that way.",
+              "<b>P024</b><br>I work through difficult thoughts by explaining<br>them clearly in words. Thinking about it again a<br>few weeks later, I still see it that way.",
+              "<b>P027</b><br>Writing helps me connect a present feeling to<br>patterns I have seen before. Thinking about it<br>again a few weeks later, I still see it that<br>way.",
+              "<b>P030</b><br>I often understand my response only after I have<br>described the situation to someone. Thinking<br>about it again a few weeks later, I still see it<br>that way.",
+              "<b>P033</b><br>I compare uncertain moments with earlier<br>experiences before deciding what they mean.<br>Talking it through with someone helped me put it<br>into words.",
+              "<b>P034</b><br>I try to understand the reasons for my reactions<br>instead of avoiding them. Talking it through<br>with someone helped me put it into words.",
+              "<b>P036</b><br>I revisit past decisions and imagine how a<br>different choice might have unfolded. Talking it<br>through with someone helped me put it into<br>words.",
+              "<b>P040</b><br>I work through difficult thoughts by explaining<br>them clearly in words. Talking it through with<br>someone helped me put it into words.",
+              "<b>P043</b><br>Writing helps me connect a present feeling to<br>patterns I have seen before. Talking it through<br>with someone helped me put it into words.",
+              "<b>P046</b><br>I often understand my response only after I have<br>described the situation to someone. Talking it<br>through with someone helped me put it into<br>words."
+            ],
+            "marker": {
+              "color": "#d6a45f",
+              "line": {
+                "color": "#ffffff",
+                "width": 1.5
+              },
+              "opacity": 0.82,
+              "size": 11
+            },
+            "mode": "markers",
+            "name": "Reflection",
+            "text": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "textposition": "top center",
+            "x": [
+              0.5089207941440458,
+              0.49343103492446266,
+              0.4974312637970568,
+              0.5001000396914523,
+              0.49729357440469113,
+              0.4926197537877465,
+              0.5000871028384057,
+              0.49573466517050824,
+              0.4981193026910818,
+              0.5032506930070145,
+              0.5004464494330348,
+              0.5004153496390421,
+              0.5073696096585595,
+              0.5020506760565776,
+              0.5050590927222687,
+              0.5028761703964976,
+              0.5045505667608309,
+              0.4938884471034034
+            ],
+            "y": [
+              0.09892823032071787,
+              -0.24296642521537326,
+              -0.1186697343525469,
+              0.11602086558903316,
+              -0.060812507493694115,
+              -0.22888398693506262,
+              -0.01968291590988783,
+              -0.1051056499868863,
+              -0.04614974889304295,
+              0.16607896888206658,
+              0.016448278080177636,
+              -0.11078151534786393,
+              0.1536453612472536,
+              0.09153391346550302,
+              0.18100682521868472,
+              0.07412689581369948,
+              0.08540854065631828,
+              -0.21763054987618544
+            ],
+            "type": "scatter"
+          },
+          {
+            "customdata": [
+              [
+                "row:str:\"P006\"",
+                "P006"
+              ],
+              [
+                "row:str:\"P009\"",
+                "P009"
+              ],
+              [
+                "row:str:\"P012\"",
+                "P012"
+              ],
+              [
+                "row:str:\"P015\"",
+                "P015"
+              ],
+              [
+                "row:str:\"P022\"",
+                "P022"
+              ],
+              [
+                "row:str:\"P025\"",
+                "P025"
+              ],
+              [
+                "row:str:\"P028\"",
+                "P028"
+              ],
+              [
+                "row:str:\"P031\"",
+                "P031"
+              ],
+              [
+                "row:str:\"P038\"",
+                "P038"
+              ],
+              [
+                "row:str:\"P041\"",
+                "P041"
+              ],
+              [
+                "row:str:\"P044\"",
+                "P044"
+              ],
+              [
+                "row:str:\"P047\"",
+                "P047"
+              ]
+            ],
+            "hoverlabel": {
+              "align": "left",
+              "font": {
+                "size": 12
+              }
+            },
+            "hovertemplate": "%{hovertext}<extra>%{fullData.name}</extra>",
+            "hovertext": [
+              "<b>P006</b><br>Uncertainty can keep me thinking long after an<br>event has passed.",
+              "<b>P009</b><br>I notice small changes quickly and sometimes<br>keep checking whether I missed a warning.",
+              "<b>P012</b><br>When information is incomplete I can imagine<br>many outcomes at once.",
+              "<b>P015</b><br>Unexpected events stay vivid for me and are<br>difficult to set aside.",
+              "<b>P022</b><br>Uncertainty can keep me thinking long after an<br>event has passed. Thinking about it again a few<br>weeks later, I still see it that way.",
+              "<b>P025</b><br>I notice small changes quickly and sometimes<br>keep checking whether I missed a warning.<br>Thinking about it again a few weeks later, I<br>still see it that way.",
+              "<b>P028</b><br>When information is incomplete I can imagine<br>many outcomes at once. Thinking about it again a<br>few weeks later, I still see it that way.",
+              "<b>P031</b><br>Unexpected events stay vivid for me and are<br>difficult to set aside. Thinking about it again<br>a few weeks later, I still see it that way.",
+              "<b>P038</b><br>Uncertainty can keep me thinking long after an<br>event has passed. Talking it through with<br>someone helped me put it into words.",
+              "<b>P041</b><br>I notice small changes quickly and sometimes<br>keep checking whether I missed a warning.<br>Talking it through with someone helped me put it<br>into words.",
+              "<b>P044</b><br>When information is incomplete I can imagine<br>many outcomes at once. Talking it through with<br>someone helped me put it into words.",
+              "<b>P047</b><br>Unexpected events stay vivid for me and are<br>difficult to set aside. Talking it through with<br>someone helped me put it into words."
+            ],
+            "marker": {
+              "color": "#ad625f",
+              "line": {
+                "color": "#ffffff",
+                "width": 1.5
+              },
+              "opacity": 0.82,
+              "size": 11
+            },
+            "mode": "markers",
+            "name": "Vigilant",
+            "text": [
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "textposition": "top center",
+            "x": [
+              4.500641261638837,
+              4.5087536246284685,
+              4.498077544181649,
+              4.500882901133388,
+              4.503041677616937,
+              4.50252946313397,
+              4.500039475769298,
+              4.5077211827019115,
+              4.504751163098362,
+              4.513215052853286,
+              4.497419404876995,
+              4.504834740618282
+            ],
+            "y": [
+              0.004886182281311038,
+              0.21616004437387465,
+              -0.15235109582291187,
+              -0.10340860985469189,
+              0.04485071728769273,
+              0.08835657052067274,
+              -0.11644088606060947,
+              -0.0004428167513872308,
+              0.0742713717583105,
+              0.22700377965832494,
+              -0.15326715159120102,
+              -0.04833781918556357
+            ],
+            "type": "scatter"
+          }
+        ],
+        "layout": {
+          "template": {
+            "data": {
+              "barpolar": [
+                {
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "barpolar"
+                }
+              ],
+              "bar": [
+                {
+                  "error_x": {
+                    "color": "#2a3f5f"
+                  },
+                  "error_y": {
+                    "color": "#2a3f5f"
+                  },
+                  "marker": {
+                    "line": {
+                      "color": "white",
+                      "width": 0.5
+                    },
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "bar"
+                }
+              ],
+              "carpet": [
+                {
+                  "aaxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "baxis": {
+                    "endlinecolor": "#2a3f5f",
+                    "gridcolor": "#C8D4E3",
+                    "linecolor": "#C8D4E3",
+                    "minorgridcolor": "#C8D4E3",
+                    "startlinecolor": "#2a3f5f"
+                  },
+                  "type": "carpet"
+                }
+              ],
+              "choropleth": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "choropleth"
+                }
+              ],
+              "contourcarpet": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "contourcarpet"
+                }
+              ],
+              "contour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "contour"
+                }
+              ],
+              "heatmap": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "heatmap"
+                }
+              ],
+              "histogram2dcontour": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2dcontour"
+                }
+              ],
+              "histogram2d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "histogram2d"
+                }
+              ],
+              "histogram": [
+                {
+                  "marker": {
+                    "pattern": {
+                      "fillmode": "overlay",
+                      "size": 10,
+                      "solidity": 0.2
+                    }
+                  },
+                  "type": "histogram"
+                }
+              ],
+              "mesh3d": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "type": "mesh3d"
+                }
+              ],
+              "parcoords": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "parcoords"
+                }
+              ],
+              "pie": [
+                {
+                  "automargin": true,
+                  "type": "pie"
+                }
+              ],
+              "scatter3d": [
+                {
+                  "line": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatter3d"
+                }
+              ],
+              "scattercarpet": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattercarpet"
+                }
+              ],
+              "scattergeo": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergeo"
+                }
+              ],
+              "scattergl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattergl"
+                }
+              ],
+              "scattermapbox": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermapbox"
+                }
+              ],
+              "scattermap": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scattermap"
+                }
+              ],
+              "scatterpolargl": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolargl"
+                }
+              ],
+              "scatterpolar": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterpolar"
+                }
+              ],
+              "scatter": [
+                {
+                  "fillpattern": {
+                    "fillmode": "overlay",
+                    "size": 10,
+                    "solidity": 0.2
+                  },
+                  "type": "scatter"
+                }
+              ],
+              "scatterternary": [
+                {
+                  "marker": {
+                    "colorbar": {
+                      "outlinewidth": 0,
+                      "ticks": ""
+                    }
+                  },
+                  "type": "scatterternary"
+                }
+              ],
+              "surface": [
+                {
+                  "colorbar": {
+                    "outlinewidth": 0,
+                    "ticks": ""
+                  },
+                  "colorscale": [
+                    [
+                      0.0,
+                      "#0d0887"
+                    ],
+                    [
+                      0.1111111111111111,
+                      "#46039f"
+                    ],
+                    [
+                      0.2222222222222222,
+                      "#7201a8"
+                    ],
+                    [
+                      0.3333333333333333,
+                      "#9c179e"
+                    ],
+                    [
+                      0.4444444444444444,
+                      "#bd3786"
+                    ],
+                    [
+                      0.5555555555555556,
+                      "#d8576b"
+                    ],
+                    [
+                      0.6666666666666666,
+                      "#ed7953"
+                    ],
+                    [
+                      0.7777777777777778,
+                      "#fb9f3a"
+                    ],
+                    [
+                      0.8888888888888888,
+                      "#fdca26"
+                    ],
+                    [
+                      1.0,
+                      "#f0f921"
+                    ]
+                  ],
+                  "type": "surface"
+                }
+              ],
+              "table": [
+                {
+                  "cells": {
+                    "fill": {
+                      "color": "#EBF0F8"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "header": {
+                    "fill": {
+                      "color": "#C8D4E3"
+                    },
+                    "line": {
+                      "color": "white"
+                    }
+                  },
+                  "type": "table"
+                }
+              ]
+            },
+            "layout": {
+              "annotationdefaults": {
+                "arrowcolor": "#2a3f5f",
+                "arrowhead": 0,
+                "arrowwidth": 1
+              },
+              "autotypenumbers": "strict",
+              "coloraxis": {
+                "colorbar": {
+                  "outlinewidth": 0,
+                  "ticks": ""
+                }
+              },
+              "colorscale": {
+                "diverging": [
+                  [
+                    0,
+                    "#8e0152"
+                  ],
+                  [
+                    0.1,
+                    "#c51b7d"
+                  ],
+                  [
+                    0.2,
+                    "#de77ae"
+                  ],
+                  [
+                    0.3,
+                    "#f1b6da"
+                  ],
+                  [
+                    0.4,
+                    "#fde0ef"
+                  ],
+                  [
+                    0.5,
+                    "#f7f7f7"
+                  ],
+                  [
+                    0.6,
+                    "#e6f5d0"
+                  ],
+                  [
+                    0.7,
+                    "#b8e186"
+                  ],
+                  [
+                    0.8,
+                    "#7fbc41"
+                  ],
+                  [
+                    0.9,
+                    "#4d9221"
+                  ],
+                  [
+                    1,
+                    "#276419"
+                  ]
+                ],
+                "sequential": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ],
+                "sequentialminus": [
+                  [
+                    0.0,
+                    "#0d0887"
+                  ],
+                  [
+                    0.1111111111111111,
+                    "#46039f"
+                  ],
+                  [
+                    0.2222222222222222,
+                    "#7201a8"
+                  ],
+                  [
+                    0.3333333333333333,
+                    "#9c179e"
+                  ],
+                  [
+                    0.4444444444444444,
+                    "#bd3786"
+                  ],
+                  [
+                    0.5555555555555556,
+                    "#d8576b"
+                  ],
+                  [
+                    0.6666666666666666,
+                    "#ed7953"
+                  ],
+                  [
+                    0.7777777777777778,
+                    "#fb9f3a"
+                  ],
+                  [
+                    0.8888888888888888,
+                    "#fdca26"
+                  ],
+                  [
+                    1.0,
+                    "#f0f921"
+                  ]
+                ]
+              },
+              "colorway": [
+                "#636efa",
+                "#EF553B",
+                "#00cc96",
+                "#ab63fa",
+                "#FFA15A",
+                "#19d3f3",
+                "#FF6692",
+                "#B6E880",
+                "#FF97FF",
+                "#FECB52"
+              ],
+              "font": {
+                "color": "#2a3f5f"
+              },
+              "geo": {
+                "bgcolor": "white",
+                "lakecolor": "white",
+                "landcolor": "white",
+                "showlakes": true,
+                "showland": true,
+                "subunitcolor": "#C8D4E3"
+              },
+              "hoverlabel": {
+                "align": "left"
+              },
+              "hovermode": "closest",
+              "mapbox": {
+                "style": "light"
+              },
+              "paper_bgcolor": "white",
+              "plot_bgcolor": "white",
+              "polar": {
+                "angularaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "radialaxis": {
+                  "gridcolor": "#EBF0F8",
+                  "linecolor": "#EBF0F8",
+                  "ticks": ""
+                }
+              },
+              "scene": {
+                "xaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "yaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                },
+                "zaxis": {
+                  "backgroundcolor": "white",
+                  "gridcolor": "#DFE8F3",
+                  "gridwidth": 2,
+                  "linecolor": "#EBF0F8",
+                  "showbackground": true,
+                  "ticks": "",
+                  "zerolinecolor": "#EBF0F8"
+                }
+              },
+              "shapedefaults": {
+                "line": {
+                  "color": "#2a3f5f"
+                }
+              },
+              "ternary": {
+                "aaxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "baxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                },
+                "bgcolor": "white",
+                "caxis": {
+                  "gridcolor": "#DFE8F3",
+                  "linecolor": "#A2B1C6",
+                  "ticks": ""
+                }
+              },
+              "title": {
+                "x": 0.05
+              },
+              "xaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              },
+              "yaxis": {
+                "automargin": true,
+                "gridcolor": "#EBF0F8",
+                "linecolor": "#EBF0F8",
+                "ticks": "",
+                "title": {
+                  "standoff": 15
+                },
+                "zerolinecolor": "#EBF0F8",
+                "zerolinewidth": 2
+              }
+            }
+          },
+          "title": {
+            "text": "Narrative semantic map",
+            "x": 0.02,
+            "xanchor": "left"
+          },
+          "margin": {
+            "l": 24,
+            "r": 18,
+            "t": 96,
+            "b": 28
+          },
+          "legend": {
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "x": 0
+          },
+          "dragmode": "pan",
+          "hovermode": "closest",
+          "clickmode": "event+select",
+          "paper_bgcolor": "#ffffff",
+          "plot_bgcolor": "#f9fbfb",
+          "uirevision": "projection-synthetic-pca-v1",
+          "meta": {
+            "project_id": "project-synthetic-narratives-v1",
+            "project_data_hash": "eb1f361af592a44ce29e1fc44023db188490a248cc5c8291b90d33b3da55c30a",
+            "source_representation_id": "representation-synthetic-v1",
+            "source_projection_id": "projection-synthetic-pca-v1",
+            "figure_spec": {
+              "title": "Narrative semantic map",
+              "point_size": 11.0,
+              "opacity": 0.82,
+              "color_by": "group",
+              "show_labels": false
+            },
+            "presentation_only": true
+          },
+          "xaxis": {
+            "title": {
+              "text": "PCA dimension 1"
+            },
+            "showgrid": true,
+            "gridcolor": "#e8eff0",
+            "zeroline": false
+          },
+          "yaxis": {
+            "title": {
+              "text": "PCA dimension 2"
+            },
+            "showgrid": true,
+            "gridcolor": "#e8eff0",
+            "zeroline": false
+          }
+        }
+      },
+      "appearance": {
+        "title": "Narrative semantic map",
+        "subtitle": "",
+        "x_label": "PCA dimension 1",
+        "y_label": "PCA dimension 2",
+        "x_range": null,
+        "y_range": null,
+        "x_tick_format": "",
+        "y_tick_format": "",
+        "template": "plotly_white",
+        "show_legend": true,
+        "legend_position": "top",
+        "legend_title": "",
+        "width": null,
+        "height": 520,
+        "font_family": "Arial",
+        "font_size": 14,
+        "paper_bgcolor": "#ffffff",
+        "plot_bgcolor": "#f9fbfb",
+        "show_grid": true,
+        "margin_left": 24,
+        "margin_right": 18,
+        "margin_top": 96,
+        "margin_bottom": 28,
+        "marker_size": 11.0,
+        "marker_opacity": 0.82,
+        "marker_symbol": "circle",
+        "line_width": 2,
+        "categorical_palette": "brand",
+        "continuous_scale": "Viridis",
+        "color_by": "group",
+        "show_labels": false,
+        "annotation_text": "",
+        "sanitize_hover": false,
+        "show_panel_letters": true,
+        "horizontal_spacing": 0.1,
+        "vertical_spacing": 0.14
+      },
+      "provenance": {
+        "source_data_hash": "eb1f361af592a44ce29e1fc44023db188490a248cc5c8291b90d33b3da55c30a",
+        "analysis_type": "projection",
+        "analysis_dependencies": [
+          "representation-synthetic-v1"
+        ],
+        "figure_spec": null,
+        "trace_hash": "7701c62625a8c26591dd7156a62a2c74fa08219a7211a4284326655dd4df3413",
+        "projection_id": "projection-synthetic-pca-v1",
+        "color_options": [
+          {
+            "name": "GAD_Total",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 48
+          },
+          {
+            "name": "age",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 29
+          },
+          {
+            "name": "ambiguity_score",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 48
+          },
+          {
+            "name": "anxiety_1",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 5
+          },
+          {
+            "name": "anxiety_2",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 4
+          },
+          {
+            "name": "anxiety_3r",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 5
+          },
+          {
+            "name": "anxiety_4",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 5
+          },
+          {
+            "name": "group",
+            "kind": "categorical",
+            "missing": 0,
+            "levels": 3
+          },
+          {
+            "name": "reflection__log_word_count",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 13
+          },
+          {
+            "name": "reflection__word_count",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 13
+          },
+          {
+            "name": "reflection_score",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 48
+          },
+          {
+            "name": "wave",
+            "kind": "continuous",
+            "missing": 0,
+            "levels": 3
+          }
+        ],
+        "effective_n": 48,
+        "privacy_warning": "Interactive exports may contain row identifiers, hover text, predictions or source labels. They are not automatically deidentified.",
+        "static_export_formats": [
+          "browser_png",
+          "browser_svg"
+        ],
+        "static_export_unavailable": {
+          "pdf": "PDF requires an installed Plotly static renderer such as Kaleido; none is bundled."
+        }
+      },
+      "reproduction_code": "\"\"\"Rebuild a pinned NLPsych figure revision from its safe project archive.\"\"\"\nfrom pathlib import Path\nfrom nlpsych.figures import rebuild_figure, source_figure\nfrom nlpsych.project_io import load_project_archive\n\nproject = load_project_archive(Path(\"project.nlpsych\").read_bytes())\nsaved = project.analyses['projection-synthetic-pca-v1']\n# Stored Plotly is the faithful fallback if an upstream runtime source is absent.\n# No model refit or unspecified in-session object is required.\ntry:\n    figure = rebuild_figure(project, saved.result) if saved.analysis_type in {\"figure\", \"multipanel\"} else source_figure(project, saved.id, '__projection__')\nexcept (KeyError, ValueError):\n    figure = saved.result.figures['__projection__']\nfigure.write_json(\"nlpsych-figure.plotly.json\")\nfigure.write_html(\"nlpsych-figure.html\", include_plotlyjs=True)\n"
     }
+  },
+  "figure_gallery": {
+    "entries": [
+      {
+        "object_id": "afcb8c7381c8461e9e5fd82a306d4382",
+        "name": "Observed vs predicted, two outcomes",
+        "source_id": "afcb8c7381c8461e9e5fd82a306d4382",
+        "source_name": "Your multipanel",
+        "area": "Yours",
+        "group": "yours",
+        "analysis_type": "multipanel"
+      },
+      {
+        "object_id": "e1bc37331b64441294839ff9533ea009",
+        "name": "Map of reflections (styled)",
+        "source_id": "e1bc37331b64441294839ff9533ea009",
+        "source_name": "Your version",
+        "area": "Yours",
+        "group": "yours",
+        "analysis_type": "figure"
+      },
+      {
+        "object_id": "7e8733d5e6ad413f970605b852086e95",
+        "name": "GAD-7 total by narrative group",
+        "source_id": "7e8733d5e6ad413f970605b852086e95",
+        "source_name": "Quick plot",
+        "area": "Yours",
+        "group": "yours",
+        "analysis_type": "data_exploration"
+      },
+      {
+        "object_id": "figure:ec0fb3de94684c4f8a14fb8752805a45:observed_vs_predicted",
+        "name": "GAD_Total · How close the predictions were",
+        "source_id": "ec0fb3de94684c4f8a14fb8752805a45",
+        "source_name": "Does text add to age and wave?",
+        "area": "Modeling",
+        "group": "results",
+        "analysis_type": "prediction"
+      },
+      {
+        "object_id": "figure:ec0fb3de94684c4f8a14fb8752805a45:permutation_null",
+        "name": "GAD_Total · Could this happen by chance?",
+        "source_id": "ec0fb3de94684c4f8a14fb8752805a45",
+        "source_name": "Does text add to age and wave?",
+        "area": "Modeling",
+        "group": "results",
+        "analysis_type": "prediction"
+      },
+      {
+        "object_id": "figure:bdaae3a12f8f4a2ab16b8835869bd25d:observed_vs_predicted",
+        "name": "reflection_score · How close the predictions were",
+        "source_id": "bdaae3a12f8f4a2ab16b8835869bd25d",
+        "source_name": "Does text predict anxiety and reflection?",
+        "area": "Modeling",
+        "group": "results",
+        "analysis_type": "prediction"
+      },
+      {
+        "object_id": "figure:bdaae3a12f8f4a2ab16b8835869bd25d:permutation_null",
+        "name": "reflection_score · Could this happen by chance?",
+        "source_id": "bdaae3a12f8f4a2ab16b8835869bd25d",
+        "source_name": "Does text predict anxiety and reflection?",
+        "area": "Modeling",
+        "group": "results",
+        "analysis_type": "prediction"
+      },
+      {
+        "object_id": "figure:c68ea99178a74f6aa6be36595a0844de:observed_vs_predicted",
+        "name": "GAD_Total · How close the predictions were",
+        "source_id": "c68ea99178a74f6aa6be36595a0844de",
+        "source_name": "Does text predict anxiety and reflection?",
+        "area": "Modeling",
+        "group": "results",
+        "analysis_type": "prediction"
+      },
+      {
+        "object_id": "figure:c68ea99178a74f6aa6be36595a0844de:permutation_null",
+        "name": "GAD_Total · Could this happen by chance?",
+        "source_id": "c68ea99178a74f6aa6be36595a0844de",
+        "source_name": "Does text predict anxiety and reflection?",
+        "area": "Modeling",
+        "group": "results",
+        "analysis_type": "prediction"
+      },
+      {
+        "object_id": "figure:f4250b97ae414b70b15b996379506e4a:document_map",
+        "name": "Topics in reflections · Document map",
+        "source_id": "f4250b97ae414b70b15b996379506e4a",
+        "source_name": "Topics in reflections",
+        "area": "Structure",
+        "group": "results",
+        "analysis_type": "structure"
+      },
+      {
+        "object_id": "figure:f4250b97ae414b70b15b996379506e4a:topic_sizes",
+        "name": "Topics in reflections · Topic sizes",
+        "source_id": "f4250b97ae414b70b15b996379506e4a",
+        "source_name": "Topics in reflections",
+        "area": "Structure",
+        "group": "results",
+        "analysis_type": "structure"
+      },
+      {
+        "object_id": "figure:eccb355bf766426f891fea2a11132334:aligned_projection",
+        "name": "Idealized vs noisier representation · Maps side by side",
+        "source_id": "eccb355bf766426f891fea2a11132334",
+        "source_name": "Idealized vs noisier representation",
+        "area": "Language",
+        "group": "results",
+        "analysis_type": "representation_comparison"
+      },
+      {
+        "object_id": "figure:ce6bdc5d001644989539bc91c9e9e58d:loadings",
+        "name": "One-factor anxiety model · Loadings",
+        "source_id": "ce6bdc5d001644989539bc91c9e9e58d",
+        "source_name": "One-factor anxiety model",
+        "area": "Measures",
+        "group": "results",
+        "analysis_type": "efa"
+      },
+      {
+        "object_id": "figure:1f33c5ecd7a44d3a9e83c93c8056730c:scree_parallel",
+        "name": "How many anxiety factors? · Factors vs random data",
+        "source_id": "1f33c5ecd7a44d3a9e83c93c8056730c",
+        "source_name": "How many anxiety factors?",
+        "area": "Measures",
+        "group": "results",
+        "analysis_type": "factor_assessment"
+      },
+      {
+        "object_id": "figure:5fa0628986ad43608bd0fa499ca1da35:score_distribution",
+        "name": "synthetic_anxiety · Score distribution",
+        "source_id": "5fa0628986ad43608bd0fa499ca1da35",
+        "source_name": "Scale synthetic_anxiety",
+        "area": "Measures",
+        "group": "results",
+        "analysis_type": "scale_scoring"
+      },
+      {
+        "object_id": "figure:projection-synthetic-pca-v1:__projection__",
+        "name": "Prepared PCA projection · Map",
+        "source_id": "projection-synthetic-pca-v1",
+        "source_name": "Prepared PCA projection",
+        "area": "Language",
+        "group": "results",
+        "analysis_type": "projection"
+      }
+    ]
   },
   "dataset_review": {
     "project_id": "project:eb1f361af592a44ce29e",

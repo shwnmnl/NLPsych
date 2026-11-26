@@ -115,6 +115,8 @@ function fixtureSource(mode: "local" | "static" = "local"): DataSource {
     compareStructures: async () => null,
     runStructureStability: async () => null,
     runModeling: async () => null,
+    loadFigureGallery: async () =>
+      structuredClone((fixture as unknown as WorkspaceBundle).figure_gallery ?? { entries: [] }),
     loadSavedFigure: async () => null,
     previewSavedFigure: async () => null,
     saveFigureRevision: async () => null,
@@ -906,7 +908,7 @@ describe("object workspace", () => {
     expect(screen.getAllByText(/participant-level information/)).toHaveLength(1);
   });
 
-  it("previews presentation in Python and saves a separate figure revision", async () => {
+  it("restyles live, previews in Python and saves a separate figure version", async () => {
     const source = fixtureSource();
     const prepared = {
       object_id: "figure:source:plot",
@@ -960,19 +962,21 @@ describe("object workspace", () => {
       />,
     );
     await screen.findByRole("heading", { name: "Source plot" });
-    fireEvent.change(screen.getByLabelText("Figure title"), { target: { value: "Revised title" } });
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+      target: { value: "Revised title" },
+    });
+    // The server preview follows automatically; there is no Preview button any more.
     await waitFor(() =>
       expect(source.previewSavedFigure).toHaveBeenCalledWith(
         prepared.object_id,
         expect.objectContaining({ title: "Revised title" }),
       ),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Save as new revision" }));
-    await screen.findByText(/Saved a new version of the figure/);
+    fireEvent.click(screen.getByRole("button", { name: "Save as my version" }));
+    await screen.findByText(/Saved as your version/);
     expect(source.saveFigureRevision).toHaveBeenCalledWith(
       prepared.object_id,
-      "Source plot · revised",
+      "Source plot · my version",
       expect.objectContaining({ title: "Revised title" }),
       (fixture as unknown as WorkspaceBundle).project.revision,
     );

@@ -178,6 +178,18 @@ export interface ReproductionResponse {
   spec: FigureSpec;
   source_instructions: string;
 }
+export interface FigureGalleryEntry {
+  object_id: string;
+  name: string;
+  source_id: string;
+  source_name: string;
+  area: string;
+  group: "yours" | "results";
+  analysis_type: string;
+}
+export interface FigureGalleryResponse {
+  entries: FigureGalleryEntry[];
+}
 export interface WorkspaceBundle {
   project: ProjectResponse;
   observations: ObservationsResponse;
@@ -186,6 +198,7 @@ export interface WorkspaceBundle {
   reports?: Record<string, ReportResponse>;
   /** Static demo only: precomputed responses the read-only build cannot request. */
   saved_figures?: Record<string, SavedFigureResponse>;
+  figure_gallery?: FigureGalleryResponse;
   dataset_review?: DatasetReview;
   reproduction?: ReproductionResponse;
 }
@@ -757,6 +770,7 @@ export interface ScaleScore {
 }
 export interface ScaleStory {
   name: string;
+  scoring_analysis_id: string | null;
   items: string[];
   reverse: string[];
   scoring: "mean" | "sum";

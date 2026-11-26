@@ -3,6 +3,7 @@
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { ObjectDetailResponse, StructureCheckStory } from "../types/contracts";
+import { FigureLink } from "./FigureLink";
 import { ScientificTable } from "./ScientificTable";
 import { coefficient } from "./ScaleResultViewer";
 
@@ -29,9 +30,11 @@ function cell(value: number) {
 
 export function StructureCheckViewer({
   detail,
+  onOpenObject,
   onAddToReport,
 }: {
   detail: ObjectDetailResponse;
+  onOpenObject?: (id: string) => void;
   onAddToReport?: (id: string) => void;
 }) {
   const story = detail.view.story as StructureCheckStory;
@@ -153,6 +156,13 @@ export function StructureCheckViewer({
                 />
               </div>
             )}
+            {detail.view.figures?.scree_parallel && (
+              <FigureLink
+                analysisId={detail.object.id}
+                figure="scree_parallel"
+                onOpen={onOpenObject}
+              />
+            )}
             <p>
               A factor counts when your items' bar clears what random data give. Parallel analysis
               and MAP are aids, not proof of a single correct number.
@@ -198,6 +208,9 @@ export function StructureCheckViewer({
                   </tbody>
                 </table>
               </div>
+              {detail.view.figures?.loadings && (
+                <FigureLink analysisId={detail.object.id} figure="loadings" onOpen={onOpenObject} />
+              )}
               <p>
                 Darker cells load more strongly; orange cells load negatively; loadings below .30
                 are greyed. Shared variance (communality) is how much of an item the factors account

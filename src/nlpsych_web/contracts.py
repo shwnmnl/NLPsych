@@ -787,6 +787,20 @@ class MultipanelFigureRequest(ContractModel):
     expected_revision: int = Field(ge=0)
 
 
+class FigureGalleryEntry(ContractModel):
+    object_id: str
+    name: str
+    source_id: str
+    source_name: str
+    area: str
+    group: Literal["yours", "results"]
+    analysis_type: str
+
+
+class FigureGalleryResponse(ContractModel):
+    entries: list[FigureGalleryEntry]
+
+
 class SavedFigureResponse(ContractModel):
     object_id: str
     analysis_id: str

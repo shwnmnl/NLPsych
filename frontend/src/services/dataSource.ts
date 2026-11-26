@@ -10,6 +10,7 @@ import type {
   LanguagePreviewResponse,
   LanguageModelCatalogResponse,
   ModelingRunSpec,
+  FigureGalleryResponse,
   FigureSourceSpec,
   SavedFigureAppearance,
   SavedFigureResponse,
@@ -139,6 +140,8 @@ export interface DataSource {
   runStructureStability(spec: StructureStabilitySpec): Promise<AnalysisRunResponse | null>;
   runModeling(spec: ModelingRunSpec): Promise<AnalysisRunResponse | null>;
   loadSavedFigure(objectId: string): Promise<SavedFigureResponse | null>;
+  /** Figures people made, then each current result's key charts. */
+  loadFigureGallery(): Promise<FigureGalleryResponse | null>;
   previewSavedFigure(
     objectId: string,
     appearance: SavedFigureAppearance,
@@ -687,6 +690,10 @@ export class ApiDataSource implements DataSource {
     );
   }
 
+  async loadFigureGallery(): Promise<FigureGalleryResponse> {
+    return responseJson(await fetch("/api/v1/figure-gallery"));
+  }
+
   async loadSavedFigure(objectId: string): Promise<SavedFigureResponse> {
     return responseJson(
       await fetch("/api/v1/saved-figures/get", {
@@ -1181,6 +1188,11 @@ export class StaticFixtureDataSource implements DataSource {
   async runModeling(): Promise<null> {
     return null;
   }
+  async loadFigureGallery(): Promise<FigureGalleryResponse | null> {
+    if (!this.bundle) await this.loadWorkspace();
+    return structuredClone(this.bundle!.figure_gallery ?? { entries: [] });
+  }
+
   async loadSavedFigure(objectId: string): Promise<SavedFigureResponse | null> {
     if (!this.bundle) await this.loadWorkspace();
     return structuredClone(this.bundle!.saved_figures?.[objectId] ?? null);

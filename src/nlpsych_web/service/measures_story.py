@@ -633,8 +633,18 @@ def scale_story(
         }
         for row in opposite
     ]
+    # The saved scoring run behind this scale: its charts open in Figure Studio.
+    scoring_id = None
+    for saved in project.analyses.values():
+        if (
+            saved.analysis_type == "scale_scoring"
+            and not saved.stale
+            and saved.result.settings.get("name") == spec.name
+        ):
+            scoring_id = saved.id
     return {
         "name": spec.name,
+        "scoring_analysis_id": scoring_id,
         "items": list(spec.items),
         "reverse": list(spec.reverse_items),
         "scoring": spec.scoring,

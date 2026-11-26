@@ -152,10 +152,27 @@ def _validate_panel(figure) -> None:
         raise ValueError(
             "Faceted, secondary-axis, or already-multipanel figures remain available independently but cannot be nested."
         )
-    if layout.get("annotations"):
-        raise ValueError(
-            "Figures with source annotations cannot be composed until annotation-coordinate adaptation is supported."
-        )
+
+
+def _panel_ref(ref: str, axis: str, suffix: str) -> str:
+    """Move a reference to one panel's axes: x → x3, x domain → x3 domain, paper → x3 domain."""
+    if ref == "paper":
+        return f"{axis}{suffix} domain"
+    if ref == axis or ref.startswith(f"{axis} "):
+        return f"{axis}{suffix}{ref[1:]}"
+    return ref
+
+
+def _moved(items, suffix: str, keep_name: str | None = None) -> list:
+    moved = []
+    for item in items or ():
+        if keep_name and getattr(item, "name", None) == keep_name:
+            continue
+        data = item.to_plotly_json()
+        data["xref"] = _panel_ref(str(data.get("xref", "x")), "x", suffix)
+        data["yref"] = _panel_ref(str(data.get("yref", "y")), "y", suffix)
+        moved.append(data)
+    return moved
 
 
 def compose_figures(figures, labels, *, columns=2, appearance=None) -> go.Figure:
@@ -181,8 +198,14 @@ def compose_figures(figures, labels, *, columns=2, appearance=None) -> go.Figure
         horizontal_spacing=float(appearance.get("horizontal_spacing", 0.10)),
         vertical_spacing=float(appearance.get("vertical_spacing", 0.14)),
     )
+    # Subplot titles are annotations too; keep them, then add each panel's own marks.
+    annotations = list(output.layout.annotations or ())
+    shapes = []
     for index, child in enumerate(figures):
         row, column = index // columns + 1, index % columns + 1
+        suffix = "" if index == 0 else str(index + 1)
+        annotations += _moved(child.layout.annotations, suffix, "nlpsych_user_annotation")
+        shapes += _moved(child.layout.shapes, suffix)
         for trace in child.data:
             copied = deepcopy(trace)
             if len(figures) > 1 and getattr(copied, "showscale", None) is not None:
@@ -195,6 +218,7 @@ def compose_figures(figures, labels, *, columns=2, appearance=None) -> go.Figure
         output.update_yaxes(
             title_text=getattr(getattr(yaxis, "title", None), "text", None), row=row, col=column
         )
+    output.update_layout(annotations=annotations, shapes=shapes)
     output.update_layout(
         title={"text": appearance.get("title") or None, "x": 0.02, "xanchor": "left"},
         template=appearance.get("template", "plotly_white"),
@@ -211,6 +235,117 @@ def compose_figures(figures, labels, *, columns=2, appearance=None) -> go.Figure
     return output
 
 
+# ---- Key figures: the one or two charts each kind of result offers to Figure Studio --------------
+# Charts a result page draws from saved tables (rather than storing as figures) are rebuilt here
+# from those same tables, so they can be restyled, exported and composed like any saved figure.
+
+KEY_FIGURES: dict[str, list[tuple[str, str]]] = {
+    "prediction": [
+        ("observed_vs_predicted", "How close the predictions were"),
+        ("confusion_matrix", "Which classes were confused"),
+        ("permutation_null", "Could this happen by chance?"),
+    ],
+    "scale_scoring": [("score_distribution", "Score distribution")],
+    "structure": [("document_map", "Document map"), ("topic_sizes", "Topic sizes")],
+    "efa": [("loadings", "Loadings")],
+    "factor_assessment": [("scree_parallel", "Factors vs random data")],
+    "projection": [("__projection__", "Map")],
+    "representation_comparison": [("aligned_projection", "Maps side by side")],
+}
+# Figures people made themselves (styled versions, multipanels, quick plots).
+USER_FIGURE_TYPES = {"figure", "multipanel", "data_exploration"}
+ACCENT = "#5b63e0"
+MUTED = "#a3a8bd"
+
+
+def _base_layout(figure: go.Figure, title: str, x: str, y: str) -> go.Figure:
+    figure.update_layout(
+        title={"text": title, "x": 0.02, "xanchor": "left"},
+        template="plotly_white",
+        height=460,
+        margin={"l": 58, "r": 28, "t": 70, "b": 56},
+        xaxis_title=x,
+        yaxis_title=y,
+    )
+    return figure
+
+
+def _score_distribution(result) -> go.Figure:
+    name = str(result.settings.get("name"))
+    scores = result.tables["scores"]
+    values = scores[name].dropna() if name in scores else scores.iloc[:, 0].dropna()
+    figure = go.Figure(
+        go.Histogram(
+            x=values.tolist(),
+            name=name,
+            marker={"color": ACCENT},
+            hovertemplate="%{x}: %{y} people<extra></extra>",
+        )
+    )
+    figure.update_layout(bargap=0.06, showlegend=False)
+    return _base_layout(figure, f"{name} scores", f"{name} score", "People")
+
+
+def _item_answers(result) -> go.Figure:
+    prepared = result.tables["prepared_items"]
+    items = list(prepared.columns)
+    responses = sorted({float(v) for column in items for v in prepared[column].dropna().unique()})
+    figure = go.Figure()
+    for position, value in enumerate(responses):
+        shade = position / max(1, len(responses) - 1)
+        color = f"rgb({int(223 - 165 * shade)},{int(227 - 160 * shade)},{int(251 - 67 * shade)})"
+        figure.add_bar(
+            y=items,
+            x=[int((prepared[item] == value).sum()) for item in items],
+            orientation="h",
+            name=f"{value:g}",
+            marker={"color": color},
+            hovertemplate=f"%{{y}} · answer {value:g}: %{{x}} people<extra></extra>",
+        )
+    figure.update_layout(barmode="stack", legend={"title": {"text": "Answer"}})
+    return _base_layout(figure, "Answers per item", "People", "")
+
+
+def _fold_scores(result) -> go.Figure:
+    tables = result.tables
+    table = tables.get("development_fold_metrics", tables.get("fold_metrics"))
+    metric = str(result.settings.get("primary_metric") or "r2")
+    if table is None or metric not in table or "model" not in table:
+        raise ValueError("This result has no per-fold scores.")
+    figure = go.Figure()
+    models = [m for m in dict.fromkeys(table["model"].astype(str)) if not m.startswith("Dummy:")]
+    for index, model in enumerate(models):
+        values = table.loc[table["model"].astype(str).eq(model), metric].dropna().tolist()
+        color = ACCENT if index == len(models) - 1 else MUTED
+        figure.add_box(
+            y=values,
+            name=model,
+            boxpoints="all",
+            jitter=0.45,
+            pointpos=0,
+            marker={"color": color},
+            line={"color": color},
+        )
+    figure.update_layout(showlegend=False)
+    return _base_layout(figure, "Score in each fold", "", metric.replace("_", " "))
+
+
+DERIVED_FIGURES = {
+    ("scale_scoring", "score_distribution"): _score_distribution,
+    ("scale_scoring", "item_answers"): _item_answers,
+    ("prediction", "fold_scores"): _fold_scores,
+}
+
+
+def has_figure(saved, figure_name: str) -> bool:
+    """Whether a saved result can provide this figure (stored, derived, or its projection map)."""
+    if figure_name == "__projection__":
+        return saved.analysis_type == "projection"
+    if figure_name in saved.result.figures:
+        return True
+    return (saved.analysis_type, figure_name) in DERIVED_FIGURES
+
+
 def source_figure(project, analysis_id: str, figure_name: str):
     saved = project.analyses.get(analysis_id)
     if saved is None or saved.stale:
@@ -221,6 +356,11 @@ def source_figure(project, analysis_id: str, figure_name: str):
 
         return build_projection_figure(projection_source_from_project(project, analysis_id))
     figure = saved.result.figures.get(figure_name)
+    if figure is None and (saved.analysis_type, figure_name) in DERIVED_FIGURES:
+        try:
+            return DERIVED_FIGURES[(saved.analysis_type, figure_name)](saved.result)
+        except (KeyError, IndexError) as error:
+            raise ValueError("This result's saved tables cannot draw that figure.") from error
     if figure is None or not hasattr(figure, "to_plotly_json"):
         raise ValueError("The selected source is not an available Plotly figure.")
     return figure

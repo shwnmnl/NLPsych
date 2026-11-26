@@ -15,6 +15,8 @@ from ..adapters import (
 )
 from ..contracts import (
     AnalysisRunResponse,
+    FigureGalleryEntry,
+    FigureGalleryResponse,
     FigureSpec,
     MultipanelFigureRequest,
     SavedFigureAppearance,
@@ -241,6 +243,71 @@ figure.write_html("nlpsych-figure.html", include_plotlyjs=True)
             ),
             reproduction_code=reproduction,
         )
+
+    def figure_gallery(self) -> FigureGalleryResponse:
+        """Figures people made, then the key charts of every current result (nothing is copied)."""
+        from urllib.parse import quote
+
+        from nlpsych.figures import KEY_FIGURES, USER_FIGURE_TYPES, has_figure
+
+        project = self._require_project()
+        archived = self._archived_analysis_ids(project)
+        areas = {
+            "prediction": "Modeling",
+            "scale_scoring": "Measures",
+            "efa": "Measures",
+            "factor_assessment": "Measures",
+            "structure": "Structure",
+            "projection": "Language",
+            "representation_comparison": "Language",
+            "data_exploration": "Working data",
+        }
+        yours: list[FigureGalleryEntry] = []
+        results: list[FigureGalleryEntry] = []
+        for saved in reversed(list(project.analyses.values())):
+            if saved.stale or saved.id in archived:
+                continue
+            kind = saved.analysis_type
+            if kind in USER_FIGURE_TYPES and saved.result.figures:
+                yours.append(
+                    FigureGalleryEntry(
+                        object_id=saved.id,
+                        name=saved.name,
+                        source_id=saved.id,
+                        source_name={
+                            "figure": "Your version",
+                            "multipanel": "Your multipanel",
+                            "data_exploration": "Quick plot",
+                        }[kind],
+                        area="Yours",
+                        group="yours",
+                        analysis_type=kind,
+                    )
+                )
+                continue
+            for figure_name, label in KEY_FIGURES.get(kind, []):
+                if not has_figure(saved, figure_name):
+                    continue
+                if kind == "prediction":
+                    outcome = str(saved.result.provenance.get("outcome") or saved.name)
+                    name, source = f"{outcome} · {label}", saved.name.split(" · ")[0]
+                elif kind == "scale_scoring":
+                    scale = str(saved.result.settings.get("name"))
+                    name, source = f"{scale} · {label}", f"Scale {scale}"
+                else:
+                    name, source = f"{saved.name} · {label}", saved.name
+                results.append(
+                    FigureGalleryEntry(
+                        object_id=f"figure:{saved.id}:{quote(figure_name, safe='')}",
+                        name=name,
+                        source_id=saved.id,
+                        source_name=source,
+                        area=areas.get(kind, "Results"),
+                        group="results",
+                        analysis_type=kind,
+                    )
+                )
+        return FigureGalleryResponse(entries=[*yours, *results])
 
     def saved_figure(self, object_id: str) -> SavedFigureResponse:
         saved, figure_name, figure = self._resolve_saved_figure(object_id)

@@ -71,9 +71,21 @@ export function ObjectViewer({
       />
     );
   if (["efa", "factor_assessment"].includes(detail.analysis_type) && detail.view.story)
-    return <StructureCheckViewer detail={detail} onAddToReport={onAddToReport} />;
+    return (
+      <StructureCheckViewer
+        detail={detail}
+        onOpenObject={onOpenObject}
+        onAddToReport={onAddToReport}
+      />
+    );
   if (detail.object.kind === "scale_spec")
-    return <ScaleResultViewer detail={detail} onAddToReport={onAddToReport} />;
+    return (
+      <ScaleResultViewer
+        detail={detail}
+        onOpenObject={onOpenObject}
+        onAddToReport={onAddToReport}
+      />
+    );
   if (["structure", "structure_comparison", "structure_stability"].includes(detail.analysis_type))
     return (
       <StructureResultViewer
