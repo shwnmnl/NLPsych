@@ -63,12 +63,17 @@ export function inferencePlan(values: ModelingDraft): PlannedTest[] {
     const iid = !grouped;
     const groupedReason =
       "Not available when rows share participants: these tests treat test rows as independent.";
+    const testPermutable = iid || groupLevel;
     tests.push({
       question: `Does each ${unit} predict better than chance on the test set?`,
-      method: `Permutation test: test outcomes are shuffled ${values.permutations} times against the frozen model's predictions.`,
-      available: iid,
-      reason: iid ? undefined : groupedReason,
-      runs: iid && values.permutations > 0,
+      method: groupLevel
+        ? `Whole-${values.groupColumn} permutation test: each test ${values.groupColumn}'s outcomes move together, as a block, to another test ${values.groupColumn} with the same number of rows, ${values.permutations} times, against the frozen model's predictions.`
+        : `Permutation test: test outcomes are shuffled ${values.permutations} times against the frozen model's predictions.`,
+      available: testPermutable,
+      reason: testPermutable
+        ? undefined
+        : "Grouped validation needs the unit/group column that identifies participants before a chance test can run.",
+      runs: testPermutable && values.permutations > 0,
     });
     tests.push({
       question: "How precise is the test-set performance?",

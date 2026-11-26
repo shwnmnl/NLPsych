@@ -822,7 +822,6 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     }
   }
   async function selectObservation(id: string) {
-    setInspectorOpen(true);
     const request = ++observationSelectionRequest.current;
     const priorId = selectedId;
     setSelectedId(id);

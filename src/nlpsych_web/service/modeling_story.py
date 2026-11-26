@@ -26,6 +26,30 @@ METRIC_NAMES = {
     "roc_auc": "ROC AUC",
     "log_loss": "log loss",
     "brier": "Brier score",
+    "f1_weighted": "weighted F1",
+    "precision_macro": "macro precision",
+    "recall_macro": "macro recall",
+    "sensitivity": "sensitivity",
+    "specificity": "specificity",
+    "precision": "precision",
+}
+# The order metrics appear in the result's metric table; absent or empty ones are skipped.
+METRIC_ORDER = {
+    "regression": ["r2", "pearson", "spearman", "mae", "rmse", "mse"],
+    "classification": [
+        "balanced_accuracy",
+        "accuracy",
+        "roc_auc",
+        "f1_macro",
+        "f1_weighted",
+        "precision_macro",
+        "recall_macro",
+        "sensitivity",
+        "specificity",
+        "precision",
+        "log_loss",
+        "brier",
+    ],
 }
 ESTIMATORS = {
     ("linear", "regression"): "ridge regression",
@@ -207,6 +231,59 @@ def _fold_scores(result, metric: str, models: list[str]) -> dict[str, Any] | Non
     }
 
 
+def _metric_table(
+    scores, task: str, reference: str, candidate: str, baseline: str
+) -> dict[str, Any] | None:
+    """Every saved performance metric for every model, the candidate first."""
+    if scores is None or "model" not in scores or not len(scores):
+        return None
+    keys = [
+        key
+        for key in METRIC_ORDER.get(task, [])
+        if key in scores and pd.to_numeric(scores[key], errors="coerce").notna().any()
+    ]
+    if not keys:
+        return None
+
+    def role(model: str) -> str:
+        if model == candidate:
+            return "candidate"
+        if model == reference:
+            return "reference"
+        return "baseline" if model.startswith("Dummy:") else "other"
+
+    order = {"candidate": 0, "reference": 1, "other": 2, "baseline": 3}
+    rows = []
+    for _, row in scores.iterrows():
+        model = str(row["model"])
+        # One baseline is enough: the one the answer quotes.
+        if model.startswith("Dummy:") and model != baseline:
+            continue
+        rows.append(
+            {
+                "model": (
+                    f"Baseline ({model.split(':', 1)[1].strip()})"
+                    if model.startswith("Dummy:")
+                    else model
+                ),
+                "role": role(model),
+                "values": {key: (float(row[key]) if pd.notna(row[key]) else None) for key in keys},
+            }
+        )
+    rows.sort(key=lambda item: order[item["role"]])
+    return {
+        "columns": [
+            {
+                "key": key,
+                "label": metric_name(key)[:1].upper() + metric_name(key)[1:],
+                "lower_is_better": key in LOWER_IS_BETTER,
+            }
+            for key in keys
+        ],
+        "rows": rows,
+    }
+
+
 def _permutation(result, model: str, outcome: str) -> dict[str, Any] | None:
     tables = result.tables
     inference = tables.get("inference")
@@ -229,11 +306,18 @@ def _permutation(result, model: str, outcome: str) -> dict[str, Any] | None:
     p = float(row["p_value"])
     adjusted = row.get("p_adjusted_family", row.get("p_adjusted", p))
     adjusted = float(adjusted) if adjusted is not None and pd.notna(adjusted) else p
-    fixed = "test_label" in str(row.get("scheme", ""))
+    scheme = str(row.get("scheme", ""))
+    fixed = scheme.startswith("fixed_prediction")
     how = (
-        f"We kept the model's test-set predictions fixed and shuffled the real {outcome} values "
-        f"{len(null)} times"
+        f"We kept the model's test-set predictions fixed and swapped each test participant's "
+        f"{outcome} values, as a block, with another participant's {len(null)} times"
+        if "group_block" in scheme
+        else f"We kept the model's test-set predictions fixed and shuffled the real {outcome} "
+        f"values {len(null)} times"
         if fixed
+        else f"We swapped each participant's {outcome} values, as a block, with another "
+        f"participant's {len(null)} times and re-ran the whole cross-validation each time"
+        if scheme == "group_level"
         else f"We shuffled {outcome} across participants {len(null)} times and re-ran the whole "
         "cross-validation each time"
     )
@@ -254,6 +338,7 @@ def _permutation(result, model: str, outcome: str) -> dict[str, Any] | None:
         "p": p,
         "p_adjusted": adjusted,
         "lower_is_better": lower,
+        "grouped": "group_block" in scheme or scheme == "group_level",
         "text": text,
     }
 
@@ -466,6 +551,10 @@ def prediction_story(project, saved) -> dict[str, Any]:
         "paired": paired,
         "validation": validation,
         "fold_scores": _fold_scores(result, metric, compare_models),
+        "metrics": _metric_table(scores, task, reference, candidate, baseline_name),
+        "metrics_scope": "held-out test set"
+        if holdout
+        else "cross-validation, averaged over repeats",
         "methods_text": methods_paragraph(project, saved, permutation, paired, validation),
     }
 
@@ -535,8 +624,14 @@ def methods_paragraph(project, saved, permutation, paired, validation) -> str:
         fixed = "test-set" if validation["kind"] == "holdout" else "full cross-validated"
         sentences.append(
             f"Statistical significance was assessed with a permutation test "
-            f"({permutation['runs']} permutations of the outcome; {fixed} performance compared "
-            f"with its permutation distribution)."
+            f"({permutation['runs']} permutations of the outcome"
+            + (
+                ", in which each participant's outcomes were exchanged as a block with those of "
+                "another participant with the same number of observations"
+                if permutation.get("grouped")
+                else ""
+            )
+            + f"; {fixed} performance compared with its permutation distribution)."
         )
         correction = settings.get("correction") or "Holm"
         if abs(permutation["p_adjusted"] - permutation["p"]) > 1e-12:

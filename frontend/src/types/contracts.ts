@@ -687,6 +687,7 @@ export interface ModelingStory {
     p: number;
     p_adjusted: number;
     lower_is_better: boolean;
+    grouped?: boolean;
     text: string;
   } | null;
   paired: {
@@ -721,6 +722,15 @@ export interface ModelingStory {
     models: Record<string, number[]>;
     text: string;
   } | null;
+  metrics?: {
+    columns: Array<{ key: string; label: string; lower_is_better: boolean }>;
+    rows: Array<{
+      model: string;
+      role: "candidate" | "reference" | "baseline" | "other";
+      values: Record<string, number | null>;
+    }>;
+  } | null;
+  metrics_scope?: string;
   methods_text: string;
 }
 export interface ExperimentStory {

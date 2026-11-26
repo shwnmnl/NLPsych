@@ -1,6 +1,6 @@
 // A modeling result, answer first. The server reads the saved tables into a plain-language
-// story (view.story); this view lays it out as Answer / Is it real? / How it was tested /
-// Predictions / Methods text, with every saved table one click away in the full record.
+// story (view.story); this view lays it out as one page: the answer (methods paragraph folded
+// inside), the fit and its chance test side by side, how it was tested, then the full record.
 import { useEffect, useState, type ReactNode } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
@@ -30,6 +30,7 @@ const baseLayout = (title: string, x: string, y: string) => ({
 const CHART_STYLE = { width: "100%", height: 340 };
 
 function AnswerCard({ story }: { story: ModelingStory }) {
+  const [copied, setCopied] = useState(false);
   return (
     <section className={`model-answer-card ${story.verdict}`} aria-label="Answer">
       <p className="overline">
@@ -50,6 +51,129 @@ function AnswerCard({ story }: { story: ModelingStory }) {
           </div>
         ))}
       </div>
+      <details className="model-methods">
+        <summary>Methods paragraph for your paper</summary>
+        <p>{story.methods_text}</p>
+        <div className="model-methods-foot">
+          <small className="muted">
+            Written from the saved settings. Edit it to match your paper and add citations for the
+            methods you report.
+          </small>
+          <button
+            className="button small"
+            onClick={() => {
+              void navigator.clipboard
+                ?.writeText(story.methods_text)
+                .then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1600);
+                })
+                .catch(() => undefined);
+            }}
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      </details>
+    </section>
+  );
+}
+
+/** Every saved metric for every model; cheap to compute, so all of them are one glance away. */
+function MetricTable({
+  metrics,
+  scope,
+}: {
+  metrics: NonNullable<ModelingStory["metrics"]>;
+  scope?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const best = Object.fromEntries(
+    metrics.columns.map((column) => {
+      const values = metrics.rows
+        .filter((row) => row.role !== "baseline")
+        .map((row) => row.values[column.key])
+        .filter((value): value is number => value !== null && Number.isFinite(value));
+      return [
+        column.key,
+        values.length > 1
+          ? column.lower_is_better
+            ? Math.min(...values)
+            : Math.max(...values)
+          : undefined,
+      ];
+    }),
+  );
+  const csv = [
+    ["model", ...metrics.columns.map((column) => column.key)].join(","),
+    ...metrics.rows.map((row) =>
+      [
+        JSON.stringify(row.model),
+        ...metrics.columns.map((column) => row.values[column.key] ?? ""),
+      ].join(","),
+    ),
+  ].join("\n");
+  return (
+    <section className="model-chart-card">
+      <div className="model-card-head">
+        <h3>All performance metrics</h3>
+        <button
+          className="text-button"
+          onClick={() => {
+            void navigator.clipboard
+              ?.writeText(csv)
+              .then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1600);
+              })
+              .catch(() => undefined);
+          }}
+        >
+          {copied ? "Copied" : "Copy as CSV"}
+        </button>
+      </div>
+      <div className="model-metric-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              {metrics.rows.map((row) => (
+                <th scope="col" key={row.model} className={row.role}>
+                  {row.model}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.columns.map((column) => (
+              <tr key={column.key}>
+                <th
+                  scope="row"
+                  title={column.lower_is_better ? "Lower is better" : "Higher is better"}
+                >
+                  {column.label}
+                  <span aria-hidden="true">{column.lower_is_better ? " ↓" : " ↑"}</span>
+                </th>
+                {metrics.rows.map((row) => {
+                  const value = row.values[column.key];
+                  return (
+                    <td
+                      key={row.model}
+                      className={`${row.role} ${value !== null && value === best[column.key] ? "best" : ""}`}
+                    >
+                      {value === null ? "—" : fmt(value)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Measured on the {scope ?? "test data"}. Arrows show which direction is better; the best
+        model on each metric is bold.
+      </p>
     </section>
   );
 }
@@ -350,28 +474,8 @@ function FoldScores({
       config={plotConfig}
       useResizeHandler
       className="model-chart"
-      style={CHART_STYLE}
+      style={{ ...CHART_STYLE, height: 290 }}
     />
-  );
-}
-
-function CopyText({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      className="button small"
-      onClick={() => {
-        void navigator.clipboard
-          ?.writeText(text)
-          .then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1600);
-          })
-          .catch(() => undefined);
-      }}
-    >
-      {copied ? "Copied" : "Copy"}
-    </button>
   );
 }
 
@@ -457,71 +561,59 @@ function OutcomeBody({
       {notices}
       <AnswerCard story={story} />
       <div className="model-chart-grid">
-        {detail.view.figures?.[mainFigure] && (
-          <ChartCard
-            title={
-              classification ? "Which classes were confused" : "How close the predictions were"
-            }
-            caption={
-              classification
-                ? "Rows are the true class, columns the predicted class."
-                : "Each dot is one person: the real value against the prediction made while that person was in the test part. Dots on the diagonal are perfect predictions."
-            }
-          >
-            <SavedFigure detail={detail} name={mainFigure} onOpenObject={onOpenObject} />
-          </ChartCard>
-        )}
-        {story.paired && story.permutation ? (
-          <div className="model-chart-stack">
+        <div className="model-chart-stack">
+          {detail.view.figures?.[mainFigure] && (
+            <ChartCard
+              title={
+                classification ? "Which classes were confused" : "How close the predictions were"
+              }
+              caption={
+                classification
+                  ? "Rows are the true class, columns the predicted class."
+                  : "Each dot is one person: the real value against the prediction made while that person was in the test part. Dots on the diagonal are perfect predictions."
+              }
+            >
+              <SavedFigure detail={detail} name={mainFigure} onOpenObject={onOpenObject} />
+            </ChartCard>
+          )}
+          {story.metrics && <MetricTable metrics={story.metrics} scope={story.metrics_scope} />}
+        </div>
+        <div className="model-chart-stack">
+          {story.paired && (
             <ChartCard
               title={`Does ${story.candidate} beat ${story.reference}?`}
               caption={story.paired.text}
             >
               <PairedChart paired={story.paired} />
             </ChartCard>
+          )}
+          {story.permutation && (
             <ChartCard title="Could this score happen by chance?" caption={story.permutation.text}>
-              <PermutationChart test={story.permutation} height={230} />
+              <PermutationChart test={story.permutation} height={story.paired ? 230 : 300} />
             </ChartCard>
-          </div>
-        ) : (
-          <>
-            {story.paired && (
-              <ChartCard
-                title={`Does ${story.candidate} beat ${story.reference}?`}
-                caption={story.paired.text}
-              >
-                <PairedChart paired={story.paired} />
-              </ChartCard>
-            )}
-            {story.permutation && (
-              <ChartCard
-                title="Could this score happen by chance?"
-                caption={story.permutation.text}
-              >
-                <PermutationChart test={story.permutation} />
-              </ChartCard>
-            )}
-          </>
-        )}
-        {!story.permutation && !story.paired && (
-          <section className="model-chart-card model-untested">
-            <h3>Could this score happen by chance?</h3>
-            <p>
-              No test was requested, so these scores describe performance without testing it. Run
-              the model again with a permutation test (under "Change settings") to check it against
-              chance.
-            </p>
-          </section>
-        )}
+          )}
+          {!story.permutation && !story.paired && (
+            <section className="model-chart-card model-untested">
+              <h3>Could this score happen by chance?</h3>
+              <p>
+                No test was requested, so these scores describe performance without testing it. Run
+                the model again with a permutation test (under "Change settings") to check it
+                against chance.
+              </p>
+            </section>
+          )}
+        </div>
       </div>
       <section className="model-tested">
         <h2>How it was tested</h2>
-        <p>{story.validation.text}</p>
         <div className="model-chart-grid">
-          <section className="model-chart-card">
-            <h3>Who trained and who was tested</h3>
-            <FoldDiagram validation={story.validation} />
-          </section>
+          <div className="model-chart-stack">
+            <p className="model-tested-text">{story.validation.text}</p>
+            <section className="model-chart-card">
+              <h3>Who trained and who was tested</h3>
+              <FoldDiagram validation={story.validation} />
+            </section>
+          </div>
           {story.fold_scores && (
             <ChartCard
               title="How much the score varied across folds"
@@ -531,17 +623,6 @@ function OutcomeBody({
             </ChartCard>
           )}
         </div>
-      </section>
-      <section className="model-methods-text">
-        <div>
-          <h2>Methods paragraph</h2>
-          <CopyText text={story.methods_text} />
-        </div>
-        <p>{story.methods_text}</p>
-        <small className="muted">
-          Written from the saved settings. Edit it to match your paper and add citations for the
-          methods you report.
-        </small>
       </section>
       <Record detail={detail} />
     </div>

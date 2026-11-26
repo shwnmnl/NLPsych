@@ -585,30 +585,6 @@
   color: var(--color-text-muted);
 }
 
-.model-methods-text {
-  display: grid;
-  gap: 10px;
-  padding: 18px 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-}
-
-.model-methods-text > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.model-methods-text > p {
-  margin: 0;
-  max-width: 80ch;
-  font-size: 0.98rem;
-  line-height: 1.7;
-  user-select: text;
-}
-
 .model-outcome-switch {
   display: flex;
   flex-wrap: wrap;
@@ -817,8 +793,7 @@
   border-top: 1px solid var(--color-border);
 }
 
-.model-tested h2,
-.model-methods-text h2 {
+.model-tested h2 {
   margin: 0;
   font-size: 1.15rem;
 }
@@ -866,4 +841,102 @@
 
 .model-advanced .model-step-index {
   display: none;
+}
+
+/* Methods paragraph folded into the answer card, closed by default. */
+.model-methods {
+  margin-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  padding-top: 10px;
+}
+
+.model-methods > summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.model-methods[open] > summary {
+  margin-bottom: 8px;
+}
+
+.model-methods > p {
+  margin: 0 0 8px;
+  max-width: 82ch;
+  line-height: 1.65;
+  user-select: text;
+}
+
+.model-methods-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.model-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.model-metric-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.model-metric-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-metric-table th,
+.model-metric-table td {
+  padding: 7px 10px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.model-metric-table thead th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.model-metric-table th[scope="row"],
+.model-metric-table thead th:first-child {
+  text-align: left;
+}
+
+.model-metric-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.model-metric-table thead th.candidate {
+  color: var(--color-accent);
+}
+
+.model-metric-table .baseline {
+  color: var(--color-text-muted);
+}
+
+.model-metric-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.model-metric-table td.best {
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.model-tested-text {
+  margin: 0;
+  line-height: 1.55;
 }

@@ -1491,6 +1491,9 @@ describe("object workspace", () => {
     render(<App dataSource={fixtureSource()} />);
     await screen.findByRole("heading", { name: "Explore the data" });
     fireEvent.click(screen.getByRole("button", { name: "Select observation P002" }));
+    // Selecting a row no longer opens the inspector by itself.
+    expect(screen.queryByRole("complementary", { name: "Context inspector" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show context inspector" }));
     const inspector = screen.getByRole("complementary", { name: "Context inspector" });
     expect(within(inspector).getByRole("heading", { name: "P002" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Text field"), {
@@ -1571,6 +1574,7 @@ describe("object workspace", () => {
       "aria-pressed",
       "true",
     );
+    fireEvent.click(screen.getByRole("button", { name: "Show context inspector" }));
     expect(
       within(screen.getByRole("complementary", { name: "Context inspector" })).getByRole(
         "heading",

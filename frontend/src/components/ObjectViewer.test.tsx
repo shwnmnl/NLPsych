@@ -215,7 +215,7 @@ describe("ModelingResultViewer", () => {
       },
     }) as unknown as ObjectDetailResponse;
 
-  it("reads top to bottom: answer, evidence, how it was tested, methods, then the record", () => {
+  it("reads top to bottom: answer with folded methods, evidence, how it was tested, record", () => {
     render(
       <ObjectViewer
         detail={outcomeDetail("prediction:1", "Experiment · score")}
@@ -226,9 +226,9 @@ describe("ModelingResultViewer", () => {
     const text = page.textContent ?? "";
     const order = [
       "Text predicted score better than chance.",
+      "Methods paragraph",
       "Could this score happen by chance?",
       "How it was tested",
-      "Methods paragraph",
       "Full record",
     ].map((phrase) => text.indexOf(phrase));
     expect(order.every((position) => position >= 0)).toBe(true);
@@ -236,6 +236,7 @@ describe("ModelingResultViewer", () => {
     expect(screen.getByText(/0 of 3 runs/)).toBeInTheDocument();
     expect(screen.getByText(/We used ridge regression/)).toBeInTheDocument();
     expect(document.querySelector("details.model-record")).not.toHaveAttribute("open");
+    expect(document.querySelector("details.model-methods")).not.toHaveAttribute("open");
   });
 
   it("switches between an experiment's outcomes in place", async () => {

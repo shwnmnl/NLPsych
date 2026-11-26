@@ -43907,6 +43907,7 @@
             "p": 0.005,
             "p_adjusted": 0.01,
             "lower_is_better": false,
+            "grouped": false,
             "text": "We shuffled GAD_Total across participants 199 times and re-ran the whole cross-validation each time. Shuffling breaks any real link between predictors and outcome, so the shuffled scores show what chance looks like. A shuffled outcome scored as well as the real one in 0 of 199 runs (p = 0.005; p = 0.010 after correction)."
           },
           "paired": null,
@@ -43965,6 +43966,67 @@
             },
             "text": "Each dot is one test fold. The spread shows how much the score depends on which people land in the test part; it is not a confidence interval."
           },
+          "metrics": {
+            "columns": [
+              {
+                "key": "r2",
+                "label": "R²",
+                "lower_is_better": false
+              },
+              {
+                "key": "pearson",
+                "label": "Pearson correlation",
+                "lower_is_better": false
+              },
+              {
+                "key": "spearman",
+                "label": "Spearman correlation",
+                "lower_is_better": false
+              },
+              {
+                "key": "mae",
+                "label": "Mean absolute error",
+                "lower_is_better": true
+              },
+              {
+                "key": "rmse",
+                "label": "Root mean squared error",
+                "lower_is_better": true
+              },
+              {
+                "key": "mse",
+                "label": "Mean squared error",
+                "lower_is_better": true
+              }
+            ],
+            "rows": [
+              {
+                "model": "Text",
+                "role": "candidate",
+                "values": {
+                  "r2": 0.8824212150186765,
+                  "pearson": 0.9394654300967232,
+                  "spearman": 0.9021204226371399,
+                  "mae": 1.4969168526536132,
+                  "rmse": 1.8514234526620397,
+                  "mse": 3.4336250878923535
+                }
+              },
+              {
+                "model": "Baseline (mean)",
+                "role": "baseline",
+                "values": {
+                  "r2": -0.06182218331974676,
+                  "pearson": -0.27300786008757316,
+                  "spearman": -0.2421140069425852,
+                  "mae": 4.81766975308642,
+                  "rmse": 5.567857162776495,
+                  "mse": 31.00813882458848
+                }
+              }
+            ]
+          },
+          "metrics_scope": "cross-validation, averaged over repeats",
           "methods_text": "We used ridge regression to predict GAD_Total from embeddings of reflection from deterministic-synthetic-feature-fixture. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
         }
       },
@@ -51833,6 +51895,7 @@
             "p": 0.005,
             "p_adjusted": 0.01,
             "lower_is_better": false,
+            "grouped": false,
             "text": "We shuffled reflection_score across participants 199 times and re-ran the whole cross-validation each time. Shuffling breaks any real link between predictors and outcome, so the shuffled scores show what chance looks like. A shuffled outcome scored as well as the real one in 0 of 199 runs (p = 0.005; p = 0.010 after correction)."
           },
           "paired": null,
@@ -51891,6 +51954,67 @@
             },
             "text": "Each dot is one test fold. The spread shows how much the score depends on which people land in the test part; it is not a confidence interval."
           },
+          "metrics": {
+            "columns": [
+              {
+                "key": "r2",
+                "label": "R²",
+                "lower_is_better": false
+              },
+              {
+                "key": "pearson",
+                "label": "Pearson correlation",
+                "lower_is_better": false
+              },
+              {
+                "key": "spearman",
+                "label": "Spearman correlation",
+                "lower_is_better": false
+              },
+              {
+                "key": "mae",
+                "label": "Mean absolute error",
+                "lower_is_better": true
+              },
+              {
+                "key": "rmse",
+                "label": "Root mean squared error",
+                "lower_is_better": true
+              },
+              {
+                "key": "mse",
+                "label": "Mean squared error",
+                "lower_is_better": true
+              }
+            ],
+            "rows": [
+              {
+                "model": "Text",
+                "role": "candidate",
+                "values": {
+                  "r2": 0.6835012923323296,
+                  "pearson": 0.827216746441469,
+                  "spearman": 0.8721233174120712,
+                  "mae": 0.5633066640389549,
+                  "rmse": 0.7613315125733862,
+                  "mse": 0.5796849250739222
+                }
+              },
+              {
+                "model": "Baseline (mean)",
+                "role": "baseline",
+                "values": {
+                  "r2": -0.07943083912202294,
+                  "pearson": -0.3178803279217634,
+                  "spearman": -0.27574095235127755,
+                  "mae": 1.117642931461007,
+                  "rmse": 1.4060317506488096,
+                  "mse": 1.9770374094416807
+                }
+              }
+            ]
+          },
+          "metrics_scope": "cross-validation, averaged over repeats",
           "methods_text": "We used ridge regression to predict reflection_score from embeddings of reflection from deterministic-synthetic-feature-fixture. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
         }
       },
@@ -62446,6 +62570,7 @@
             "p": 0.005,
             "p_adjusted": 0.01,
             "lower_is_better": true,
+            "grouped": false,
             "text": "We kept the model's test-set predictions fixed and shuffled the real GAD_Total values 199 times. Shuffling breaks any real link between predictors and outcome, so the shuffled scores show what chance looks like. A shuffled outcome scored as well as the real one in 0 of 199 runs (p = 0.005; p = 0.010 after correction)."
           },
           "paired": {
@@ -62530,6 +62655,79 @@
             },
             "text": "Each dot is one fold of the development cross-validation. The spread shows how much the score depends on which people land in the test part."
           },
+          "metrics": {
+            "columns": [
+              {
+                "key": "r2",
+                "label": "R²",
+                "lower_is_better": false
+              },
+              {
+                "key": "pearson",
+                "label": "Pearson correlation",
+                "lower_is_better": false
+              },
+              {
+                "key": "spearman",
+                "label": "Spearman correlation",
+                "lower_is_better": false
+              },
+              {
+                "key": "mae",
+                "label": "Mean absolute error",
+                "lower_is_better": true
+              },
+              {
+                "key": "rmse",
+                "label": "Root mean squared error",
+                "lower_is_better": true
+              },
+              {
+                "key": "mse",
+                "label": "Mean squared error",
+                "lower_is_better": true
+              }
+            ],
+            "rows": [
+              {
+                "model": "Covariates + text",
+                "role": "candidate",
+                "values": {
+                  "r2": 0.9315710289598547,
+                  "pearson": 0.9658193157434114,
+                  "spearman": 0.8391608391608393,
+                  "mae": 1.301742062064097,
+                  "rmse": 1.5398208994887796,
+                  "mse": 2.3710484025024345
+                }
+              },
+              {
+                "model": "Covariates",
+                "role": "reference",
+                "values": {
+                  "r2": -0.05036491437782464,
+                  "pearson": -0.28756404100769006,
+                  "spearman": -0.3356643356643357,
+                  "mae": 5.547196017097022,
+                  "rmse": 6.032819176940895,
+                  "mse": 36.39490722166581
+                }
+              },
+              {
+                "model": "Baseline (mean)",
+                "role": "baseline",
+                "values": {
+                  "r2": -0.008907474334086896,
+                  "pearson": null,
+                  "spearman": null,
+                  "mae": 5.412499999999999,
+                  "rmse": 5.912564272873842,
+                  "mse": 34.95841628086419
+                }
+              }
+            ]
+          },
+          "metrics_scope": "held-out test set",
           "methods_text": "We used ridge regression to test whether age, wave, and embeddings of reflection from deterministic-synthetic-feature-fixture predicted GAD_Total better than age and wave alone. Predictors were standardized using the training data of each fold. A random 25% of participants (n = 12) was held out as a test set. Models were developed on the remaining 36 participants with 4-fold cross-validation, repeated 3 times with different random splits, and evaluated once on the test set. The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was mean absolute error; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; test-set performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. The difference between predictor sets was summarized with a 95% interval and tested with a paired t-test on squared test-set errors. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
         }
       },

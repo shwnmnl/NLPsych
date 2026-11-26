@@ -220,9 +220,23 @@ def test_grouped_holdout_never_crosses_people_and_refuses_naive_inference():
             cv=CVConfig(seed=8),
             groups=groups,
             primary_metric="mae",
-            n_permutations=9,
-            exchangeability_confirmed=True,
+            interval_iterations=40,
         )
+    # The chance test is allowed: it swaps whole test participants, never single rows.
+    permuted = evaluate_prediction_holdout(
+        {"signal": X},
+        y,
+        task="regression",
+        cv=CVConfig(seed=8),
+        groups=groups,
+        primary_metric="mae",
+        n_permutations=9,
+        exchangeability_confirmed=True,
+    )
+    assert (
+        permuted.tables["inference"]["scheme"].iloc[0]
+        == "fixed_prediction_test_group_block_shuffle"
+    )
 
 
 def test_project_test_membership_is_outcome_free_reproducible_and_group_safe():

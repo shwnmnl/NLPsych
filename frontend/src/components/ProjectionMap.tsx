@@ -14,28 +14,66 @@ type MapPoint = { id: string; label: string };
 // including figures created before the Python default was increased.
 const SAVED_MAP_TOP_MARGIN = 96;
 
+const FOCUS_COLOR = "#ff6a00";
+
+/**
+ * Dims the other points and draws the focused one again on top in its own colour, with a ring,
+ * so it stands out even in a dense map (a point inside its own trace can sit under others).
+ */
 function selectedFigure(figure: PlotlyFigure, selectedId: string) {
-  return figure.data.map((trace) => {
+  const overlays: Record<string, unknown>[] = [];
+  const traces = figure.data.map((trace) => {
     const ids = ((trace.customdata as unknown[][] | undefined) ?? []).map((value) =>
-      String(value[0]),
+      String(Array.isArray(value) ? value[0] : value),
     );
     const selectedpoints = ids.reduce<number[]>(
       (positions, id, index) => (id === selectedId ? [...positions, index] : positions),
       [],
     );
+    const index = selectedpoints[0];
+    if (index !== undefined) {
+      const pick = (key: string) => {
+        const values = trace[key as keyof typeof trace] as unknown[] | undefined;
+        return Array.isArray(values) ? [values[index]] : undefined;
+      };
+      const size = Number((trace.marker as { size?: number })?.size ?? 11);
+      const at = {
+        type: trace.type,
+        x: pick("x"),
+        y: pick("y"),
+        ...(trace.type === "scatter3d" ? { z: pick("z") } : {}),
+        customdata: pick("customdata"),
+        hovertemplate: (trace as { hovertemplate?: string }).hovertemplate,
+        text: pick("text"),
+        mode: "markers",
+        showlegend: false,
+        name: "Focused",
+      };
+      overlays.push(
+        {
+          ...at,
+          hoverinfo: "skip",
+          hovertemplate: undefined,
+          marker: {
+            size: size + 18,
+            color: "rgba(0,0,0,0)",
+            line: { width: 2.5, color: FOCUS_COLOR },
+          },
+        },
+        {
+          ...at,
+          marker: { size: size + 6, color: FOCUS_COLOR, line: { width: 2, color: "#ffffff" } },
+        },
+      );
+    }
     return {
       ...trace,
-      selectedpoints,
-      selected: {
-        marker: {
-          opacity: 1,
-          size: Number((trace.marker as { size?: number })?.size ?? 11) + 5,
-          line: { width: 3, color: "#173f46" },
-        },
-      },
-      unselected: { marker: { opacity: 0.46 } },
+      selectedpoints: selectedId ? selectedpoints : null,
+      selected: { marker: { opacity: 1 } },
+      unselected: { marker: { opacity: 0.32 } },
     };
   });
+  return [...traces, ...overlays];
 }
 
 function mapPoints(figure: PlotlyFigure, observations: Observation[]): MapPoint[] {

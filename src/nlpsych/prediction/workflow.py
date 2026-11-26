@@ -1338,23 +1338,33 @@ def evaluate_prediction_holdout(
             )
         )
     inference_parts = []
+    # Grouped test sets shuffle whole groups: each test participant's outcomes move as a block
+    # to another test participant with the same number of rows.
+    test_scheme = (
+        "fixed_prediction_test_group_block_shuffle"
+        if groups is not None
+        else "fixed_prediction_test_label_shuffle"
+    )
     if n_permutations:
-        if groups is not None:
-            raise ValueError(
-                "Independent-test permutation is disabled for grouped/repeated observations without a verified design-specific exchangeability routine."
-            )
         if not exchangeability_confirmed:
             raise ValueError(
-                "Confirm IID test-label exchangeability before independent-test permutation."
+                "Confirm test-label exchangeability before independent-test permutation."
             )
         rng = np.random.default_rng(cv.seed + 10000)
+        test_groups = groups[test] if groups is not None else None
         rows, infer = [], []
         for name in aligned:
             prediction, probabilities = frozen[name]
             observed_score = float(metrics.loc[metrics.model == name, primary_metric].iloc[0])
             null = []
             for iteration in range(n_permutations):
-                permuted = y[test][rng.permutation(len(test))]
+                permuted = (
+                    permute_outcome(
+                        y[test], rng, scheme="group_level", groups=test_groups, confirmed=True
+                    )
+                    if test_groups is not None
+                    else y[test][rng.permutation(len(test))]
+                )
                 score = metric_values(
                     task, permuted, prediction, probabilities, n_classes=len(classes) or None
                 )[primary_metric]
@@ -1377,7 +1387,7 @@ def evaluate_prediction_holdout(
                     "observed": observed_score,
                     "p_value": (1 + int(exceed.sum())) / (n_permutations + 1),
                     "permutations": n_permutations,
-                    "scheme": "fixed_prediction_test_label_shuffle",
+                    "scheme": test_scheme,
                     "tail": "lower" if primary_metric in LOWER_IS_BETTER else "upper",
                 }
             )
@@ -1665,7 +1675,7 @@ def evaluate_prediction_holdout(
         "n_permutations": n_permutations,
         "exchangeability_confirmed": exchangeability_confirmed,
         "positive_class": classes[1] if len(classes) == 2 else None,
-        "permutation_scheme": "fixed_prediction_test_label_shuffle" if n_permutations else None,
+        "permutation_scheme": test_scheme if n_permutations else None,
         "interval_iterations": interval_iterations,
         "confidence": confidence,
         "classes": classes,

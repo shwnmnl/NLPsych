@@ -502,3 +502,38 @@ def test_grouped_permutation_accepts_repeated_measures_with_varying_outcomes():
     inference = project.analyses[child].result.tables["inference"]
     assert inference["scheme"].iloc[0] == "group_level"
     assert 0 < float(inference["p_value"].iloc[0]) <= 1
+
+
+def test_grouped_holdout_permutation_swaps_whole_test_participants():
+    """A protected test set with repeated measures gets a whole-participant chance test."""
+    project = modeling_project()
+    frame = project.dataset
+    participant = pd.Series(np.arange(len(frame)) // 3, index=frame.index, name="participant")
+    project.load_dataset(frame.assign(participant=participant), "repeated.csv")
+    project.set_role("participant", "group")
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    response = client.post(
+        "/api/v1/modeling/experiments",
+        json=request_payload(
+            project,
+            outcomes=["outcome_a"],
+            repeats=1,
+            evaluation_mode="development_holdout",
+            validation_scheme="group",
+            group_column="participant",
+            n_permutations=9,
+            permutation_scheme="group_level",
+            exchangeability_confirmed=True,
+            submission_id="modeling-repeated-holdout-0001",
+        ),
+    )
+    assert response.status_code == 200, response.text
+    child = next(iter(response.json()["results"]["outcome_analysis_ids"].values()))
+    result = project.analyses[child].result
+    inference = result.tables["inference"]
+    assert inference["scheme"].iloc[0] == "fixed_prediction_test_group_block_shuffle"
+    assert 0 < float(inference["p_value"].iloc[0]) <= 1
+    story = client.get(f"/api/v1/objects/{child}").json()["view"]["story"]
+    assert story["permutation"]["grouped"] is True
+    assert "as a block" in story["methods_text"]
+    assert story["metrics"]["rows"][0]["role"] == "candidate"

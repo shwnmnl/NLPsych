@@ -121,6 +121,9 @@ export function ModelingWorkspace({
     compareSets,
   } = values;
   const [outcomeQuery, setOutcomeQuery] = useState("");
+  // Open while nothing is chosen; then it stays however the user left it, so several outcomes
+  // can be picked in a row.
+  const [outcomePickerOpen, setOutcomePickerOpen] = useState(() => !outcomes.length);
   const [predictorQuery, setPredictorQuery] = useState("");
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
   const [busyStep, setBusyStep] = useJobStep(projectInstanceId, "modeling", {
@@ -547,7 +550,11 @@ export function ModelingWorkspace({
                 )}
               </div>
             </div>
-            <details className="model-picker" open={!outcomes.length}>
+            <details
+              className="model-picker"
+              open={outcomePickerOpen}
+              onToggle={(event) => setOutcomePickerOpen(event.currentTarget.open)}
+            >
               <summary>Choose outcomes</summary>
               <div className="picker-toolbar">
                 <label>

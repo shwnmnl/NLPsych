@@ -301,11 +301,6 @@ class ModelingMixin:
                     "modeling_inference_invalid",
                     "Group-level permutation needs the unit/group column that identifies participants.",
                 )
-            if request.evaluation_mode == "development_holdout":
-                raise WebServiceError(
-                    "modeling_inference_invalid",
-                    "Group-level permutation is available for all-data cross-validation only.",
-                )
         if (
             request.n_permutations
             and request.permutation_scheme == "unrestricted"
