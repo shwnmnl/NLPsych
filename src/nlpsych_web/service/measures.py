@@ -71,7 +71,15 @@ class MeasuresMixin:
             ),
             None,
         )
-        return self._analysis_response(result, analysis_id=equivalent)
+        from .measures_story import scale_story
+
+        response = self._analysis_response(result, analysis_id=equivalent)
+        try:
+            # The preview skips the export checks (Rscript) to stay quick while the form changes.
+            response.story = scale_story(project, spec.to_dict(), check_exports=False)
+        except (KeyError, TypeError, ValueError, IndexError, np.linalg.LinAlgError):
+            response.story = None
+        return response
 
     def run_reliability(self, request: ReliabilityRunRequest) -> AnalysisRunResponse:
         from nlpsych.measures import ScaleSpec, reliability

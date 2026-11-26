@@ -419,6 +419,8 @@ class AnalysisRunResponse(ContractModel):
     tables: dict[str, Any]
     figures: dict[str, Any] = Field(default_factory=dict)
     created_variables: list[str] = Field(default_factory=list)
+    # A plain-language reading of the result, when the analysis has one (scale previews).
+    story: dict[str, Any] | None = None
 
 
 class LanguagePreviewRequest(ContractModel):

@@ -3,6 +3,8 @@ import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
 import type { ObjectDetailResponse, ProjectResponse, Scalar } from "../types/contracts";
 import { ModelingResultViewer } from "./ModelingResultViewer";
+import { ScaleResultViewer } from "./ScaleResultViewer";
+import { StructureCheckViewer } from "./StructureCheckViewer";
 import { humanize } from "./labels";
 import { ScientificTable } from "./ScientificTable";
 import { StructureResultViewer } from "./StructureResultViewer";
@@ -68,6 +70,10 @@ export function ObjectViewer({
         onAddToReport={onAddToReport}
       />
     );
+  if (["efa", "factor_assessment"].includes(detail.analysis_type) && detail.view.story)
+    return <StructureCheckViewer detail={detail} onAddToReport={onAddToReport} />;
+  if (detail.object.kind === "scale_spec")
+    return <ScaleResultViewer detail={detail} onAddToReport={onAddToReport} />;
   if (["structure", "structure_comparison", "structure_stability"].includes(detail.analysis_type))
     return (
       <>

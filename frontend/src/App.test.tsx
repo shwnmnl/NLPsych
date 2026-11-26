@@ -638,13 +638,13 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Explore the data" });
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
-    await screen.findByRole("heading", { name: /Measures, reliability/ });
-    await waitFor(() => expect(screen.getByLabelText("Output name")).toHaveValue("mood_score"));
-    fireEvent.change(screen.getByLabelText("Output name"), {
+    await screen.findByRole("heading", { name: "Score a scale" });
+    await waitFor(() => expect(screen.getByLabelText("Scale name")).toHaveValue("mood_score"));
+    fireEvent.change(screen.getByLabelText("Scale name"), {
       target: { value: "restored_mood_score" },
     });
-    fireEvent.change(screen.getByLabelText("Maximum missing fraction"), {
-      target: { value: "0.4" },
+    fireEvent.change(screen.getByLabelText("Missing items allowed per person"), {
+      target: { value: "0" },
     });
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.change(screen.getByLabelText("Find an activity"), { target: { value: "modeling" } });
@@ -659,19 +659,19 @@ describe("object workspace", () => {
     expect(currentAreaItem()).toHaveTextContent("Unsaved settings");
     const areaNav = () => within(screen.getByRole("navigation", { name: "Research areas" }));
     fireEvent.click(areaNav().getByRole("button", { name: /^Measures/ }));
-    await screen.findByRole("heading", { name: /Measures, reliability/ });
-    expect(screen.getByLabelText("Output name")).toHaveValue("restored_mood_score");
-    expect(screen.getByLabelText("Maximum missing fraction")).toHaveValue(0.4);
+    await screen.findByRole("heading", { name: "Score a scale" });
+    expect(screen.getByLabelText("Scale name")).toHaveValue("restored_mood_score");
+    expect(screen.getByLabelText("Missing items allowed per person")).toHaveValue("0");
     expect(scaleSpy).not.toHaveBeenCalled();
     mounted.unmount();
     render(<App dataSource={source} />);
     await screen.findByRole("navigation", { name: "Research areas" });
     fireEvent.click(areaNav().getByRole("button", { name: /^Measures/ }));
-    await screen.findByRole("heading", { name: /Measures, reliability/ });
-    expect(screen.getByLabelText("Output name")).toHaveValue("restored_mood_score");
+    await screen.findByRole("heading", { name: "Score a scale" });
+    expect(screen.getByLabelText("Scale name")).toHaveValue("restored_mood_score");
     expect(currentAreaItem()).toHaveTextContent("Unsaved settings");
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
-    await waitFor(() => expect(screen.getByLabelText("Output name")).toHaveValue("mood_score"));
+    await waitFor(() => expect(screen.getByLabelText("Scale name")).toHaveValue("mood_score"));
     expect(currentAreaItem()).not.toHaveTextContent("Unsaved settings");
   });
 

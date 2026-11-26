@@ -108,7 +108,7 @@ export interface ObjectDetailResponse {
     >;
     related: ProjectObject[];
     notices: string[];
-    story?: ModelingStory | ExperimentStory | null;
+    story?: ModelingStory | ExperimentStory | ScaleStory | StructureCheckStory | null;
   };
   summary: Record<string, unknown>;
   settings: Record<string, unknown>;
@@ -321,6 +321,7 @@ export interface AnalysisRunResponse {
     { data: Array<Record<string, unknown>>; layout: Record<string, unknown> }
   >;
   created_variables: string[];
+  story?: ScaleStory | null;
 }
 export interface ScaleApplySpec {
   name: string;
@@ -731,6 +732,99 @@ export interface ModelingStory {
     }>;
   } | null;
   metrics_scope?: string;
+  methods_text: string;
+}
+export interface ScaleScore {
+  name: string;
+  kind: "total" | "subscale";
+  items: string[];
+  values: Array<number | null>;
+  n_scored: number;
+  mean: number | null;
+  sd: number | null;
+  min: number | null;
+  max: number | null;
+  q1: number | null;
+  median: number | null;
+  q3: number | null;
+}
+export interface ScaleStory {
+  name: string;
+  items: string[];
+  reverse: string[];
+  scoring: "mean" | "sum";
+  prorate: boolean;
+  range: [number, number];
+  allowed_missing: number;
+  verdict: "ready" | "check" | "untested";
+  headline: string;
+  detail: string;
+  facts: StoryFact[];
+  scores: ScaleScore[];
+  distribution_text: string;
+  splits: Array<{ column: string; values: Array<string | null> }>;
+  responses: number[];
+  item_rows: Array<{
+    item: string;
+    reversed: boolean;
+    counts: Array<{ value: number; count: number }>;
+    item_total: number | null;
+    alpha_if_deleted: number | null;
+    mean: number | null;
+    missing: number;
+    loading: number | null;
+  }>;
+  item_text: string;
+  reliability: { alpha: number | null; omega: number | null; n_complete: number };
+  structure: {
+    eigenvalues: number[];
+    chance: number[];
+    retained: number;
+    map_factors: number | null;
+    iterations: number;
+    text: string;
+  } | null;
+  subscales: Array<{
+    name: string;
+    items: string[];
+    alpha: number | null;
+    n_complete: number;
+    n_scored: number;
+    mean: number | null;
+    sd: number | null;
+  }>;
+  suggestions: Array<{ item: string; item_total: number; action: "reverse" | "unreverse" }>;
+  export: {
+    function: string;
+    python: string;
+    r: string;
+    python_checked: boolean | null;
+    r_checked: boolean | null;
+  };
+  notes: string[];
+  methods_text: string;
+}
+export interface StructureCheckStory {
+  kind: "efa" | "assessment";
+  items: string[];
+  verdict: "ready" | "check" | "untested";
+  headline: string;
+  detail: string;
+  facts: StoryFact[];
+  methods: Array<{ method: string; says: number; because: string; primary: boolean }>;
+  eigenvalues: number[];
+  chance: number[];
+  loadings: {
+    factors: string[];
+    cutoff: number;
+    rows: Array<{
+      item: string;
+      values: number[];
+      communality: number | null;
+      cross: boolean;
+      weak: boolean;
+    }>;
+  } | null;
   methods_text: string;
 }
 export interface ExperimentStory {

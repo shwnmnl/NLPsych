@@ -239,3 +239,67 @@ def test_scale_revision_collision_and_invalid_factor_options_are_typed():
     )
     assert invalid.status_code == 400
     assert invalid.json()["error"]["code"] == "factor_invalid"
+
+
+def test_scale_page_leads_with_an_answer_and_exports_code_that_reproduces_scores():
+    """The scale's page: verdict, item checks, subscales and Python/R scoring that match the app."""
+    client = measures_client()
+    project = client.get("/api/v1/project").json()
+    spec = {
+        "name": "anxiety_score",
+        "items": ITEMS,
+        "minimum": 1,
+        "maximum": 5,
+        "reverse_items": [],
+        "scoring": "sum",
+        "prorate": True,
+        "max_missing_fraction": 0.25,
+        "subscales": {"anxiety_core": ["anxiety_1", "anxiety_2"]},
+        "expected_revision": project["revision"],
+    }
+    preview = client.post("/api/v1/measures/scales/preview", json=spec).json()
+    assert preview["story"]["verdict"] == "ready"
+    assert preview["story"]["export"]["python_checked"] is None  # previews skip the checks
+    # In this synthetic study anxiety_3r is keyed like the others: reversing it is the mistake.
+    reversed_story = client.post(
+        "/api/v1/measures/scales/preview", json={**spec, "reverse_items": ["anxiety_3r"]}
+    ).json()["story"]
+    assert reversed_story["verdict"] == "check"
+    assert reversed_story["suggestions"][0]["item"] == "anxiety_3r"
+    assert reversed_story["suggestions"][0]["action"] == "unreverse"
+    assert client.post("/api/v1/measures/scales", json=spec).status_code == 200
+    story = client.get("/api/v1/objects/scale:anxiety_score").json()["view"]["story"]
+    assert story["headline"].startswith("Everyone has a score")
+    assert [score["name"] for score in story["scores"]] == ["anxiety_score", "anxiety_core"]
+    assert story["subscales"][0]["alpha"] is not None
+    assert story["structure"]["retained"] == 1
+    assert story["export"]["python_checked"] is True
+    assert story["export"]["r_checked"] in (True, None)  # None only where R is not installed
+    assert "def score_anxiety_score(df" in story["export"]["python"]
+    assert "score_anxiety_score <- function(df)" in story["export"]["r"]
+    assert "prorated sum of 4 items" in story["methods_text"]
+
+
+def test_item_structure_results_read_answer_first():
+    client = measures_client()
+    project = client.get("/api/v1/project").json()
+    response = client.post(
+        "/api/v1/measures/factor",
+        json={
+            "name": "Anxiety structure",
+            "items": ITEMS,
+            "operation": "fit",
+            "n_factors": 1,
+            "parallel_iterations": 20,
+            "apply_scores": False,
+            "expected_revision": project["revision"],
+        },
+    ).json()
+    story = client.get(f"/api/v1/objects/{response['analysis_id']}").json()["view"]["story"]
+    assert story["kind"] == "efa"
+    assert story["headline"] == "These four items measure one thing."
+    assert [method["method"] for method in story["methods"]][:2] == [
+        "Parallel analysis",
+        "Velicer's MAP",
+    ]
+    assert len(story["loadings"]["rows"]) == 4

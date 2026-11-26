@@ -10,7 +10,7 @@ import { humanize } from "./labels";
 
 const START_LABELS: Record<ActivityId, string> = {
   "data-review": "Review the dataset",
-  measures: "Score a scale",
+  measures: "Score a scale or check items",
   language: "New text representation",
   structure: "Find topics",
   modeling: "New model",
@@ -20,6 +20,8 @@ const START_LABELS: Record<ActivityId, string> = {
 
 // Kinds that are columns of the data rather than results.
 const HIDDEN_KINDS = new Set(["variable", "derived_variable", "text_field", "dataset"]);
+// Runs a scale's own page summarizes (scores, internal consistency); the Project Library keeps them.
+const SUMMARIZED_ANALYSES = new Set(["scale_scoring", "reliability"]);
 
 /** Figures generated inside an analysis ("figure:<analysis>:<name>") live with that analysis. */
 const isAnalysisFigure = (object: ProjectObject) =>
@@ -35,6 +37,7 @@ export function listRows(objects: ProjectObject[]): Row[] {
   const visible = objects.filter(
     (object) =>
       !HIDDEN_KINDS.has(object.kind) &&
+      !SUMMARIZED_ANALYSES.has(object.analysis_type ?? "") &&
       object.status !== "archived" &&
       !isAnalysisFigure(object) &&
       // An experiment's per-outcome results are reached from the experiment itself.
@@ -61,7 +64,9 @@ export function listRows(objects: ProjectObject[]): Row[] {
 
 function kindLabel(object: ProjectObject) {
   if (object.kind === "report") return "Report";
-  if (object.kind === "scale_spec") return "Scale definition";
+  if (object.kind === "scale_spec") return "Scale";
+  if (object.analysis_type === "efa" || object.analysis_type === "factor_assessment")
+    return "Item structure";
   if (object.kind === "figure" && object.analysis_type === "figure") return "Figure";
   return humanize(object.analysis_type ?? object.kind);
 }

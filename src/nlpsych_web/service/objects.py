@@ -628,7 +628,13 @@ class ObjectsMixin:
         elif object_id.startswith("scale:"):
             from urllib.parse import unquote
 
+            from nlpsych_web.service.measures_story import scale_story
+
             spec = project.scale_specs[unquote(object_id.split(":", 1)[1])]
+            try:
+                story = scale_story(project, spec)
+            except (KeyError, TypeError, ValueError, IndexError) as error:
+                notices.append(f"The scale summary could not be computed: {error}")
             items = list(spec.get("items", ()))
             reverse = list(spec.get("reverse_items", ()))
             metrics = [
@@ -972,6 +978,13 @@ class ObjectsMixin:
                         notices.append(
                             "Stored coordinates could not be safely aligned to source rows; no map is shown."
                         )
+            elif analysis_type in {"efa", "factor_assessment"}:
+                from nlpsych_web.service.measures_story import structure_story
+
+                try:
+                    story = structure_story(saved)
+                except (KeyError, TypeError, ValueError, IndexError):
+                    story = None
             elif analysis_type in {"prediction", "prediction_experiment"}:
                 from nlpsych_web.service.modeling_story import experiment_story, prediction_story
 

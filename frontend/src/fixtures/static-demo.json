@@ -9465,7 +9465,451 @@
           }
         ],
         "notices": [],
-        "story": null
+        "story": {
+          "name": "synthetic_anxiety",
+          "items": [
+            "anxiety_1",
+            "anxiety_2",
+            "anxiety_3r",
+            "anxiety_4"
+          ],
+          "reverse": [
+            "anxiety_3r"
+          ],
+          "scoring": "mean",
+          "prorate": false,
+          "range": [
+            1.0,
+            5.0
+          ],
+          "allowed_missing": 1,
+          "verdict": "ready",
+          "headline": "Everyone has a score, and the four items hang together and measure one thing.",
+          "detail": "Internal consistency is high (α = .89, ω = .90). Parallel analysis keeps one factor. anxiety_4 fits least well; without it α would rise to .90.",
+          "facts": [
+            {
+              "label": "Mean score",
+              "value": "2.96",
+              "note": "SD 0.83"
+            },
+            {
+              "label": "Observed range",
+              "value": "1.25 – 4.50",
+              "note": "possible 1 – 5"
+            },
+            {
+              "label": "Reliability",
+              "value": "α .89",
+              "note": "ω .90"
+            },
+            {
+              "label": "Factors",
+              "value": "1",
+              "note": "parallel analysis"
+            },
+            {
+              "label": "Scored",
+              "value": "48 of 48",
+              "note": "1 of 4 items may be missing"
+            }
+          ],
+          "scores": [
+            {
+              "name": "synthetic_anxiety",
+              "kind": "total",
+              "items": [
+                "anxiety_1",
+                "anxiety_2",
+                "anxiety_3r",
+                "anxiety_4"
+              ],
+              "values": [
+                3.5,
+                3.0,
+                2.5,
+                3.5,
+                2.25,
+                3.5,
+                2.0,
+                2.75,
+                4.0,
+                2.5,
+                3.0,
+                3.5,
+                2.25,
+                3.0,
+                4.25,
+                1.75,
+                3.5,
+                3.25,
+                2.75,
+                3.0,
+                2.0,
+                4.0,
+                1.25,
+                3.75,
+                3.75,
+                1.75,
+                3.75,
+                3.75,
+                2.0,
+                2.75,
+                4.0,
+                1.25,
+                3.5,
+                3.0,
+                2.5,
+                3.0,
+                2.75,
+                4.0,
+                1.75,
+                3.5,
+                3.75,
+                2.5,
+                3.5,
+                3.75,
+                1.5,
+                3.0,
+                4.5,
+                2.0
+              ],
+              "n_scored": 48,
+              "mean": 2.9635416666666665,
+              "sd": 0.8331393834584364,
+              "min": 1.25,
+              "max": 4.5,
+              "q1": 2.4375,
+              "median": 3.0,
+              "q3": 3.5625
+            }
+          ],
+          "distribution_text": "Each bar counts people. The middle half scored between 2.44 and 3.56 (median 3.00). No one is at the floor or ceiling.",
+          "splits": [
+            {
+              "column": "group",
+              "values": [
+                "Reflection",
+                "Reflection",
+                "Grounded",
+                "Reflection",
+                "Grounded",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Reflection",
+                "Grounded",
+                "Reflection",
+                "Grounded",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Reflection",
+                "Grounded",
+                "Reflection",
+                "Grounded",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded",
+                "Reflection",
+                "Vigilant",
+                "Grounded"
+              ]
+            },
+            {
+              "column": "topic_id",
+              "values": [
+                "0",
+                "0",
+                "1",
+                "0",
+                "1",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "0",
+                "1",
+                "0",
+                "1",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "0",
+                "1",
+                "0",
+                "1",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1",
+                "0",
+                "2",
+                "1"
+              ]
+            },
+            {
+              "column": "topic_label",
+              "values": [
+                "Making sense of reactions",
+                "Making sense of reactions",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Staying grounded",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Making sense of reactions",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Staying grounded",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Making sense of reactions",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Staying grounded",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded",
+                "Making sense of reactions",
+                "Scanning for threat",
+                "Staying grounded"
+              ]
+            }
+          ],
+          "responses": [
+            1.0,
+            2.0,
+            3.0,
+            4.0,
+            5.0
+          ],
+          "item_rows": [
+            {
+              "item": "anxiety_1",
+              "reversed": false,
+              "counts": [
+                {
+                  "value": 1.0,
+                  "count": 3
+                },
+                {
+                  "value": 2.0,
+                  "count": 11
+                },
+                {
+                  "value": 3.0,
+                  "count": 19
+                },
+                {
+                  "value": 4.0,
+                  "count": 14
+                },
+                {
+                  "value": 5.0,
+                  "count": 1
+                }
+              ],
+              "item_total": 0.8088980981621977,
+              "alpha_if_deleted": 0.8441908713692946,
+              "mean": 2.9791666666666665,
+              "missing": 0,
+              "loading": 0.8451768014595972
+            },
+            {
+              "item": "anxiety_2",
+              "reversed": false,
+              "counts": [
+                {
+                  "value": 1.0,
+                  "count": 5
+                },
+                {
+                  "value": 2.0,
+                  "count": 10
+                },
+                {
+                  "value": 3.0,
+                  "count": 18
+                },
+                {
+                  "value": 4.0,
+                  "count": 15
+                }
+              ],
+              "item_total": 0.8376419814623706,
+              "alpha_if_deleted": 0.8320549927641099,
+              "mean": 2.8958333333333335,
+              "missing": 0,
+              "loading": 0.9217240322141385
+            },
+            {
+              "item": "anxiety_3r",
+              "reversed": true,
+              "counts": [
+                {
+                  "value": 1.0,
+                  "count": 2
+                },
+                {
+                  "value": 2.0,
+                  "count": 12
+                },
+                {
+                  "value": 3.0,
+                  "count": 15
+                },
+                {
+                  "value": 4.0,
+                  "count": 16
+                },
+                {
+                  "value": 5.0,
+                  "count": 3
+                }
+              ],
+              "item_total": 0.7695883319207231,
+              "alpha_if_deleted": 0.8588769787747569,
+              "mean": 3.125,
+              "missing": 0,
+              "loading": 0.8514879059720509
+            },
+            {
+              "item": "anxiety_4",
+              "reversed": false,
+              "counts": [
+                {
+                  "value": 1.0,
+                  "count": 2
+                },
+                {
+                  "value": 2.0,
+                  "count": 17
+                },
+                {
+                  "value": 3.0,
+                  "count": 16
+                },
+                {
+                  "value": 4.0,
+                  "count": 12
+                },
+                {
+                  "value": 5.0,
+                  "count": 1
+                }
+              ],
+              "item_total": 0.6403856885170424,
+              "alpha_if_deleted": 0.9040044910179642,
+              "mean": 2.8541666666666665,
+              "missing": 0,
+              "loading": 0.666809468569348
+            }
+          ],
+          "item_text": "“Fits with the rest” is each item's correlation with the total of the other items. An α without it above .89 means the scale would be more consistent without that item.",
+          "reliability": {
+            "alpha": 0.892223774363068,
+            "omega": 0.8971962221702995,
+            "n_complete": 48
+          },
+          "structure": {
+            "eigenvalues": [
+              3.0299506474979214,
+              0.5150681758131583,
+              0.2688969440766685,
+              0.18608423261225132
+            ],
+            "chance": [
+              1.5976836368997467,
+              1.1813948719389484,
+              0.983820466642449,
+              0.7929397717458667
+            ],
+            "retained": 1,
+            "map_factors": 1,
+            "iterations": 50,
+            "text": "A factor counts when your items' bar clears what random data give. Factor 1 does (3.03 vs 1.60); factor 2 does not (0.52 vs 1.18)."
+          },
+          "subscales": [],
+          "suggestions": [],
+          "export": {
+            "function": "score_synthetic_anxiety",
+            "python": "import pandas as pd\n\nITEMS = [\"anxiety_1\", \"anxiety_2\", \"anxiety_3r\", \"anxiety_4\"]\nRANGES = {item: (1, 5) for item in ITEMS}\nREVERSED = [\"anxiety_3r\"]\n\n\ndef score_synthetic_anxiety(df: pd.DataFrame) -> pd.Series:\n    \"\"\"synthetic_anxiety: mean of 4 items answered 1-5; anxiety_3r reverse-keyed.\n\n    People missing more than 1 of the 4 items get no score.\n    Generated by NLPsych from the saved scale definition.\n    \"\"\"\n    items = df[ITEMS].astype(float)\n    for item, (low, high) in RANGES.items():\n        outside = items[item].notna() & ~items[item].between(low, high)\n        if outside.any():\n            raise ValueError(f\"{item}: {int(outside.sum())} answers outside {low} to {high}\")\n    for item in REVERSED:\n        low, high = RANGES[item]\n        items[item] = low + high - items[item]\n\n    def combine(columns, allowed_missing):\n        answers = items[columns]\n        score = answers.mean(axis=1)\n        return score.where(answers.notna().sum(axis=1) >= len(columns) - allowed_missing)\n\n    return combine(ITEMS, 1).rename(\"synthetic_anxiety\")\n",
+            "r": "# synthetic_anxiety: mean of 4 items answered 1-5; anxiety_3r reverse-keyed.\n# People missing more than 1 of the 4 items get no score.\n# Generated by NLPsych from the saved scale definition.\nscore_synthetic_anxiety <- function(df) {\n  items <- df[, c(\"anxiety_1\", \"anxiety_2\", \"anxiety_3r\", \"anxiety_4\"), drop = FALSE]\n  ranges <- setNames(rep(list(c(1, 5)), ncol(items)), names(items))\n  for (item in names(ranges)) {\n    x <- items[[item]]\n    outside <- !is.na(x) & (x < ranges[[item]][1] | x > ranges[[item]][2])\n    if (any(outside)) stop(item, \": \", sum(outside), \" answers outside \", ranges[[item]][1], \" to \", ranges[[item]][2])\n  }\n  for (item in c(\"anxiety_3r\")) {\n    items[[item]] <- sum(ranges[[item]]) - items[[item]]\n  }\n  combine <- function(columns, allowed_missing) {\n    answers <- items[, columns, drop = FALSE]\n    answered <- rowSums(!is.na(answers))\n    score <- rowMeans(answers, na.rm = TRUE)\n    ifelse(answered >= length(columns) - allowed_missing, score, NA_real_)\n  }\n  combine(c(\"anxiety_1\", \"anxiety_2\", \"anxiety_3r\", \"anxiety_4\"), 1)\n}\n",
+            "python_checked": true,
+            "r_checked": true
+          },
+          "notes": [],
+          "methods_text": "synthetic_anxiety was computed as the mean of 4 items rated from 1 to 5, after reverse-keying anxiety_3r; participants missing more than 1 item were not scored (none were). Internal consistency, computed on the 48 participants with complete responses, was high (Cronbach's α = .89; McDonald's ω = .90, one-factor model). Parallel analysis (50 permutations, 95th percentile) supported a single factor."
+        }
       },
       "summary": {
         "items": 4
@@ -15744,28 +16188,7 @@
       "view": {
         "view_type": "factor_assessment",
         "purpose": "Saved dimensionality assessment",
-        "metrics": [
-          {
-            "label": "Items",
-            "value": 4,
-            "note": null
-          },
-          {
-            "label": "Factors",
-            "value": 1,
-            "note": null
-          },
-          {
-            "label": "Complete N",
-            "value": 48,
-            "note": null
-          },
-          {
-            "label": "Excluded",
-            "value": 0,
-            "note": null
-          }
-        ],
+        "metrics": [],
         "sections": [
           {
             "title": "Diagnostics and interpretation limits",
@@ -15773,17 +16196,6 @@
             "items": [
               "The scree plot, parallel analysis, and MAP are dimensionality aids. They can disagree and do not replace substantive interpretation.",
               "Correlation and retention estimates assume independent observations. Repeated observations require a separate multilevel measurement analysis."
-            ]
-          },
-          {
-            "title": "Factor method",
-            "description": "",
-            "items": [
-              "Correlation: pearson",
-              "Extraction: assessment only; rotation: not applicable",
-              "Cohort: listwise complete rows; factor count was not fitted in this assessment.",
-              "EFA is exploratory. Retention aids, loadings and fit diagnostics do not validate a diagnosis or psychological construct.",
-              "Factor scores are shown only when the fitted solution converged, was admissible, and score creation was explicitly requested."
             ]
           }
         ],
@@ -16094,860 +16506,7 @@
             ]
           }
         },
-        "figure": {
-          "data": [
-            {
-              "mode": "lines+markers",
-              "name": "Observed",
-              "x": {
-                "dtype": "i1",
-                "bdata": "AQIDBA=="
-              },
-              "y": {
-                "dtype": "f8",
-                "bdata": "FPvbw1Y9CEAafkpBcHvgP7VuM4ebNdE/3nivrpvRxz8="
-              },
-              "type": "scatter"
-            },
-            {
-              "mode": "lines+markers",
-              "name": "Permutation 95%",
-              "x": {
-                "dtype": "i1",
-                "bdata": "AQIDBA=="
-              },
-              "y": {
-                "dtype": "f8",
-                "bdata": "hmudtxyQ+T//PCpP/ubyP0KsKw91e+8/FxRrOsNf6T8="
-              },
-              "type": "scatter"
-            }
-          ],
-          "layout": {
-            "annotations": [
-              {
-                "showarrow": false,
-                "text": "Eigenvalue 1",
-                "x": 1,
-                "xanchor": "right",
-                "xref": "x domain",
-                "y": 1,
-                "yanchor": "bottom",
-                "yref": "y"
-              }
-            ],
-            "margin": {
-              "b": 48,
-              "l": 55,
-              "r": 20,
-              "t": 62
-            },
-            "shapes": [
-              {
-                "line": {
-                  "dash": "dot"
-                },
-                "type": "line",
-                "x0": 0,
-                "x1": 1,
-                "xref": "x domain",
-                "y0": 1,
-                "y1": 1,
-                "yref": "y"
-              }
-            ],
-            "template": {
-              "data": {
-                "barpolar": [
-                  {
-                    "marker": {
-                      "line": {
-                        "color": "white",
-                        "width": 0.5
-                      },
-                      "pattern": {
-                        "fillmode": "overlay",
-                        "size": 10,
-                        "solidity": 0.2
-                      }
-                    },
-                    "type": "barpolar"
-                  }
-                ],
-                "bar": [
-                  {
-                    "error_x": {
-                      "color": "#2a3f5f"
-                    },
-                    "error_y": {
-                      "color": "#2a3f5f"
-                    },
-                    "marker": {
-                      "line": {
-                        "color": "white",
-                        "width": 0.5
-                      },
-                      "pattern": {
-                        "fillmode": "overlay",
-                        "size": 10,
-                        "solidity": 0.2
-                      }
-                    },
-                    "type": "bar"
-                  }
-                ],
-                "carpet": [
-                  {
-                    "aaxis": {
-                      "endlinecolor": "#2a3f5f",
-                      "gridcolor": "#C8D4E3",
-                      "linecolor": "#C8D4E3",
-                      "minorgridcolor": "#C8D4E3",
-                      "startlinecolor": "#2a3f5f"
-                    },
-                    "baxis": {
-                      "endlinecolor": "#2a3f5f",
-                      "gridcolor": "#C8D4E3",
-                      "linecolor": "#C8D4E3",
-                      "minorgridcolor": "#C8D4E3",
-                      "startlinecolor": "#2a3f5f"
-                    },
-                    "type": "carpet"
-                  }
-                ],
-                "choropleth": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "type": "choropleth"
-                  }
-                ],
-                "contourcarpet": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "type": "contourcarpet"
-                  }
-                ],
-                "contour": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "contour"
-                  }
-                ],
-                "heatmap": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "heatmap"
-                  }
-                ],
-                "histogram2dcontour": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "histogram2dcontour"
-                  }
-                ],
-                "histogram2d": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "histogram2d"
-                  }
-                ],
-                "histogram": [
-                  {
-                    "marker": {
-                      "pattern": {
-                        "fillmode": "overlay",
-                        "size": 10,
-                        "solidity": 0.2
-                      }
-                    },
-                    "type": "histogram"
-                  }
-                ],
-                "mesh3d": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "type": "mesh3d"
-                  }
-                ],
-                "parcoords": [
-                  {
-                    "line": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "parcoords"
-                  }
-                ],
-                "pie": [
-                  {
-                    "automargin": true,
-                    "type": "pie"
-                  }
-                ],
-                "scatter3d": [
-                  {
-                    "line": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatter3d"
-                  }
-                ],
-                "scattercarpet": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattercarpet"
-                  }
-                ],
-                "scattergeo": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattergeo"
-                  }
-                ],
-                "scattergl": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattergl"
-                  }
-                ],
-                "scattermapbox": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattermapbox"
-                  }
-                ],
-                "scattermap": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattermap"
-                  }
-                ],
-                "scatterpolargl": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatterpolargl"
-                  }
-                ],
-                "scatterpolar": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatterpolar"
-                  }
-                ],
-                "scatter": [
-                  {
-                    "fillpattern": {
-                      "fillmode": "overlay",
-                      "size": 10,
-                      "solidity": 0.2
-                    },
-                    "type": "scatter"
-                  }
-                ],
-                "scatterternary": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatterternary"
-                  }
-                ],
-                "surface": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "surface"
-                  }
-                ],
-                "table": [
-                  {
-                    "cells": {
-                      "fill": {
-                        "color": "#EBF0F8"
-                      },
-                      "line": {
-                        "color": "white"
-                      }
-                    },
-                    "header": {
-                      "fill": {
-                        "color": "#C8D4E3"
-                      },
-                      "line": {
-                        "color": "white"
-                      }
-                    },
-                    "type": "table"
-                  }
-                ]
-              },
-              "layout": {
-                "annotationdefaults": {
-                  "arrowcolor": "#2a3f5f",
-                  "arrowhead": 0,
-                  "arrowwidth": 1
-                },
-                "autotypenumbers": "strict",
-                "coloraxis": {
-                  "colorbar": {
-                    "outlinewidth": 0,
-                    "ticks": ""
-                  }
-                },
-                "colorscale": {
-                  "diverging": [
-                    [
-                      0,
-                      "#8e0152"
-                    ],
-                    [
-                      0.1,
-                      "#c51b7d"
-                    ],
-                    [
-                      0.2,
-                      "#de77ae"
-                    ],
-                    [
-                      0.3,
-                      "#f1b6da"
-                    ],
-                    [
-                      0.4,
-                      "#fde0ef"
-                    ],
-                    [
-                      0.5,
-                      "#f7f7f7"
-                    ],
-                    [
-                      0.6,
-                      "#e6f5d0"
-                    ],
-                    [
-                      0.7,
-                      "#b8e186"
-                    ],
-                    [
-                      0.8,
-                      "#7fbc41"
-                    ],
-                    [
-                      0.9,
-                      "#4d9221"
-                    ],
-                    [
-                      1,
-                      "#276419"
-                    ]
-                  ],
-                  "sequential": [
-                    [
-                      0.0,
-                      "#0d0887"
-                    ],
-                    [
-                      0.1111111111111111,
-                      "#46039f"
-                    ],
-                    [
-                      0.2222222222222222,
-                      "#7201a8"
-                    ],
-                    [
-                      0.3333333333333333,
-                      "#9c179e"
-                    ],
-                    [
-                      0.4444444444444444,
-                      "#bd3786"
-                    ],
-                    [
-                      0.5555555555555556,
-                      "#d8576b"
-                    ],
-                    [
-                      0.6666666666666666,
-                      "#ed7953"
-                    ],
-                    [
-                      0.7777777777777778,
-                      "#fb9f3a"
-                    ],
-                    [
-                      0.8888888888888888,
-                      "#fdca26"
-                    ],
-                    [
-                      1.0,
-                      "#f0f921"
-                    ]
-                  ],
-                  "sequentialminus": [
-                    [
-                      0.0,
-                      "#0d0887"
-                    ],
-                    [
-                      0.1111111111111111,
-                      "#46039f"
-                    ],
-                    [
-                      0.2222222222222222,
-                      "#7201a8"
-                    ],
-                    [
-                      0.3333333333333333,
-                      "#9c179e"
-                    ],
-                    [
-                      0.4444444444444444,
-                      "#bd3786"
-                    ],
-                    [
-                      0.5555555555555556,
-                      "#d8576b"
-                    ],
-                    [
-                      0.6666666666666666,
-                      "#ed7953"
-                    ],
-                    [
-                      0.7777777777777778,
-                      "#fb9f3a"
-                    ],
-                    [
-                      0.8888888888888888,
-                      "#fdca26"
-                    ],
-                    [
-                      1.0,
-                      "#f0f921"
-                    ]
-                  ]
-                },
-                "colorway": [
-                  "#636efa",
-                  "#EF553B",
-                  "#00cc96",
-                  "#ab63fa",
-                  "#FFA15A",
-                  "#19d3f3",
-                  "#FF6692",
-                  "#B6E880",
-                  "#FF97FF",
-                  "#FECB52"
-                ],
-                "font": {
-                  "color": "#2a3f5f"
-                },
-                "geo": {
-                  "bgcolor": "white",
-                  "lakecolor": "white",
-                  "landcolor": "white",
-                  "showlakes": true,
-                  "showland": true,
-                  "subunitcolor": "#C8D4E3"
-                },
-                "hoverlabel": {
-                  "align": "left"
-                },
-                "hovermode": "closest",
-                "mapbox": {
-                  "style": "light"
-                },
-                "paper_bgcolor": "white",
-                "plot_bgcolor": "white",
-                "polar": {
-                  "angularaxis": {
-                    "gridcolor": "#EBF0F8",
-                    "linecolor": "#EBF0F8",
-                    "ticks": ""
-                  },
-                  "bgcolor": "white",
-                  "radialaxis": {
-                    "gridcolor": "#EBF0F8",
-                    "linecolor": "#EBF0F8",
-                    "ticks": ""
-                  }
-                },
-                "scene": {
-                  "xaxis": {
-                    "backgroundcolor": "white",
-                    "gridcolor": "#DFE8F3",
-                    "gridwidth": 2,
-                    "linecolor": "#EBF0F8",
-                    "showbackground": true,
-                    "ticks": "",
-                    "zerolinecolor": "#EBF0F8"
-                  },
-                  "yaxis": {
-                    "backgroundcolor": "white",
-                    "gridcolor": "#DFE8F3",
-                    "gridwidth": 2,
-                    "linecolor": "#EBF0F8",
-                    "showbackground": true,
-                    "ticks": "",
-                    "zerolinecolor": "#EBF0F8"
-                  },
-                  "zaxis": {
-                    "backgroundcolor": "white",
-                    "gridcolor": "#DFE8F3",
-                    "gridwidth": 2,
-                    "linecolor": "#EBF0F8",
-                    "showbackground": true,
-                    "ticks": "",
-                    "zerolinecolor": "#EBF0F8"
-                  }
-                },
-                "shapedefaults": {
-                  "line": {
-                    "color": "#2a3f5f"
-                  }
-                },
-                "ternary": {
-                  "aaxis": {
-                    "gridcolor": "#DFE8F3",
-                    "linecolor": "#A2B1C6",
-                    "ticks": ""
-                  },
-                  "baxis": {
-                    "gridcolor": "#DFE8F3",
-                    "linecolor": "#A2B1C6",
-                    "ticks": ""
-                  },
-                  "bgcolor": "white",
-                  "caxis": {
-                    "gridcolor": "#DFE8F3",
-                    "linecolor": "#A2B1C6",
-                    "ticks": ""
-                  }
-                },
-                "title": {
-                  "x": 0.05
-                },
-                "xaxis": {
-                  "automargin": true,
-                  "gridcolor": "#EBF0F8",
-                  "linecolor": "#EBF0F8",
-                  "ticks": "",
-                  "title": {
-                    "standoff": 15
-                  },
-                  "zerolinecolor": "#EBF0F8",
-                  "zerolinewidth": 2
-                },
-                "yaxis": {
-                  "automargin": true,
-                  "gridcolor": "#EBF0F8",
-                  "linecolor": "#EBF0F8",
-                  "ticks": "",
-                  "title": {
-                    "standoff": 15
-                  },
-                  "zerolinecolor": "#EBF0F8",
-                  "zerolinewidth": 2
-                }
-              }
-            },
-            "title": {
-              "text": "Scree and parallel-analysis evidence",
-              "x": 0.02
-            },
-            "xaxis": {
-              "title": {
-                "text": "Component"
-              }
-            },
-            "yaxis": {
-              "title": {
-                "text": "Eigenvalue"
-              }
-            }
-          }
-        },
+        "figure": null,
         "figures": {
           "scree_parallel": {
             "data": [
@@ -17882,7 +17441,64 @@
           }
         ],
         "notices": [],
-        "story": null
+        "story": {
+          "kind": "assessment",
+          "items": [
+            "anxiety_1",
+            "anxiety_2",
+            "anxiety_3r",
+            "anxiety_4"
+          ],
+          "verdict": "ready",
+          "headline": "These four items measure one thing.",
+          "detail": "Parallel analysis and Velicer's MAP agree.",
+          "facts": [
+            {
+              "label": "Sampling adequacy",
+              "value": "KMO .81",
+              "note": "above .60 is adequate"
+            },
+            {
+              "label": "People",
+              "value": "48",
+              "note": "4 items"
+            }
+          ],
+          "methods": [
+            {
+              "method": "Parallel analysis",
+              "says": 1,
+              "because": "Factor 1 beats random data (3.03 vs 1.60); factor 2 does not (0.52 vs 1.18)",
+              "primary": true
+            },
+            {
+              "method": "Velicer's MAP",
+              "says": 1,
+              "because": "Partial correlations are smallest after 1 (.13)",
+              "primary": true
+            },
+            {
+              "method": "Eigenvalue above 1",
+              "says": 1,
+              "because": "Shown for reference; it tends to keep too many factors",
+              "primary": false
+            }
+          ],
+          "eigenvalues": [
+            3.0299506474979214,
+            0.5150681758131583,
+            0.2688969440766685,
+            0.18608423261225132
+          ],
+          "chance": [
+            1.5976836368997467,
+            1.1813948719389484,
+            0.983820466642449,
+            0.7929397717458667
+          ],
+          "loadings": null,
+          "methods_text": "The number of factors underlying 4 items was assessed (Pearson correlations, listwise deletion, N = 48). Parallel analysis (50 permutations, 95th percentile) suggested 1 factor; Velicer's MAP test suggested 1."
+        }
       },
       "summary": {
         "analysis_type": "factor_assessment",
@@ -18419,28 +18035,7 @@
       "view": {
         "view_type": "efa",
         "purpose": "Saved exploratory factor analysis",
-        "metrics": [
-          {
-            "label": "Items",
-            "value": 4,
-            "note": null
-          },
-          {
-            "label": "Factors",
-            "value": 1,
-            "note": null
-          },
-          {
-            "label": "Complete N",
-            "value": 48,
-            "note": null
-          },
-          {
-            "label": "Excluded",
-            "value": 0,
-            "note": null
-          }
-        ],
+        "metrics": [],
         "sections": [
           {
             "title": "Diagnostics and interpretation limits",
@@ -18451,17 +18046,6 @@
               "Bartlett's sphericity test uses a Gaussian independent-row approximation; its p-value is omitted for rank and heterogeneous correlations.",
               "Parallel analysis and MAP describe component retention, using full correlation eigenvalues. They inform, but do not automatically select, the common-factor count.",
               "These factor scores are fitted on the full analysis sample. Predictive validation must refit factor estimation inside each training fold."
-            ]
-          },
-          {
-            "title": "Factor method",
-            "description": "",
-            "items": [
-              "Correlation: pearson",
-              "Extraction: pa; rotation: none",
-              "Cohort: listwise complete rows; factor count was directly specified.",
-              "EFA is exploratory. Retention aids, loadings and fit diagnostics do not validate a diagnosis or psychological construct.",
-              "Factor scores are shown only when the fitted solution converged, was admissible, and score creation was explicitly requested."
             ]
           }
         ],
@@ -19186,878 +18770,7 @@
             ]
           }
         },
-        "figure": {
-          "data": [
-            {
-              "colorbar": {
-                "title": {
-                  "text": "Loading"
-                }
-              },
-              "colorscale": [
-                [
-                  0.0,
-                  "rgb(103,0,31)"
-                ],
-                [
-                  0.1,
-                  "rgb(178,24,43)"
-                ],
-                [
-                  0.2,
-                  "rgb(214,96,77)"
-                ],
-                [
-                  0.3,
-                  "rgb(244,165,130)"
-                ],
-                [
-                  0.4,
-                  "rgb(253,219,199)"
-                ],
-                [
-                  0.5,
-                  "rgb(247,247,247)"
-                ],
-                [
-                  0.6,
-                  "rgb(209,229,240)"
-                ],
-                [
-                  0.7,
-                  "rgb(146,197,222)"
-                ],
-                [
-                  0.8,
-                  "rgb(67,147,195)"
-                ],
-                [
-                  0.9,
-                  "rgb(33,102,172)"
-                ],
-                [
-                  1.0,
-                  "rgb(5,48,97)"
-                ]
-              ],
-              "reversescale": true,
-              "x": [
-                "factor_1"
-              ],
-              "y": [
-                "anxiety_1",
-                "anxiety_2",
-                "anxiety_3r",
-                "anxiety_4"
-              ],
-              "z": {
-                "dtype": "f8",
-                "bdata": "1048Bz7V6z+lIwnXKj7tP4u+XlxslOq/pLDf18ua5T8=",
-                "shape": "4, 1"
-              },
-              "zmid": 0,
-              "type": "heatmap"
-            }
-          ],
-          "layout": {
-            "margin": {
-              "b": 48,
-              "l": 100,
-              "r": 30,
-              "t": 62
-            },
-            "template": {
-              "data": {
-                "barpolar": [
-                  {
-                    "marker": {
-                      "line": {
-                        "color": "white",
-                        "width": 0.5
-                      },
-                      "pattern": {
-                        "fillmode": "overlay",
-                        "size": 10,
-                        "solidity": 0.2
-                      }
-                    },
-                    "type": "barpolar"
-                  }
-                ],
-                "bar": [
-                  {
-                    "error_x": {
-                      "color": "#2a3f5f"
-                    },
-                    "error_y": {
-                      "color": "#2a3f5f"
-                    },
-                    "marker": {
-                      "line": {
-                        "color": "white",
-                        "width": 0.5
-                      },
-                      "pattern": {
-                        "fillmode": "overlay",
-                        "size": 10,
-                        "solidity": 0.2
-                      }
-                    },
-                    "type": "bar"
-                  }
-                ],
-                "carpet": [
-                  {
-                    "aaxis": {
-                      "endlinecolor": "#2a3f5f",
-                      "gridcolor": "#C8D4E3",
-                      "linecolor": "#C8D4E3",
-                      "minorgridcolor": "#C8D4E3",
-                      "startlinecolor": "#2a3f5f"
-                    },
-                    "baxis": {
-                      "endlinecolor": "#2a3f5f",
-                      "gridcolor": "#C8D4E3",
-                      "linecolor": "#C8D4E3",
-                      "minorgridcolor": "#C8D4E3",
-                      "startlinecolor": "#2a3f5f"
-                    },
-                    "type": "carpet"
-                  }
-                ],
-                "choropleth": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "type": "choropleth"
-                  }
-                ],
-                "contourcarpet": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "type": "contourcarpet"
-                  }
-                ],
-                "contour": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "contour"
-                  }
-                ],
-                "heatmap": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "heatmap"
-                  }
-                ],
-                "histogram2dcontour": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "histogram2dcontour"
-                  }
-                ],
-                "histogram2d": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "histogram2d"
-                  }
-                ],
-                "histogram": [
-                  {
-                    "marker": {
-                      "pattern": {
-                        "fillmode": "overlay",
-                        "size": 10,
-                        "solidity": 0.2
-                      }
-                    },
-                    "type": "histogram"
-                  }
-                ],
-                "mesh3d": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "type": "mesh3d"
-                  }
-                ],
-                "parcoords": [
-                  {
-                    "line": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "parcoords"
-                  }
-                ],
-                "pie": [
-                  {
-                    "automargin": true,
-                    "type": "pie"
-                  }
-                ],
-                "scatter3d": [
-                  {
-                    "line": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatter3d"
-                  }
-                ],
-                "scattercarpet": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattercarpet"
-                  }
-                ],
-                "scattergeo": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattergeo"
-                  }
-                ],
-                "scattergl": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattergl"
-                  }
-                ],
-                "scattermapbox": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattermapbox"
-                  }
-                ],
-                "scattermap": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scattermap"
-                  }
-                ],
-                "scatterpolargl": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatterpolargl"
-                  }
-                ],
-                "scatterpolar": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatterpolar"
-                  }
-                ],
-                "scatter": [
-                  {
-                    "fillpattern": {
-                      "fillmode": "overlay",
-                      "size": 10,
-                      "solidity": 0.2
-                    },
-                    "type": "scatter"
-                  }
-                ],
-                "scatterternary": [
-                  {
-                    "marker": {
-                      "colorbar": {
-                        "outlinewidth": 0,
-                        "ticks": ""
-                      }
-                    },
-                    "type": "scatterternary"
-                  }
-                ],
-                "surface": [
-                  {
-                    "colorbar": {
-                      "outlinewidth": 0,
-                      "ticks": ""
-                    },
-                    "colorscale": [
-                      [
-                        0.0,
-                        "#0d0887"
-                      ],
-                      [
-                        0.1111111111111111,
-                        "#46039f"
-                      ],
-                      [
-                        0.2222222222222222,
-                        "#7201a8"
-                      ],
-                      [
-                        0.3333333333333333,
-                        "#9c179e"
-                      ],
-                      [
-                        0.4444444444444444,
-                        "#bd3786"
-                      ],
-                      [
-                        0.5555555555555556,
-                        "#d8576b"
-                      ],
-                      [
-                        0.6666666666666666,
-                        "#ed7953"
-                      ],
-                      [
-                        0.7777777777777778,
-                        "#fb9f3a"
-                      ],
-                      [
-                        0.8888888888888888,
-                        "#fdca26"
-                      ],
-                      [
-                        1.0,
-                        "#f0f921"
-                      ]
-                    ],
-                    "type": "surface"
-                  }
-                ],
-                "table": [
-                  {
-                    "cells": {
-                      "fill": {
-                        "color": "#EBF0F8"
-                      },
-                      "line": {
-                        "color": "white"
-                      }
-                    },
-                    "header": {
-                      "fill": {
-                        "color": "#C8D4E3"
-                      },
-                      "line": {
-                        "color": "white"
-                      }
-                    },
-                    "type": "table"
-                  }
-                ]
-              },
-              "layout": {
-                "annotationdefaults": {
-                  "arrowcolor": "#2a3f5f",
-                  "arrowhead": 0,
-                  "arrowwidth": 1
-                },
-                "autotypenumbers": "strict",
-                "coloraxis": {
-                  "colorbar": {
-                    "outlinewidth": 0,
-                    "ticks": ""
-                  }
-                },
-                "colorscale": {
-                  "diverging": [
-                    [
-                      0,
-                      "#8e0152"
-                    ],
-                    [
-                      0.1,
-                      "#c51b7d"
-                    ],
-                    [
-                      0.2,
-                      "#de77ae"
-                    ],
-                    [
-                      0.3,
-                      "#f1b6da"
-                    ],
-                    [
-                      0.4,
-                      "#fde0ef"
-                    ],
-                    [
-                      0.5,
-                      "#f7f7f7"
-                    ],
-                    [
-                      0.6,
-                      "#e6f5d0"
-                    ],
-                    [
-                      0.7,
-                      "#b8e186"
-                    ],
-                    [
-                      0.8,
-                      "#7fbc41"
-                    ],
-                    [
-                      0.9,
-                      "#4d9221"
-                    ],
-                    [
-                      1,
-                      "#276419"
-                    ]
-                  ],
-                  "sequential": [
-                    [
-                      0.0,
-                      "#0d0887"
-                    ],
-                    [
-                      0.1111111111111111,
-                      "#46039f"
-                    ],
-                    [
-                      0.2222222222222222,
-                      "#7201a8"
-                    ],
-                    [
-                      0.3333333333333333,
-                      "#9c179e"
-                    ],
-                    [
-                      0.4444444444444444,
-                      "#bd3786"
-                    ],
-                    [
-                      0.5555555555555556,
-                      "#d8576b"
-                    ],
-                    [
-                      0.6666666666666666,
-                      "#ed7953"
-                    ],
-                    [
-                      0.7777777777777778,
-                      "#fb9f3a"
-                    ],
-                    [
-                      0.8888888888888888,
-                      "#fdca26"
-                    ],
-                    [
-                      1.0,
-                      "#f0f921"
-                    ]
-                  ],
-                  "sequentialminus": [
-                    [
-                      0.0,
-                      "#0d0887"
-                    ],
-                    [
-                      0.1111111111111111,
-                      "#46039f"
-                    ],
-                    [
-                      0.2222222222222222,
-                      "#7201a8"
-                    ],
-                    [
-                      0.3333333333333333,
-                      "#9c179e"
-                    ],
-                    [
-                      0.4444444444444444,
-                      "#bd3786"
-                    ],
-                    [
-                      0.5555555555555556,
-                      "#d8576b"
-                    ],
-                    [
-                      0.6666666666666666,
-                      "#ed7953"
-                    ],
-                    [
-                      0.7777777777777778,
-                      "#fb9f3a"
-                    ],
-                    [
-                      0.8888888888888888,
-                      "#fdca26"
-                    ],
-                    [
-                      1.0,
-                      "#f0f921"
-                    ]
-                  ]
-                },
-                "colorway": [
-                  "#636efa",
-                  "#EF553B",
-                  "#00cc96",
-                  "#ab63fa",
-                  "#FFA15A",
-                  "#19d3f3",
-                  "#FF6692",
-                  "#B6E880",
-                  "#FF97FF",
-                  "#FECB52"
-                ],
-                "font": {
-                  "color": "#2a3f5f"
-                },
-                "geo": {
-                  "bgcolor": "white",
-                  "lakecolor": "white",
-                  "landcolor": "white",
-                  "showlakes": true,
-                  "showland": true,
-                  "subunitcolor": "#C8D4E3"
-                },
-                "hoverlabel": {
-                  "align": "left"
-                },
-                "hovermode": "closest",
-                "mapbox": {
-                  "style": "light"
-                },
-                "paper_bgcolor": "white",
-                "plot_bgcolor": "white",
-                "polar": {
-                  "angularaxis": {
-                    "gridcolor": "#EBF0F8",
-                    "linecolor": "#EBF0F8",
-                    "ticks": ""
-                  },
-                  "bgcolor": "white",
-                  "radialaxis": {
-                    "gridcolor": "#EBF0F8",
-                    "linecolor": "#EBF0F8",
-                    "ticks": ""
-                  }
-                },
-                "scene": {
-                  "xaxis": {
-                    "backgroundcolor": "white",
-                    "gridcolor": "#DFE8F3",
-                    "gridwidth": 2,
-                    "linecolor": "#EBF0F8",
-                    "showbackground": true,
-                    "ticks": "",
-                    "zerolinecolor": "#EBF0F8"
-                  },
-                  "yaxis": {
-                    "backgroundcolor": "white",
-                    "gridcolor": "#DFE8F3",
-                    "gridwidth": 2,
-                    "linecolor": "#EBF0F8",
-                    "showbackground": true,
-                    "ticks": "",
-                    "zerolinecolor": "#EBF0F8"
-                  },
-                  "zaxis": {
-                    "backgroundcolor": "white",
-                    "gridcolor": "#DFE8F3",
-                    "gridwidth": 2,
-                    "linecolor": "#EBF0F8",
-                    "showbackground": true,
-                    "ticks": "",
-                    "zerolinecolor": "#EBF0F8"
-                  }
-                },
-                "shapedefaults": {
-                  "line": {
-                    "color": "#2a3f5f"
-                  }
-                },
-                "ternary": {
-                  "aaxis": {
-                    "gridcolor": "#DFE8F3",
-                    "linecolor": "#A2B1C6",
-                    "ticks": ""
-                  },
-                  "baxis": {
-                    "gridcolor": "#DFE8F3",
-                    "linecolor": "#A2B1C6",
-                    "ticks": ""
-                  },
-                  "bgcolor": "white",
-                  "caxis": {
-                    "gridcolor": "#DFE8F3",
-                    "linecolor": "#A2B1C6",
-                    "ticks": ""
-                  }
-                },
-                "title": {
-                  "x": 0.05
-                },
-                "xaxis": {
-                  "automargin": true,
-                  "gridcolor": "#EBF0F8",
-                  "linecolor": "#EBF0F8",
-                  "ticks": "",
-                  "title": {
-                    "standoff": 15
-                  },
-                  "zerolinecolor": "#EBF0F8",
-                  "zerolinewidth": 2
-                },
-                "yaxis": {
-                  "automargin": true,
-                  "gridcolor": "#EBF0F8",
-                  "linecolor": "#EBF0F8",
-                  "ticks": "",
-                  "title": {
-                    "standoff": 15
-                  },
-                  "zerolinecolor": "#EBF0F8",
-                  "zerolinewidth": 2
-                }
-              }
-            },
-            "title": {
-              "text": "Exploratory factor pattern loadings",
-              "x": 0.02
-            },
-            "xaxis": {
-              "title": {
-                "text": "Factor"
-              }
-            },
-            "yaxis": {
-              "title": {
-                "text": "Item"
-              }
-            }
-          }
-        },
+        "figure": null,
         "figures": {
           "loadings": {
             "data": [
@@ -21928,7 +20641,117 @@
           }
         ],
         "notices": [],
-        "story": null
+        "story": {
+          "kind": "efa",
+          "items": [
+            "anxiety_1",
+            "anxiety_2",
+            "anxiety_3r",
+            "anxiety_4"
+          ],
+          "verdict": "ready",
+          "headline": "These four items measure one thing.",
+          "detail": "Every item loads strongly on the factor (.68 to .91 in size). anxiety_3r loads negatively: probably worded the other way. Reverse-key it when you score the scale.",
+          "facts": [
+            {
+              "label": "Variance explained",
+              "value": "68%",
+              "note": "by the one factor"
+            },
+            {
+              "label": "Weakest item",
+              "value": "anxiety_4",
+              "note": "loading .68"
+            },
+            {
+              "label": "Sampling adequacy",
+              "value": "KMO .81",
+              "note": "above .60 is adequate"
+            },
+            {
+              "label": "People",
+              "value": "48",
+              "note": "4 items"
+            }
+          ],
+          "methods": [
+            {
+              "method": "Parallel analysis",
+              "says": 1,
+              "because": "Factor 1 beats random data (3.03 vs 1.60); factor 2 does not (0.52 vs 1.18)",
+              "primary": true
+            },
+            {
+              "method": "Velicer's MAP",
+              "says": 1,
+              "because": "Partial correlations are smallest after 1 (.13)",
+              "primary": true
+            },
+            {
+              "method": "Eigenvalue above 1",
+              "says": 1,
+              "because": "Shown for reference; it tends to keep too many factors",
+              "primary": false
+            }
+          ],
+          "eigenvalues": [
+            3.0299506474979214,
+            0.5150681758131583,
+            0.2688969440766685,
+            0.18608423261225132
+          ],
+          "chance": [
+            1.5976836368997467,
+            1.1813948719389484,
+            0.983820466642449,
+            0.7929397717458667
+          ],
+          "loadings": {
+            "factors": [
+              "factor_1"
+            ],
+            "rows": [
+              {
+                "item": "anxiety_1",
+                "values": [
+                  0.8697805539436229
+                ],
+                "communality": 0.7565182120184755,
+                "cross": false,
+                "weak": false
+              },
+              {
+                "item": "anxiety_2",
+                "values": [
+                  0.9138387870708483
+                ],
+                "communality": 0.8351013287551192,
+                "cross": false,
+                "weak": false
+              },
+              {
+                "item": "anxiety_3r",
+                "values": [
+                  -0.8306180767157952
+                ],
+                "communality": 0.6899263893670468,
+                "cross": false,
+                "weak": false
+              },
+              {
+                "item": "anxiety_4",
+                "values": [
+                  0.6751460281643813
+                ],
+                "communality": 0.45582215934613957,
+                "cross": false,
+                "weak": false
+              }
+            ],
+            "cutoff": 0.3
+          },
+          "methods_text": "An exploratory factor analysis (principal axis extraction, no rotation, Pearson correlations, listwise deletion, N = 48) was run on 4 items. Parallel analysis (50 permutations, 95th percentile) suggested 1 factor; Velicer's MAP test suggested 1. Primary loadings ranged from .68 to .91 in absolute value."
+        }
       },
       "summary": {
         "analysis_type": "efa",
