@@ -644,6 +644,7 @@ export interface ReportBlock {
 }
 /** The paper draft: template sentences filled from saved results, no interpretation. */
 export interface ReportDraft {
+  share_checks?: Array<{ ok: boolean; text: string }>;
   summary: string[];
   methods: string[];
   questions: Array<{
@@ -655,6 +656,13 @@ export interface ReportDraft {
     results: string[];
     table: { columns: string[]; rows: string[][] };
     checks: string[];
+    gains?: Array<{
+      outcome: string;
+      observed: number;
+      null: number[];
+      metric_label: string;
+      reference: string;
+    }>;
     figures?: Array<{
       outcome: string;
       figure: { data: unknown[]; layout: Record<string, unknown> };

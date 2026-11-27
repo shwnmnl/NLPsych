@@ -671,6 +671,15 @@ export function ReportWorkspace({
             <section className="card disclosure-card report-export">
               <p className="overline">Export</p>
               <h3>What leaves the app</h3>
+              {report.draft?.share_checks && (
+                <ul className="share-checks" aria-label="Before you share">
+                  {report.draft.share_checks.map((check) => (
+                    <li key={check.text} className={check.ok ? "ok" : "warn"}>
+                      {check.text}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p>{report.disclosure.warning}</p>
               <p>{report.disclosure.project_archive_note}</p>
               {report.disclosure.row_level_result_artifacts_present && (
@@ -764,6 +773,60 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
             {question.results.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+            {question.gains && question.gains.length > 0 && (
+              <figure className="report-figure">
+                <div className="report-figure-panels">
+                  {question.gains.map((gain) => (
+                    <Plot
+                      key={gain.outcome}
+                      data={
+                        [
+                          {
+                            type: "histogram",
+                            x: gain.null,
+                            nbinsx: 30,
+                            marker: { color: "#9aa0b4" },
+                          },
+                        ] as never
+                      }
+                      layout={
+                        {
+                          title: {
+                            text: `${gain.outcome}: observed gain ${gain.observed.toFixed(3)}`,
+                            font: { size: 13 },
+                          },
+                          height: 240,
+                          margin: { l: 44, r: 12, t: 34, b: 44 },
+                          showlegend: false,
+                          xaxis: {
+                            title: { text: `Gain in ${gain.metric_label} over ${gain.reference}` },
+                          },
+                          yaxis: { title: { text: "Permutations" } },
+                          shapes: [
+                            {
+                              type: "line",
+                              x0: gain.observed,
+                              x1: gain.observed,
+                              yref: "paper",
+                              y0: 0,
+                              y1: 1,
+                              line: { color: "#1f7a61", width: 3 },
+                            },
+                          ],
+                        } as never
+                      }
+                      config={{ displaylogo: false, responsive: true } as never}
+                      useResizeHandler
+                      style={{ width: "100%", height: 240 }}
+                    />
+                  ))}
+                </div>
+                <figcaption>
+                  Observed gain (green) against {question.gains[0].null.length} gains with the added
+                  predictors&apos; contribution removed by permutation (Freedman–Lane).
+                </figcaption>
+              </figure>
+            )}
             {question.figures && question.figures.length > 0 && (
               <figure className="report-figure">
                 <div className="report-figure-panels">

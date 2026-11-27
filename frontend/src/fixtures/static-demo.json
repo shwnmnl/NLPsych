@@ -72389,6 +72389,24 @@
         }
       ],
       "draft": {
+        "share_checks": [
+          {
+            "ok": true,
+            "text": "The draft holds only summary numbers: no texts, no participant IDs, and figure hover labels are removed."
+          },
+          {
+            "ok": true,
+            "text": "Every result is current."
+          },
+          {
+            "ok": false,
+            "text": "No replay procedure for: Does text predict anxiety and reflection?, Does text add to age and wave?, Map of reflections (styled) and Observed vs predicted, two outcomes."
+          },
+          {
+            "ok": false,
+            "text": "The reproducibility package (.nlpsych) contains the full dataset; share it only as your ethics approval allows."
+          }
+        ],
         "summary": [
           "Text predicted GAD_Total and reflection_score better than chance.",
           "Adding embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 to age and wave improved prediction of GAD_Total.",
@@ -72450,57 +72468,7 @@
                 "figure": {
                   "data": [
                     {
-                      "customdata": [
-                        "P001",
-                        "P002",
-                        "P003",
-                        "P004",
-                        "P005",
-                        "P006",
-                        "P007",
-                        "P008",
-                        "P009",
-                        "P010",
-                        "P011",
-                        "P012",
-                        "P013",
-                        "P014",
-                        "P015",
-                        "P016",
-                        "P017",
-                        "P018",
-                        "P019",
-                        "P020",
-                        "P021",
-                        "P022",
-                        "P023",
-                        "P024",
-                        "P025",
-                        "P026",
-                        "P027",
-                        "P028",
-                        "P029",
-                        "P030",
-                        "P031",
-                        "P032",
-                        "P033",
-                        "P034",
-                        "P035",
-                        "P036",
-                        "P037",
-                        "P038",
-                        "P039",
-                        "P040",
-                        "P041",
-                        "P042",
-                        "P043",
-                        "P044",
-                        "P045",
-                        "P046",
-                        "P047",
-                        "P048"
-                      ],
-                      "hovertemplate": "Row %{customdata}<br>Observed %{x:.3g}<br>Out-of-fold prediction %{y:.3g}<extra></extra>",
+                      "hovertemplate": "%{x:.2f}, %{y:.2f}<extra></extra>",
                       "mode": "markers",
                       "name": "Text",
                       "x": {
@@ -73338,57 +73306,7 @@
                 "figure": {
                   "data": [
                     {
-                      "customdata": [
-                        "P001",
-                        "P002",
-                        "P003",
-                        "P004",
-                        "P005",
-                        "P006",
-                        "P007",
-                        "P008",
-                        "P009",
-                        "P010",
-                        "P011",
-                        "P012",
-                        "P013",
-                        "P014",
-                        "P015",
-                        "P016",
-                        "P017",
-                        "P018",
-                        "P019",
-                        "P020",
-                        "P021",
-                        "P022",
-                        "P023",
-                        "P024",
-                        "P025",
-                        "P026",
-                        "P027",
-                        "P028",
-                        "P029",
-                        "P030",
-                        "P031",
-                        "P032",
-                        "P033",
-                        "P034",
-                        "P035",
-                        "P036",
-                        "P037",
-                        "P038",
-                        "P039",
-                        "P040",
-                        "P041",
-                        "P042",
-                        "P043",
-                        "P044",
-                        "P045",
-                        "P046",
-                        "P047",
-                        "P048"
-                      ],
-                      "hovertemplate": "Row %{customdata}<br>Observed %{x:.3g}<br>Out-of-fold prediction %{y:.3g}<extra></extra>",
+                      "hovertemplate": "%{x:.2f}, %{y:.2f}<extra></extra>",
                       "mode": "markers",
                       "name": "Text",
                       "x": {
@@ -74221,7 +74139,8 @@
                   }
                 }
               }
-            ]
+            ],
+            "gains": []
           },
           {
             "id": "0178ac06a179439e9ebf430d15ca9f16",
@@ -74264,21 +74183,7 @@
                 "figure": {
                   "data": [
                     {
-                      "customdata": [
-                        "P003",
-                        "P006",
-                        "P008",
-                        "P009",
-                        "P010",
-                        "P011",
-                        "P015",
-                        "P021",
-                        "P023",
-                        "P032",
-                        "P042",
-                        "P044"
-                      ],
-                      "hovertemplate": "Row %{customdata}<br>Observed %{x:.3g}<br>Test prediction %{y:.3g}<extra></extra>",
+                      "hovertemplate": "%{x:.2f}, %{y:.2f}<extra></extra>",
                       "mode": "markers",
                       "name": "Covariates + text",
                       "x": {
@@ -75111,7 +75016,8 @@
                   }
                 }
               }
-            ]
+            ],
+            "gains": []
           }
         ],
         "context": [

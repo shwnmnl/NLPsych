@@ -116,10 +116,32 @@ def _figures(stories) -> list[dict[str, Any]]:
         )
         if name is None or not hasattr(figures[name], "to_plotly_json"):
             continue
-        panels.append(
-            {"outcome": story["outcome"], "figure": json.loads(pio.to_json(figures[name]))}
-        )
+        figure = json.loads(pio.to_json(figures[name]))
+        for trace in figure.get("data", []):
+            # Hover labels can carry row IDs or text; the draft is shared without the data.
+            for key in ("customdata", "hovertext", "text"):
+                trace.pop(key, None)
+            if "hovertemplate" in trace:
+                trace["hovertemplate"] = "%{x:.2f}, %{y:.2f}<extra></extra>"
+        panels.append({"outcome": story["outcome"], "figure": figure})
     return panels
+
+
+def _gains(stories) -> list[dict[str, Any]]:
+    """The observed gain against its permutation null, per outcome, where that test ran."""
+    return [
+        {
+            "outcome": story["outcome"],
+            "observed": story["paired"]["observed"],
+            "null": story["paired"]["null"],
+            "metric_label": story["paired"]["metric_label"],
+            "reference": story["reference"],
+        }
+        for _, story in stories
+        if story.get("paired")
+        and story["paired"].get("added_value")
+        and story["paired"].get("null")
+    ]
 
 
 def _question(project, runs: list[Any]) -> dict[str, Any]:
@@ -231,6 +253,7 @@ def _question(project, runs: list[Any]) -> dict[str, Any]:
         "table": table,
         "checks": checks,
         "figures": _figures(stories),
+        "gains": _gains(stories),
     }
 
 
@@ -271,7 +294,38 @@ def report_draft(service, project, analysis_ids: list[str]) -> dict[str, Any]:
                 "in_summary": saved in others,
             }
         )
+    from nlpsych.reporting.reproduce import replay_capability
+
+    stale = [saved.name for saved in selected if saved.stale]
+    unreplayable = [
+        saved.name
+        for saved in selected
+        if replay_capability(saved.result)["status"] == "unsupported"
+    ]
+    share_checks = [
+        {
+            "ok": True,
+            "text": "The draft holds only summary numbers: no texts, no participant IDs, and figure hover labels are removed.",
+        },
+        {
+            "ok": not stale,
+            "text": "Every result is current."
+            if not stale
+            else f"Changed since saved, rerun before sharing: {_join(stale)}.",
+        },
+        {
+            "ok": not unreplayable,
+            "text": "Every result can be replayed from the project file with nlpsych-replay."
+            if not unreplayable
+            else f"No replay procedure for: {_join(unreplayable)}.",
+        },
+        {
+            "ok": False,
+            "text": "The reproducibility package (.nlpsych) contains the full dataset; share it only as your ethics approval allows.",
+        },
+    ]
     return {
+        "share_checks": share_checks,
         "summary": [question["summary"] for question in questions]
         + [item["headline"] for item in context if item["in_summary"] and item["headline"]],
         "methods": [item["methods"] for item in context if item["methods"]]
@@ -342,6 +396,21 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
             f"<h3>{escape(question['name'])}</h3>"
             + "".join(f"<p>{escape(p)}</p>" for p in question["results"])
         )
+        for gain_index, gain in enumerate(question.get("gains", [])):
+            figure = go.Figure(go.Histogram(x=gain["null"], nbinsx=30, marker_color="#9aa0b4"))
+            figure.add_vline(x=gain["observed"], line_color="#1f7a61", line_width=3)
+            figure.update_layout(
+                template="plotly_white",
+                showlegend=False,
+                title=f"{gain['outcome']}: observed gain {gain['observed']:.3f}",
+                xaxis_title=f"Gain in {gain['metric_label']} over {gain['reference']}",
+                yaxis_title="Permutations",
+            )
+            parts.append(
+                figure_div(figure, f"gain-{number_}-{gain_index}", "320px")
+                + f"<p class='foot'>Observed gain (green) against {len(gain['null'])} gains with "
+                "the added predictors' contribution removed by permutation (Freedman–Lane).</p>"
+            )
         for panel_index, panel in enumerate(question.get("figures", [])):
             parts.append(
                 figure_div(go.Figure(panel["figure"]), f"draft-{number_}-{panel_index}", "420px")
