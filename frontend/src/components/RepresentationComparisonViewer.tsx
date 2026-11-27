@@ -1,15 +1,18 @@
+// Two text models compared, answer first: do they organise the same texts the same way? Then a
+// plain reading guide, the responses they disagree about most, and what it means for analysis.
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
-import type { ObjectDetailResponse, Scalar } from "../types/contracts";
+import type { ObjectDetailResponse, RepresentationComparisonStory } from "../types/contracts";
+import { StoryAnswer } from "./RepresentationViewer";
 import { ScientificTable } from "./ScientificTable";
 
 const Plot = createPlotlyComponent(Plotly);
-const display = (value: Scalar) =>
-  value === null || value === ""
-    ? "—"
-    : typeof value === "number" && !Number.isInteger(value)
-      ? value.toFixed(3)
-      : String(value);
+const BANDS = [
+  { name: "Different", range: "0 – .3", until: 0.3 },
+  { name: "Partly alike", range: ".3 – .6", until: 0.6 },
+  { name: "Broadly alike", range: ".6 – .85", until: 0.85 },
+  { name: "Nearly identical", range: ".85 – 1", until: 1 },
+];
 
 export function RepresentationComparisonViewer({
   detail,
@@ -21,178 +24,151 @@ export function RepresentationComparisonViewer({
   onAddToReport?: (id: string) => void;
 }) {
   const view = detail.view;
-  const interpretation = view.sections.find(
-    (section) => section.title === "Preliminary interpretation",
-  );
-  const coverage = view.sections.find((section) => section.title === "Coverage and comparability");
-  const visual = view.sections.find((section) => section.title === "About the aligned 2D view");
-  const limits = view.sections.find((section) => section.title === "Technical limits");
+  const story = view.story as RepresentationComparisonStory | null | undefined;
   const representations = view.related.filter((object) => object.kind === "representation");
-
   return (
-    <section
-      className="object-viewer comparison-viewer"
-      aria-labelledby="object-title"
-      data-viewer-type="representation_comparison"
-    >
-      <div className="eyebrow">Representation comparison / {detail.object.status}</div>
-      <div className="title-row">
+    <section className="model-result-shell" data-viewer-type="representation_comparison">
+      <header className="model-result-header">
         <div>
-          <h1 id="object-title">{detail.object.name}</h1>
-          <p>How consistently two text models organize the same documents.</p>
+          <p className="eyebrow">Language · Model comparison</p>
+          <h1>{detail.object.name}</h1>
+          {story && (
+            <p className="model-lede">The same texts, encoded by {story.names.join(" and ")}</p>
+          )}
         </div>
-      </div>
-      <section className="object-actions" aria-label="Object actions">
-        {onAddToReport && (
-          <button className="button" onClick={() => onAddToReport(detail.object.id)}>
-            Add to report
-          </button>
-        )}
-        {representations.map((representation) => (
-          <button
-            key={representation.id}
-            className="button"
-            onClick={() => onOpenObject(representation.id)}
-          >
-            Inspect · {representation.name}
-          </button>
+        <div className="model-header-actions">
+          {onAddToReport && (
+            <button className="button" onClick={() => onAddToReport(detail.object.id)}>
+              Add to report
+            </button>
+          )}
+        </div>
+      </header>
+      <div className="model-story">
+        {view.notices.map((notice) => (
+          <div className="inline-note" key={notice}>
+            {notice}
+          </div>
         ))}
-      </section>
-
-      {interpretation && (
-        <section className="card comparison-interpretation">
-          <div className="viewer-card-head">
-            <div>
-              <p className="overline">First-pass reading</p>
-              <h2>What this comparison suggests</h2>
-              <p>{interpretation.description}</p>
-            </div>
-            <span className="chip">Descriptive guidance</span>
-          </div>
-          <div className="comparison-findings">
-            {interpretation.items.map((item, index) => (
-              <div key={item}>
-                <span>{index + 1}</span>
-                <p>{item}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {view.metrics.length > 0 && (
-        <div className="viewer-metrics comparison-metrics" aria-label="Comparison summary">
-          {view.metrics.map((metric) => (
-            <div key={metric.label}>
-              <span>{metric.label}</span>
-              <strong>{display(metric.value)}</strong>
-              {metric.note && <small>{metric.note}</small>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="comparison-context-grid">
-        {coverage && (
-          <section className="card">
-            <p className="overline">Fair comparison</p>
-            <h2>{coverage.title}</h2>
-            <ul>
-              {coverage.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {visual && (
-          <section className="card">
-            <p className="overline">Secondary evidence</p>
-            <h2>{visual.title}</h2>
-            <ul>
-              {visual.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-
-      {view.figure && (
-        <section className="card viewer-figure comparison-figure">
-          <div className="viewer-card-head">
-            <div>
-              <p className="overline">Aligned two-dimensional aid</p>
-              <h2>Where the models place documents differently</h2>
-              <p>
-                Use this to inspect the pattern visually. The global and neighborhood metrics above
-                retain more of the original representation geometry.
-              </p>
-            </div>
-            <span className="chip">PCA display only</span>
-          </div>
-          <Plot
-            data={view.figure.data as never}
-            layout={{ ...view.figure.layout, autosize: true } as never}
-            config={{ responsive: true, displaylogo: false } as never}
-            useResizeHandler
-            className="viewer-plot"
+        {story && (
+          <StoryAnswer
+            verdict={story.verdict}
+            overline={story.verdict === "ready" ? "Consistent" : "Worth a closer look"}
+            headline={story.headline}
+            detail={story.detail}
+            facts={story.facts}
+            methods={story.methods_text}
           />
-        </section>
-      )}
-
-      <section className="card related-objects">
-        <p className="overline">Compared inputs</p>
-        <h2>Source representations</h2>
-        {representations.length ? (
-          <div className="related-grid">
-            {representations.map((object) => (
-              <button key={object.id} onClick={() => onOpenObject(object.id)}>
-                <span>{object.kind.replaceAll("_", " ")}</span>
-                <strong>{object.name}</strong>
-                <small>{object.description}</small>
+        )}
+        {story && (
+          <div className="model-chart-grid">
+            <section className="model-chart-card">
+              <h3>How close is close?</h3>
+              <div className="language-scale">
+                <div className="language-scale-bar">
+                  <span
+                    style={{ left: `${Math.min(100, Math.max(0, story.agreement * 100))}%` }}
+                    title={`This comparison: ${story.agreement.toFixed(2)}`}
+                  />
+                </div>
+                <div className="language-scale-labels">
+                  {BANDS.map((band) => (
+                    <span
+                      key={band.name}
+                      className={story.band === band.name.toLowerCase() ? "on" : ""}
+                    >
+                      {band.name}
+                      <small>{band.range}</small>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <p>
+                A rough reading guide for overall agreement. It describes how the models arrange the
+                texts; it is not a significance test.
+              </p>
+            </section>
+            {story.differences.length > 0 && (
+              <section className="model-chart-card">
+                <h3>Where they differ most</h3>
+                <div className="language-differences">
+                  {story.differences.map((item) => (
+                    <div key={item.id}>
+                      <small>
+                        {item.id} · {item.shared} of {item.k} neighbours shared
+                      </small>
+                      <p>“{item.text}”</p>
+                      <div>
+                        {[item.first[0], item.second[0]].map((closest, index) => (
+                          <span key={index}>
+                            <strong>{story.names[index]}'s closest</strong>
+                            {closest === item.text
+                              ? "Another response with identical wording"
+                              : closest}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  Reading the responses the models disagree about is the quickest way to judge
+                  whether a disagreement matters.
+                </p>
+              </section>
+            )}
+          </div>
+        )}
+        <section className="model-tested">
+          <h2>What it means for your analysis</h2>
+          <p className="model-tested-text">
+            {story?.verdict === "ready"
+              ? "With agreement this high, topics and predictions built on either model should tell the same story. To show it directly, run your model with each representation as a predictor set and compare them."
+              : "The models arrange these texts differently, so results may depend on which one you use. Run your analysis with both and report whether the conclusions hold."}
+          </p>
+          <div className="language-action-row">
+            {representations.map((item) => (
+              <button key={item.id} className="button" onClick={() => onOpenObject(item.id)}>
+                Open {item.name}
               </button>
             ))}
           </div>
-        ) : (
-          <p className="muted">The source representation links are unavailable.</p>
-        )}
-      </section>
-
-      <details className="card comparison-technical">
-        <summary>All metrics and checks</summary>
-        {limits && (
-          <section>
-            <h2>Interpretation limits</h2>
-            <ul>
-              {limits.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {Object.entries(view.tables).map(([name, table]) => (
-          <ScientificTable
-            key={name}
-            name={
-              name === "comparisons" ? "Complete comparison metrics" : "Coverage by representation"
-            }
-            table={table}
-          />
-        ))}
-        <details className="raw-details">
-          <summary>All settings (technical)</summary>
-          <div className="object-detail-grid">
-            <section>
-              <h2>Settings</h2>
-              <pre className="object-json">{JSON.stringify(detail.settings, null, 2)}</pre>
-            </section>
-            <section>
-              <h2>Provenance</h2>
-              <pre className="object-json">{JSON.stringify(detail.provenance, null, 2)}</pre>
-            </section>
+        </section>
+        <details className="model-record">
+          <summary>Full record: both maps aligned, all metrics and settings</summary>
+          <div className="model-record-body">
+            {view.figure && (
+              <Plot
+                data={view.figure.data as never}
+                layout={{ ...view.figure.layout, autosize: true } as never}
+                config={{ responsive: true, displaylogo: false } as never}
+                useResizeHandler
+                style={{ width: "100%", height: 420 }}
+              />
+            )}
+            {view.sections.map((section) => (
+              <section key={section.title}>
+                <h3>{section.title}</h3>
+                <ul>
+                  {section.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {Object.entries(view.tables).map(([name, table]) => (
+              <ScientificTable key={name} name={name} table={table} />
+            ))}
+            <pre className="object-json">
+              {JSON.stringify(
+                { settings: detail.settings, provenance: detail.provenance },
+                null,
+                2,
+              )}
+            </pre>
           </div>
         </details>
-      </details>
+      </div>
     </section>
   );
 }

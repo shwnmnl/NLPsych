@@ -115,6 +115,8 @@ function fixtureSource(mode: "local" | "static" = "local"): DataSource {
     compareStructures: async () => null,
     runStructureStability: async () => null,
     runModeling: async () => null,
+    representationNeighbours: async () => null,
+    lookupLanguageModel: async () => null,
     loadFigureGallery: async () =>
       structuredClone((fixture as unknown as WorkspaceBundle).figure_gallery ?? { entries: [] }),
     loadSavedFigure: async () => null,
@@ -317,7 +319,9 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Topics in reflections" });
     for (const name of ["Making sense of reactions", "Staying grounded", "Scanning for threat"])
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
-    expect(screen.getByText(/same three come back when the model is refit/)).toBeInTheDocument();
+    // The example's real embeddings give topics that only partly survive refits, and the
+    // answer says so.
+    expect(screen.getByText(/fall into three topics, but two of them change/)).toBeInTheDocument();
     expect(screen.getByLabelText("Topic figure")).toHaveValue("document_map");
     expect(screen.getByRole("option", { name: "Top terms per topic" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Document view (BERTopic)" })).toBeInTheDocument();
@@ -370,9 +374,14 @@ describe("object workspace", () => {
         />
       </DraftProvider>,
     );
-    await screen.findByRole("heading", { name: "Create a text representation" });
-    await screen.findByText("Represented");
+    await screen.findByRole("heading", { name: "New text representation" });
+    // The length check is one plain sentence once the model has read every text.
+    await waitFor(() => expect(source.previewLanguage).toHaveBeenCalled());
     expect(screen.getByLabelText("Length handling")).toHaveValue("automatic");
+    // Models are cards, and the custom local-path box is gone in favour of Hugging Face links.
+    expect(screen.getByRole("radio", { name: /MiniLM/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByLabelText("Custom model identifier")).not.toBeInTheDocument();
+    expect(screen.getByText("＋ Add a model from Hugging Face")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /semantic map/i })).not.toBeInTheDocument();
     expect(source.previewLanguage).toHaveBeenCalledWith(
       ["reflection"],
@@ -382,7 +391,7 @@ describe("object workspace", () => {
     expect(runProjection).not.toHaveBeenCalled();
   });
 
-  it("uses one comparison action and requests focus for the saved comparison", async () => {
+  it("uses one comparison action and opens the saved comparison", async () => {
     const source = fixtureSource();
     const project = structuredClone((fixture as unknown as WorkspaceBundle).project);
     const baseline = project.objects.find((item) => item.kind === "representation")!;
@@ -430,6 +439,7 @@ describe("object workspace", () => {
       created_variables: [],
     }));
     const changed = vi.fn(async (_focusObjectId?: string) => undefined);
+    const opened = vi.fn();
     render(
       <DraftProvider>
         <LanguageWorkspace
@@ -437,12 +447,13 @@ describe("object workspace", () => {
           project={project}
           projectInstanceId="comparison-test"
           onChanged={changed}
-          onOpenResult={vi.fn()}
+          onOpenResult={opened}
         />
       </DraftProvider>,
     );
+    fireEvent.click(await screen.findByRole("button", { name: /Compare two models/ }));
     const baselineSelect = await screen.findByLabelText("Baseline representation");
-    const compare = screen.getByRole("button", { name: "Compare representations" });
+    const compare = screen.getByRole("button", { name: "Compare" });
     expect(
       screen.queryByRole("button", { name: "Compare selected saved representations" }),
     ).not.toBeInTheDocument();
@@ -458,7 +469,9 @@ describe("object workspace", () => {
         expect.objectContaining({ representation_ids: [baseline.id, alternate.id] }),
       ),
     );
-    expect(changed).toHaveBeenCalledWith("comparison-new");
+    // The saved comparison opens straight away.
+    await waitFor(() => expect(opened).toHaveBeenCalledWith("comparison-new"));
+    expect(changed).toHaveBeenCalled();
   });
 
   it("uses one focus surface and exposes all real activities through the global catalog", async () => {
@@ -1442,7 +1455,7 @@ describe("object workspace", () => {
             object: {
               id,
               kind: "representation",
-              name: "Prepared narrative representation (idealized)",
+              name: "Reflections · MiniLM",
               description: "Saved representation",
               status: "saved",
               parent_id: "dataset-source",
@@ -1479,14 +1492,10 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Explore the data" });
     fireEvent.click(screen.getByRole("button", { name: /Project Library Everything/ }));
     fireEvent.change(await screen.findByLabelText("Search project"), {
-      target: { value: "Prepared narrative representation (idealized)" },
+      target: { value: "Reflections · MiniLM" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Open Prepared narrative representation/ }),
-    );
-    await screen.findByRole("heading", {
-      name: "Prepared narrative representation (idealized)",
-    });
+    fireEvent.click(screen.getByRole("button", { name: /^Open Reflections · MiniLM/ }));
+    await screen.findByRole("heading", { name: "Reflections · MiniLM" });
     expect(
       screen.getByText("deterministic-synthetic-feature-fixture", { selector: "strong" }),
     ).toBeInTheDocument();

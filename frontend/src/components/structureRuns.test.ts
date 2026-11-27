@@ -30,6 +30,16 @@ describe("chooseTopicSize", () => {
     expect(choice?.reason).toContain("using 9");
   });
 
+  it("never picks a size that finds no topics, however consistent", () => {
+    const rows = [
+      row(2, 0.68, 0, 12),
+      row(5, 0.67, 0.12),
+      row(10, 0.74, 0.28, 2),
+      row(15, 1, 1, 0),
+    ];
+    expect(chooseTopicSize(rows)?.size).toBe(10);
+  });
+
   it("returns nothing without usable rows", () => {
     expect(chooseTopicSize([])).toBeNull();
   });

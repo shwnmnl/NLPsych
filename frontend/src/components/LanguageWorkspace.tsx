@@ -40,6 +40,9 @@ function formatTokenLimit(tokens: number): string {
     : `${tokens} tokens`;
 }
 
+/** "MiniLM L6 · fast English" → "MiniLM L6". */
+const shortLabel = (item?: LanguageModelInfo) => item?.label.split(" · ")[0] ?? "";
+
 function modelFromCatalog(models: LanguageModelInfo[], modelId: string) {
   return models.find((item) => item.id === modelId);
 }
@@ -64,6 +67,20 @@ export function LanguageWorkspace({
   const [selectedRepresentation, setSelectedRepresentation] = useState("");
   const [comparisonTarget, setComparisonTarget] = useState("");
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"create" | "compare">("create");
+  const [showAllModels, setShowAllModels] = useState(false);
+  const [compareAfter, setCompareAfter] = useState(true);
+  const [secondModelId, setSecondModelId] = useState("");
+  const [hfReference, setHfReference] = useState("");
+  const [hfInfo, setHfInfo] = useState<LanguageModelInfo>();
+  const [hfBusy, setHfBusy] = useState(false);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   const autoAttempt = useRef("");
   const draft = useActivityDraft(projectInstanceId, "language", draftDefaults.language);
   const { fields, modelId, strategy, normalize, acknowledge } = draft.values;
@@ -106,21 +123,18 @@ export function LanguageWorkspace({
     ),
   );
   const activeModel = modelFromCatalog(models, modelId);
+  const secondChoices = models.filter(
+    (item) => item.available && item.installed && item.id !== modelId,
+  );
+  const secondModel =
+    modelFromCatalog(models, secondModelId) ??
+    secondChoices.find((item) => item.id.includes("mpnet")) ??
+    secondChoices[0];
   const targetModelId = comparisonTarget.startsWith("model:") ? comparisonTarget.slice(6) : "";
   const targetRepresentationId = comparisonTarget.startsWith("saved:")
     ? comparisonTarget.slice(6)
     : "";
   const targetModel = modelFromCatalog(models, targetModelId);
-  const groupedModels = useMemo(
-    () =>
-      Object.entries(
-        models.reduce<Record<string, LanguageModelInfo[]>>((groups, item) => {
-          (groups[item.group] ??= []).push(item);
-          return groups;
-        }, {}),
-      ),
-    [models],
-  );
 
   useEffect(() => {
     if (!activeField && textFields[0])
@@ -161,6 +175,7 @@ export function LanguageWorkspace({
     const seed = sessionStorage.getItem(key);
     if (seed && representations.some((item) => item.id === seed)) {
       setSelectedRepresentation(seed);
+      setMode("compare");
       sessionStorage.removeItem(key);
     }
   }, [projectInstanceId, representations.length]);
@@ -262,7 +277,9 @@ export function LanguageWorkspace({
     try {
       await source.downloadLanguageModel(item.id);
       await reloadModels();
+      setHfInfo(undefined);
       if (item.id === modelId) await loadPreview();
+      else draft.update({ modelId: item.id });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -282,15 +299,25 @@ export function LanguageWorkspace({
         normalize,
         acknowledge_truncation: effective === "truncate" ? acknowledge : false,
         batch_size: 16,
-        name: `${activeField} · ${modelId.split("/").at(-1)}`,
+        name: `${activeField} · ${shortLabel(activeModel) || modelId.split("/").at(-1)}`,
         expected_revision: preview.project_revision,
       });
       if (response) {
         setRepresentation(response);
         setSelectedRepresentation(response.analysis_id ?? "");
         draft.mark("saved", response.analysis_id ?? undefined);
+        let openId = response.analysis_id ?? "";
+        if (compareAfter && secondModel?.installed && response.analysis_id) {
+          const comparisonId = await compareWith(
+            response.analysis_id,
+            { model: secondModel.id },
+            response.project.revision,
+          );
+          if (comparisonId) openId = comparisonId;
+        }
         await onChanged();
         await reloadReview();
+        if (openId && mounted.current) onOpenResult(openId);
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -300,51 +327,89 @@ export function LanguageWorkspace({
     }
   }
 
+  /** Create a second representation if needed, compare it with `baseId`, return the comparison. */
+  async function compareWith(
+    baseId: string,
+    target: { model?: string; saved?: string },
+    revision: number,
+  ): Promise<string | null> {
+    let comparisonId = target.saved ?? "";
+    let expectedRevision = revision;
+    if (target.model) {
+      setBusy("alternate");
+      const alternatePreview = await source.previewLanguage([activeField], target.model, false);
+      if (!alternatePreview) return null;
+      const effective = resolvedStrategy(lengthMode, alternatePreview);
+      const alternate = await source.runRepresentation({
+        strategy: effective,
+        normalize,
+        acknowledge_truncation: effective === "truncate" && alternatePreview.exceeding_fraction > 0,
+        batch_size: 16,
+        name: `${activeField} · ${shortLabel(modelFromCatalog(models, target.model)) || target.model.split("/").at(-1)}`,
+        expected_revision: alternatePreview.project_revision,
+      });
+      if (!alternate?.analysis_id) throw new Error("The second representation was not saved.");
+      comparisonId = alternate.analysis_id;
+      expectedRevision = alternate.project.revision;
+    }
+    if (!comparisonId || comparisonId === baseId)
+      throw new Error("Choose a representation different from the first one.");
+    setBusy("compare");
+    const names = [baseId, comparisonId].map(
+      (id) =>
+        representations
+          .find((item) => item.id === id)
+          ?.name.split(" · ")
+          .at(-1) ?? "",
+    );
+    const comparison = await source.runRepresentationComparison({
+      representation_ids: [baseId, comparisonId],
+      name:
+        names.every(Boolean) && names[0] !== names[1]
+          ? `${names[0]} vs ${names[1]}`
+          : `${shortLabel(modelFromCatalog(models, modelId)) || "Model"} vs ${shortLabel(modelFromCatalog(models, target.model ?? "")) || "second model"}`,
+      n_neighbors: 5,
+      max_samples: 500,
+      seed: 42,
+      expected_revision: expectedRevision,
+    });
+    return comparison?.analysis_id ?? null;
+  }
+
   async function compareRepresentations() {
     if (!selectedRepresentation || !comparisonTarget) return;
-    setBusy(targetModelId ? "alternate" : "compare");
     setError("");
     draft.mark("running");
     try {
-      let comparisonId = targetRepresentationId;
-      let expectedRevision = project.revision;
-      if (targetModelId) {
-        const alternatePreview = await source.previewLanguage([activeField], targetModelId, false);
-        if (!alternatePreview) return;
-        const effective = resolvedStrategy(lengthMode, alternatePreview);
-        const alternate = await source.runRepresentation({
-          strategy: effective,
-          normalize,
-          acknowledge_truncation:
-            effective === "truncate" && alternatePreview.exceeding_fraction > 0,
-          batch_size: 16,
-          name: `${activeField} · ${targetModelId.split("/").at(-1)}`,
-          expected_revision: alternatePreview.project_revision,
-        });
-        if (!alternate?.analysis_id) throw new Error("The alternate representation was not saved.");
-        comparisonId = alternate.analysis_id;
-        expectedRevision = alternate.project.revision;
-      }
-      if (!comparisonId || comparisonId === selectedRepresentation)
-        throw new Error("Choose a representation different from the baseline.");
-      setBusy("compare");
-      const comparison = await source.runRepresentationComparison({
-        representation_ids: [selectedRepresentation, comparisonId],
-        name: "Aligned model sensitivity comparison",
-        n_neighbors: 5,
-        max_samples: 500,
-        seed: 42,
-        expected_revision: expectedRevision,
-      });
-      if (comparison) {
-        draft.mark("saved", comparison.analysis_id ?? undefined);
-        await onChanged(comparison.analysis_id ?? undefined);
+      const comparisonId = await compareWith(
+        selectedRepresentation,
+        targetModelId ? { model: targetModelId } : { saved: targetRepresentationId },
+        project.revision,
+      );
+      if (comparisonId) {
+        draft.mark("saved", comparisonId);
+        await onChanged();
+        if (mounted.current) onOpenResult(comparisonId);
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
       draft.mark("error");
     } finally {
       setBusy("");
+    }
+  }
+
+  async function lookUpModel() {
+    setHfBusy(true);
+    setError("");
+    setHfInfo(undefined);
+    try {
+      const info = await source.lookupLanguageModel(hfReference);
+      if (info) setHfInfo(info);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setHfBusy(false);
     }
   }
 
@@ -352,57 +417,79 @@ export function LanguageWorkspace({
   const truncationNeedsAcknowledgement =
     Boolean(preview?.exceeding_fraction) && effectiveStrategy === "truncate";
   const modelReady = Boolean(activeModel?.available && activeModel.installed);
+  const featured = models.filter((item) => item.available).slice(0, 4);
+  const shownModels = showAllModels
+    ? models
+    : [...featured, ...(activeModel && !featured.includes(activeModel) ? [activeModel] : [])];
+  const modelFacts = (item: LanguageModelInfo) =>
+    [
+      item.embedding_dimension ? `${item.embedding_dimension} dimensions` : "",
+      item.context_limit ? formatTokenLimit(item.context_limit) : "",
+      item.approx_download_mb ? formatDownloadSize(item.approx_download_mb) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const lengthLine = !preview
+    ? ""
+    : preview.exceeding_fraction === 0
+      ? `All ${preview.documents} texts fit ${shortLabel(activeModel) || "this model"} (the longest is ${preview.length_variability.maximum} tokens of ${preview.maximum_length}), so no words will be cut.`
+      : effectiveStrategy === "truncate"
+        ? `${(preview.exceeding_fraction * 100).toFixed(1)}% of texts are longer than ${preview.content_limit} tokens and will be cut to the model's limit.`
+        : `${(preview.exceeding_fraction * 100).toFixed(1)}% of texts are longer than ${preview.content_limit} tokens; they'll be split into parts and averaged, so no words are lost.`;
+  const steps = [
+    {
+      title: "Encode the texts",
+      text: `Each ${activeField} response becomes a list of numbers with ${shortLabel(activeModel) || "the model"}.`,
+    },
+    { title: "Check the result", text: "Every text is accounted for before anything is saved." },
+    ...(compareAfter && secondModel
+      ? [
+          {
+            title: `Compare with ${shortLabel(secondModel)}`,
+            text: `Encode the same texts with ${shortLabel(secondModel)} and measure how much the two agree.`,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <section className="language-workspace language-shell" aria-labelledby="language-title">
-      <header className="language-header">
+    <section className="language-workspace" aria-labelledby="language-title">
+      <header className="model-result-header">
         <div>
-          <p className="overline">Local scientific workflow</p>
-          <h2 id="language-title">Language representations</h2>
-          <p>
-            Create a reusable representation from one text field, then compare how another model
-            represents the same texts. Text never leaves this computer.
+          <p className="eyebrow">Language</p>
+          <h1 id="language-title">
+            {mode === "create" ? "New text representation" : "Compare two models"}
+          </h1>
+          <p className="model-lede">
+            {mode === "create"
+              ? "Turn a text column into embeddings that Structure and Modeling can use. Text never leaves this computer."
+              : "See whether two models organise the same texts the same way."}
           </p>
         </div>
-        <span className="badge">Local models</span>
       </header>
       {error && (
         <div className="inline-note error" role="alert">
           {error}
         </div>
       )}
-      {busy && (
-        <div className="operation-status" role="status">
-          <strong>
-            {busy === "preview"
-              ? "Checking text coverage"
-              : busy === "encode"
-                ? "Creating the representation"
-                : busy === "alternate"
-                  ? "Creating the alternate representation"
-                  : busy === "compare"
-                    ? "Comparing aligned representations"
-                    : "Downloading and verifying the selected model"}
-            …
-          </strong>
-          <span>Running on this computer. You can keep working elsewhere.</span>
-        </div>
-      )}
-      <div className="language-journey simplified">
-        <section className="card language-create">
-          <div className="language-section-title">
-            <span>1</span>
-            <div>
-              <h3>Create a text representation</h3>
-              <p>
-                Choose the narratives, model and handling policy in one place. No semantic map is
-                created automatically.
-              </p>
-            </div>
-          </div>
-          <div className="language-setup-grid">
-            <label>
-              Source text
+      <div className="model-purpose" role="group" aria-label="What do you want to do?">
+        {(
+          [
+            ["create", "New text representation", "Texts → embeddings"],
+            ["compare", "Compare two models", "Do they agree?"],
+          ] as const
+        ).map(([key, title, note]) => (
+          <button key={key} className={mode === key ? "active" : ""} onClick={() => setMode(key)}>
+            <strong>{title}</strong>
+            <span>{note}</span>
+          </button>
+        ))}
+      </div>
+      {mode === "create" ? (
+        <div className="measure-columns">
+          <div className="measure-form card">
+            <label className="measure-name">
+              Which texts?
               <select
                 aria-label="Source text"
                 value={activeField}
@@ -414,316 +501,287 @@ export function LanguageWorkspace({
               >
                 {textFields.map((field) => (
                   <option key={field.name} value={field.name}>
-                    {field.name}
+                    {field.name} · {field.non_missing} responses
+                    {field.missing ? `, ${field.missing} blank` : ", none blank"}
                   </option>
                 ))}
               </select>
             </label>
-            <label>
-              Representation model
-              <select
-                aria-label="Representation model"
-                value={activeModel ? modelId : "__custom__"}
-                onChange={(event) => {
-                  if (event.target.value === "__custom__") return;
-                  draft.update({ modelId: event.target.value });
-                  setPreview(undefined);
-                  setRepresentation(undefined);
-                  setError("");
-                }}
-              >
-                {groupedModels.map(([group, items]) => (
-                  <optgroup key={group} label={group}>
-                    {items.map((item) => (
-                      <option key={item.id} value={item.id} disabled={!item.available}>
-                        {item.label} · {formatTokenLimit(item.context_limit)} ·{" "}
-                        {item.installed
-                          ? "Installed"
-                          : item.available
-                            ? formatDownloadSize(item.approx_download_mb)
-                            : "Deferred"}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-                {!activeModel && <option value="__custom__">Custom locally installed model</option>}
-              </select>
-            </label>
-          </div>
-          {activeModel && (
-            <div
-              className={`language-model-card ${activeModel.installed ? "installed" : "missing"}`}
-            >
-              <div>
-                <strong>{activeModel.label}</strong>
-                <p>
-                  {activeModel.description} · {activeModel.languages}
-                </p>
-                <div className="language-model-facts">
-                  <span>{formatTokenLimit(activeModel.context_limit)} context</span>
-                  <span>{activeModel.embedding_dimension} dimensions</span>
-                  <span>{activeModel.pooling}</span>
-                  <span>{activeModel.license}</span>
-                  <a href={activeModel.model_card_url} target="_blank" rel="noreferrer">
-                    Model card ↗
-                  </a>
-                </div>
-                {!activeModel.available && (
-                  <p className="language-model-deferred">{activeModel.deferred_reason}</p>
+            <section className="measure-step">
+              <div className="measure-step-head">
+                <h3>Which model?</h3>
+                {models.length > featured.length && (
+                  <button className="text-button" onClick={() => setShowAllModels(!showAllModels)}>
+                    {showAllModels ? "Show fewer" : `Show all models (${models.length})`}
+                  </button>
                 )}
               </div>
-              <span>
-                {activeModel.installed
-                  ? "Installed"
-                  : activeModel.available
-                    ? `Download required · ${formatDownloadSize(activeModel.approx_download_mb)}`
-                    : "Not installed"}
-              </span>
-              {activeModel.available && !activeModel.installed && (
-                <button
-                  className="button small"
-                  disabled={Boolean(busy)}
-                  onClick={() => void downloadModel(activeModel)}
-                >
-                  Download for local use
-                </button>
-              )}
-            </div>
-          )}
-          <details className="language-disclosure">
-            <summary>Use a custom Hugging Face model already installed locally</summary>
-            <div className="custom-model-row">
-              <label>
-                Model identifier or local path
-                <input
-                  aria-label="Custom model identifier"
-                  value={activeModel ? "" : modelId}
-                  placeholder="organization/model-name"
-                  onChange={(event) => {
-                    draft.update({ modelId: event.target.value });
-                    setPreview(undefined);
-                  }}
-                />
-              </label>
-              <button
-                className="button"
-                disabled={Boolean(busy) || Boolean(activeModel)}
-                onClick={() => void loadPreview()}
-              >
-                Check local model
-              </button>
-            </div>
-            <p className="details">
-              Custom models are never downloaded here. Review their model card, license, language
-              coverage and intended use before installing them.
-            </p>
-          </details>
-
-          {modelReady && !preview && !error && (
-            <div className="language-empty">
-              {busy === "preview"
-                ? "Reading the local tokenizer and checking every selected text…"
-                : "Text coverage will be checked with the installed model."}
-            </div>
-          )}
-          {preview && (
-            <>
-              <div className="language-metrics compact">
-                <div>
-                  <span>Represented</span>
-                  <strong>{preview.documents}</strong>
-                </div>
-                <div>
-                  <span>Excluded blank</span>
-                  <strong>{preview.excluded_text_cells}</strong>
-                </div>
-                <div>
-                  <span>Token limit</span>
-                  <strong>{preview.content_limit}</strong>
-                </div>
-                <div>
-                  <span>Over limit</span>
-                  <strong>{(preview.exceeding_fraction * 100).toFixed(1)}%</strong>
-                </div>
-              </div>
-              {preview.long_context_suggestion && (
-                <div className="language-model-suggestion">
-                  <div>
-                    <strong>Longer-context alternative available</strong>
-                    <p>
-                      <b>{preview.long_context_suggestion.label}</b> accepts up to{" "}
-                      {formatTokenLimit(preview.long_context_suggestion.context_limit)} and supports{" "}
-                      {preview.long_context_suggestion.languages}.{" "}
-                      {preview.long_context_suggestion.fit_fraction !== null
-                        ? `${(preview.long_context_suggestion.fit_fraction * 100).toFixed(1)}% of these responses fit according to its cached tokenizer.`
-                        : `Its tokenizer is not cached, so exact fit will be checked only after you choose and download it.`}
-                    </p>
-                    <small>
-                      {preview.long_context_suggestion.installed
-                        ? "Already downloaded"
-                        : `Approximate download: ${formatDownloadSize(preview.long_context_suggestion.approx_download_mb)}`}
-                      . NLPsych will never switch models automatically.
-                    </small>
-                  </div>
+              <div className="language-model-grid" role="radiogroup" aria-label="Model">
+                {shownModels.map((item) => (
                   <button
-                    className="button"
+                    key={item.id}
+                    role="radio"
+                    aria-checked={item.id === modelId}
+                    disabled={!item.available}
+                    className={`language-model-option ${item.id === modelId ? "on" : ""}`}
+                    title={item.deferred_reason || item.id}
                     onClick={() => {
-                      draft.update({ modelId: preview.long_context_suggestion!.model_id });
+                      draft.update({ modelId: item.id });
                       setPreview(undefined);
                       setRepresentation(undefined);
                       setError("");
                     }}
                   >
-                    Choose this model
+                    <span className="language-model-option-head">
+                      <strong>{shortLabel(item)}</strong>
+                      <small className={item.installed ? "installed" : ""}>
+                        {!item.available
+                          ? "Not available"
+                          : item.installed
+                            ? "On this computer"
+                            : "Download"}
+                      </small>
+                    </span>
+                    <span>{item.description}</span>
+                    <small>{modelFacts(item)}</small>
+                  </button>
+                ))}
+              </div>
+              {activeModel && activeModel.available && !activeModel.installed && (
+                <div className="measure-suggestion">
+                  <span>
+                    <strong>{activeModel.label}</strong> isn't on this computer yet (
+                    {formatDownloadSize(activeModel.approx_download_mb)}).
+                  </span>
+                  <button
+                    className="button small"
+                    disabled={Boolean(busy)}
+                    onClick={() => void downloadModel(activeModel)}
+                  >
+                    Download
                   </button>
                 </div>
               )}
-              {preview.length_variability.high_variability && (
-                <div className="inline-note warning">
-                  <strong>Text lengths vary substantially.</strong> The middle text contains about{" "}
-                  {Math.round(preview.length_variability.median)} tokens, while the longest contains{" "}
-                  {preview.length_variability.maximum}. Longer responses may contain broader
-                  semantic information. This setting controls token-limit data loss, but it does not
-                  remove possible length effects.
+              <details className="model-advanced">
+                <summary>＋ Add a model from Hugging Face</summary>
+                <div className="language-hf">
+                  <div className="language-action-row">
+                    <label>
+                      Model link or name
+                      <input
+                        value={hfReference}
+                        placeholder="https://huggingface.co/BAAI/bge-small-en-v1.5"
+                        onChange={(event) => setHfReference(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      className="button"
+                      disabled={hfBusy || hfReference.trim().length < 3}
+                      onClick={() => void lookUpModel()}
+                    >
+                      {hfBusy ? "Checking…" : "Check"}
+                    </button>
+                  </div>
+                  <small className="muted">
+                    Sentence-embedding models work best. Checking and downloading are the only times
+                    NLPsych goes online here, and only the model's name is sent; the model is then
+                    kept on this computer.
+                  </small>
+                  {hfInfo && (
+                    <div className={`measure-suggestion ${hfInfo.available ? "" : "warn"}`}>
+                      <span>
+                        <strong>
+                          {hfInfo.label} · {hfInfo.description}
+                        </strong>
+                        <br />
+                        {hfInfo.available
+                          ? `${modelFacts(hfInfo)} · ${hfInfo.license} licence · ${hfInfo.languages}`
+                          : hfInfo.deferred_reason}
+                      </span>
+                      {hfInfo.available &&
+                        (hfInfo.installed ? (
+                          <button
+                            className="button small"
+                            onClick={() => {
+                              draft.update({ modelId: hfInfo.id });
+                              setHfInfo(undefined);
+                            }}
+                          >
+                            Use it
+                          </button>
+                        ) : (
+                          <button
+                            className="button small primary"
+                            disabled={Boolean(busy)}
+                            onClick={() => void downloadModel(hfInfo)}
+                          >
+                            Download and use
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </div>
-              )}
-              {preview.excluded_text_cells > 0 && (
-                <div className="inline-note warning">
-                  {preview.excluded_text_cells} blank or missing text cell
-                  {preview.excluded_text_cells === 1 ? " is" : "s are"} excluded. Row identities
-                  remain recorded.
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="language-control-grid">
-            <label>
-              Length handling
-              <select
-                aria-label="Length handling"
-                value={lengthMode}
-                onChange={(event) => {
-                  const mode = event.target.value as LengthMode;
-                  const nextStrategy = resolvedStrategy(mode, preview);
-                  draft.update({ lengthMode: mode, strategy: nextStrategy, acknowledge: false });
-                }}
-              >
-                <option value="automatic">Automatic · preserve full text when needed</option>
-                <option value="preserve">Preserve full text</option>
-                <option value="beginning">Use the beginning only</option>
-                <option value="equal_chunks">Equal-weight sections · advanced</option>
-              </select>
-            </label>
-            <div className="language-setting-summary">
-              <strong>{lengthMode === "automatic" ? "Recommended" : "Selected policy"}</strong>
-              <span>
-                {lengthMode === "automatic"
-                  ? preview?.exceeding_fraction
-                    ? "Over-limit texts will be combined using token-weighted chunks."
-                    : "Texts fit the current model; no content will be removed."
-                  : lengthMode === "preserve"
-                    ? "Long texts are combined in proportion to the number of tokens in each chunk."
-                    : lengthMode === "beginning"
-                      ? "Content beyond the model limit is discarded."
-                      : "Every chunk contributes equally, including a shorter final chunk."}
-              </span>
-            </div>
-          </div>
-          {truncationNeedsAcknowledgement && (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={acknowledge}
-                onChange={(event) => draft.update({ acknowledge: event.target.checked })}
-              />
-              I understand that {(preview!.exceeding_fraction * 100).toFixed(1)}% of texts will lose
-              content beyond the model limit.
-            </label>
-          )}
-          <details className="language-disclosure setting-help">
-            <summary>Advanced settings and exact token diagnostics</summary>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={normalize}
-                onChange={(event) => draft.update({ normalize: event.target.checked })}
-              />
-              Normalize each final representation vector to unit length
-            </label>
-            <p>
-              Normalization changes vector magnitude, not the amount of text represented, and does
-              not remove possible document-length effects.
-            </p>
-            <dl>
-              <div>
-                <dt>Automatic</dt>
-                <dd>
-                  Uses ordinary encoding when every text fits and token-weighted chunks only for
-                  texts that exceed the selected model’s limit.
-                </dd>
+              </details>
+            </section>
+            {modelReady && (
+              <div className={`language-length ${preview?.exceeding_fraction ? "warn" : ""}`}>
+                {preview ? lengthLine : "Checking every text against the model's length limit…"}
               </div>
-              <div>
-                <dt>Preserve full text</dt>
-                <dd>
-                  Uses token-weighted chunk aggregation for over-limit texts; texts under the limit
-                  remain a single chunk.
-                </dd>
-              </div>
-              <div>
-                <dt>Beginning only</dt>
-                <dd>
-                  Uses the model’s initial token window and records estimated information loss.
-                </dd>
-              </div>
-              <div>
-                <dt>Equal-weight sections</dt>
-                <dd>Gives each chunk equal influence, even if the final chunk is shorter.</dd>
-              </div>
-            </dl>
-            {preview && <ScientificTable name="Token diagnostics" table={preview.token_table} />}
-          </details>
-          <div className="language-action-row">
-            <button
-              className="button primary"
-              disabled={
-                !preview || Boolean(busy) || (truncationNeedsAcknowledgement && !acknowledge)
-              }
-              onClick={() => void encode()}
-            >
-              {busy === "encode"
-                ? "Creating locally…"
-                : preview?.cached_representation_id
-                  ? "Reuse matching saved representation"
-                  : "Create representation"}
-            </button>
-            {representation?.analysis_id && (
-              <button className="button" onClick={() => onOpenResult(representation.analysis_id!)}>
-                Inspect saved representation
-              </button>
             )}
-          </div>
-        </section>
-
-        <section className="card language-compare">
-          <div className="language-section-title">
-            <span>2</span>
-            <div>
-              <h3>Compare with another model</h3>
-              <p>
-                Carry the same source text and length settings into an alternate model, then compare
-                aligned documents.
-              </p>
+            {preview?.excluded_text_cells ? (
+              <div className="inline-note">
+                {preview.excluded_text_cells} blank or missing text cell
+                {preview.excluded_text_cells === 1 ? " is" : "s are"} skipped.
+              </div>
+            ) : null}
+            {preview?.long_context_suggestion && (
+              <div className="measure-suggestion">
+                <span>
+                  <strong>{preview.long_context_suggestion.label}</strong> accepts up to{" "}
+                  {formatTokenLimit(preview.long_context_suggestion.context_limit)}
+                  {preview.long_context_suggestion.fit_fraction !== null
+                    ? `; ${(preview.long_context_suggestion.fit_fraction * 100).toFixed(1)}% of these texts would fit whole.`
+                    : "."}
+                </span>
+                <button
+                  className="button small"
+                  onClick={() => {
+                    draft.update({ modelId: preview.long_context_suggestion!.model_id });
+                    setPreview(undefined);
+                  }}
+                >
+                  Use it instead
+                </button>
+              </div>
+            )}
+            {truncationNeedsAcknowledgement && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={acknowledge}
+                  onChange={(event) => draft.update({ acknowledge: event.target.checked })}
+                />
+                I understand that {(preview!.exceeding_fraction * 100).toFixed(1)}% of texts will
+                lose content beyond the model limit.
+              </label>
+            )}
+            {secondChoices.length > 0 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={compareAfter}
+                  onChange={(event) => setCompareAfter(event.target.checked)}
+                />
+                <span>
+                  <strong>Also try a second model and compare</strong>
+                  <br />
+                  <small className="muted">
+                    Shows whether the two models organise your texts the same way, so your results
+                    don't hinge on one model.
+                  </small>
+                  {compareAfter && (
+                    <select
+                      aria-label="Second model"
+                      value={secondModel?.id ?? ""}
+                      onChange={(event) => setSecondModelId(event.target.value)}
+                    >
+                      {secondChoices.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {shortLabel(item)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </span>
+              </label>
+            )}
+            <details className="model-advanced">
+              <summary>Change settings</summary>
+              <div className="model-fields">
+                <label>
+                  Texts longer than the model's limit
+                  <select
+                    aria-label="Length handling"
+                    value={lengthMode}
+                    onChange={(event) => {
+                      const next = event.target.value as LengthMode;
+                      draft.update({
+                        lengthMode: next,
+                        strategy: resolvedStrategy(next, preview),
+                        acknowledge: false,
+                      });
+                    }}
+                  >
+                    <option value="automatic">
+                      Split into parts only when needed (recommended)
+                    </option>
+                    <option value="preserve">Always split long texts and average</option>
+                    <option value="beginning">Keep the beginning only</option>
+                    <option value="equal_chunks">Split into equal-weight parts</option>
+                  </select>
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={normalize}
+                    onChange={(event) => draft.update({ normalize: event.target.checked })}
+                  />
+                  Normalise each embedding to length 1 (recommended for similarity)
+                </label>
+              </div>
+              {preview && <ScientificTable name="Tokens per text" table={preview.token_table} />}
+            </details>
+            <div className="measure-actions">
+              <button
+                className="button primary"
+                disabled={
+                  !preview || Boolean(busy) || (truncationNeedsAcknowledgement && !acknowledge)
+                }
+                onClick={() => void encode()}
+              >
+                {busy === "encode" || busy === "alternate" || busy === "compare"
+                  ? "Running…"
+                  : preview?.cached_representation_id
+                    ? "Open the matching saved representation"
+                    : "Create representation"}
+              </button>
+              {representation?.analysis_id && (
+                <button
+                  className="button"
+                  onClick={() => onOpenResult(representation.analysis_id!)}
+                >
+                  Open it
+                </button>
+              )}
+              <small className="muted">Runs in the background; you can keep working.</small>
             </div>
           </div>
+          <aside className="measure-preview-panel" aria-label="What will happen">
+            <p className="overline">What will happen</p>
+            <ol className="structure-steps">
+              {steps.map((step) => (
+                <li key={step.title}>
+                  <strong>{step.title}</strong>
+                  <small>{step.text}</small>
+                </li>
+              ))}
+            </ol>
+            <small className="muted">
+              {preview ? `${preview.documents} texts · ` : ""}
+              Larger models take longer; the header shows progress.
+            </small>
+          </aside>
+        </div>
+      ) : (
+        <section className="measure-form card structure-pair">
           {compatibleRepresentations.length === 0 ? (
-            <div className="language-empty">
-              Create a representation above before starting a model comparison.
-            </div>
+            <p className="muted">
+              Create a text representation first, then compare it with another model.
+            </p>
           ) : (
-            <div className="language-compare-grid">
+            <div className="model-fields">
               <label>
-                Baseline representation
+                First representation
                 <select
                   aria-label="Baseline representation"
                   value={selectedRepresentation}
@@ -749,85 +807,40 @@ export function LanguageWorkspace({
                         .filter((item) => item.id !== selectedRepresentation)
                         .map((item) => (
                           <option key={item.id} value={`saved:${item.id}`}>
-                            {item.name} · Ready
+                            {item.name}
                           </option>
                         ))}
                     </optgroup>
                   )}
-                  {groupedModels.map(([group, items]) => (
-                    <optgroup key={group} label={`Create from ${group}`}>
-                      {items
-                        .filter((item) => item.available && item.id !== modelId)
-                        .map((item) => (
-                          <option key={item.id} value={`model:${item.id}`}>
-                            {item.label} ·{" "}
-                            {item.installed
-                              ? "Installed"
-                              : formatDownloadSize(item.approx_download_mb)}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
+                  <optgroup label="Encode with another model">
+                    {models
+                      .filter((item) => item.available && item.installed && item.id !== modelId)
+                      .map((item) => (
+                        <option key={item.id} value={`model:${item.id}`}>
+                          {item.label}
+                        </option>
+                      ))}
+                  </optgroup>
                 </select>
               </label>
             </div>
           )}
-          {targetModel && (
-            <div
-              className={`language-model-card compact ${targetModel.installed ? "installed" : "missing"}`}
-            >
-              <div>
-                <strong>{targetModel.label}</strong>
-                <p>{targetModel.description}</p>
-              </div>
-              <span>
-                {targetModel.installed
-                  ? "Will be created, saved, and compared"
-                  : `Download required · ${formatDownloadSize(targetModel.approx_download_mb)}`}
-              </span>
-              {!targetModel.installed && (
-                <button
-                  className="button small"
-                  disabled={Boolean(busy)}
-                  onClick={() => void downloadModel(targetModel)}
-                >
-                  Download
-                </button>
-              )}
-            </div>
-          )}
-          {targetRepresentationId && (
-            <div className="inline-note">
-              <strong>Ready to compare.</strong> Both representations are already saved, so no
-              representation will be recomputed.
-            </div>
-          )}
-          {targetModelId && (
-            <div className="inline-note">
-              <strong>Carried over automatically:</strong> {activeField || "source text"} ·{" "}
-              {lengthMode.replaceAll("_", " ")} length handling · normalization{" "}
-              {normalize ? "on" : "off"}. The selected model’s token limit is checked before it is
-              saved.
-            </div>
-          )}
-          <div className="language-action-row">
+          <p className="muted small">
+            {targetModel
+              ? `${targetModel.label} encodes the same texts with the same length settings first, then the two are compared.`
+              : "Both representations are already saved, so nothing is re-encoded."}
+          </p>
+          <div className="measure-actions">
             <button
               className="button primary"
-              disabled={
-                !selectedRepresentation ||
-                !comparisonTarget ||
-                Boolean(targetModel && !targetModel.installed) ||
-                Boolean(busy)
-              }
+              disabled={!selectedRepresentation || !comparisonTarget || Boolean(busy)}
               onClick={() => void compareRepresentations()}
             >
-              {busy === "alternate" || busy === "compare"
-                ? "Preparing comparison…"
-                : "Compare representations"}
+              {busy === "alternate" || busy === "compare" ? "Running…" : "Compare"}
             </button>
           </div>
         </section>
-      </div>
+      )}
     </section>
   );
 }

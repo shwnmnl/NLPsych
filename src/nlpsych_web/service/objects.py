@@ -678,6 +678,13 @@ class ObjectsMixin:
                 )
             settings = result.settings
             if analysis_type == "representation":
+                from nlpsych_web.service import language_story
+
+                try:
+                    story = language_story.representation_story(project, saved)
+                except (KeyError, TypeError, ValueError, IndexError, np.linalg.LinAlgError):
+                    # An unusual saved layout keeps its tables; only the summary is skipped.
+                    story = None
                 shape = np.shape(result.results.get("embeddings", ()))
                 metrics = [
                     ObjectMetric(label="Observations", value=int(shape[0]) if shape else 0),
@@ -700,6 +707,13 @@ class ObjectsMixin:
                     )
                 )
             elif analysis_type == "representation_comparison":
+                from nlpsych_web.service import language_story
+
+                try:
+                    story = language_story.comparison_story(project, saved)
+                except (KeyError, TypeError, ValueError, IndexError, np.linalg.LinAlgError):
+                    # An unusual saved layout keeps its tables; only the summary is skipped.
+                    story = None
                 comparison = result.tables.get("comparisons")
                 coverage = result.tables.get("coverage")
                 row = comparison.iloc[0] if comparison is not None and len(comparison) else None
@@ -1036,9 +1050,9 @@ class ObjectsMixin:
                     figure = figures.get(preferred, next(iter(figures.values())))
                 if self._synthetic:
                     notices.append(
-                        "Synthetic data: idealized text features and outcomes generated to relate to "
-                        "them. The result shows what this workflow reports when text carries a strong "
-                        "signal; it is not an empirical finding."
+                        "Synthetic data: invented texts and outcomes, encoded with a real language "
+                        "model. The result shows what this workflow reports; it is not an empirical "
+                        "finding."
                     )
             elif analysis_type == "scale_scoring":
                 metrics = [

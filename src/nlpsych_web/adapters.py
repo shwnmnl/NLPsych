@@ -175,8 +175,8 @@ def project_objects(source: ProjectionSource) -> list[dict[str, Any]]:
             {
                 "id": REPRESENTATION_ID,
                 "kind": "representation",
-                "name": "Prepared narrative representation (idealized)",
-                "description": "Idealized synthetic features, not a language model",
+                "name": "Reflections · MiniLM",
+                "description": "all-MiniLM-L6-v2 embeddings of the reflections",
                 "status": "prepared_demo",
                 "parent_id": f"text-field:{first_field}",
             },

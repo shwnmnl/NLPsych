@@ -21,6 +21,7 @@ from ..contracts import (
     LanguageModelCatalogResponse,
     LanguageModelDownloadRequest,
     LanguageModelDownloadResponse,
+    LanguageModelInfo,
     LanguagePreviewRequest,
     LanguagePreviewResponse,
     ProjectionRunRequest,
@@ -229,18 +230,44 @@ class LanguageMixin:
         )
 
     def language_models(self) -> LanguageModelCatalogResponse:
-        from ..language_models import CURATED_LANGUAGE_MODELS, cached_model_ids, model_is_cached
+        from ..language_models import (
+            CURATED_LANGUAGE_MODELS,
+            added_models,
+            cached_model_ids,
+            model_is_cached,
+        )
 
         cached_ids = cached_model_ids()
         return LanguageModelCatalogResponse(
             models=[
-                {
-                    **{key: value for key, value in item.items() if key != "accessibility_rank"},
-                    "installed": model_is_cached(str(item["id"]), cached_ids),
-                }
-                for item in CURATED_LANGUAGE_MODELS
+                *[
+                    {
+                        **{
+                            key: value for key, value in item.items() if key != "accessibility_rank"
+                        },
+                        "installed": model_is_cached(str(item["id"]), cached_ids),
+                    }
+                    for item in CURATED_LANGUAGE_MODELS
+                ],
+                # Sentence-transformers models already on this computer, e.g. added by link.
+                *added_models(),
             ]
         )
+
+    def lookup_language_model(self, reference: str) -> LanguageModelInfo:
+        """Public details of a Hugging Face model, before the user chooses to download it."""
+        from ..language_models import lookup_model
+
+        try:
+            return LanguageModelInfo(**lookup_model(reference))
+        except ValueError as error:
+            raise WebServiceError("model_reference_invalid", str(error)) from error
+        except Exception as error:  # noqa: BLE001 - network and Hub errors are reported plainly
+            raise WebServiceError(
+                "model_lookup_failed",
+                f"Hugging Face could not be reached or has no such model: {error}",
+                retryable=True,
+            ) from error
 
     @staticmethod
     def _long_context_suggestion(
@@ -325,6 +352,23 @@ class LanguageMixin:
             "fit_basis": fit_basis,
         }
 
+    def representation_neighbours(self, representation_id: str, row_id: str) -> list[dict]:
+        """The responses most similar to one response, from the saved embeddings."""
+        from .language_story import neighbours_for
+
+        project = self._require_project()
+        saved = project.analyses.get(representation_id)
+        if saved is None or saved.analysis_type != "representation":
+            raise WebServiceError(
+                "representation_required", "Choose a saved representation.", status_code=404
+            )
+        try:
+            return neighbours_for(saved.result, row_id)
+        except KeyError as error:
+            raise WebServiceError(
+                "row_not_found", "That response is not in this representation.", status_code=404
+            ) from error
+
     def download_language_model(
         self, request: LanguageModelDownloadRequest
     ) -> LanguageModelDownloadResponse:
@@ -333,14 +377,21 @@ class LanguageMixin:
         from ..language_models import curated_model
 
         specification = curated_model(request.model_id)
-        if specification is None or not specification["available"]:
+        if specification is not None and not specification["available"]:
             raise WebServiceError(
                 "model_not_curated",
-                specification["deferred_reason"]
-                if specification
-                else "Only a model from the reviewed NLPsych model list can be downloaded here. Custom models must be installed outside the application.",
-                field_errors={"model_id": "Choose a curated model."},
+                specification["deferred_reason"],
+                field_errors={"model_id": "Choose another model."},
             )
+        if specification is None:
+            # A model added by link: only sentence-transformers models, never remote code.
+            info = self.lookup_language_model(request.model_id)
+            if not info.available:
+                raise WebServiceError(
+                    "model_not_supported",
+                    info.deferred_reason,
+                    field_errors={"model_id": info.deferred_reason},
+                )
         try:
             model, _ = load_representation_model(request.model_id, local_files_only=False)
             del model

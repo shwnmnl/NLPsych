@@ -11,6 +11,8 @@ import type {
   LanguageModelCatalogResponse,
   ModelingRunSpec,
   FigureGalleryResponse,
+  LanguageModelInfo,
+  Neighbour,
   FigureSourceSpec,
   SavedFigureAppearance,
   SavedFigureResponse,
@@ -140,6 +142,10 @@ export interface DataSource {
   runStructureStability(spec: StructureStabilitySpec): Promise<AnalysisRunResponse | null>;
   runModeling(spec: ModelingRunSpec): Promise<AnalysisRunResponse | null>;
   loadSavedFigure(objectId: string): Promise<SavedFigureResponse | null>;
+  /** The responses most similar to one response (local app; the demo ships them precomputed). */
+  representationNeighbours(representationId: string, rowId: string): Promise<Neighbour[] | null>;
+  /** Public details of a Hugging Face model, by link or name. */
+  lookupLanguageModel(reference: string): Promise<LanguageModelInfo | null>;
   /** Figures people made, then each current result's key charts. */
   loadFigureGallery(): Promise<FigureGalleryResponse | null>;
   previewSavedFigure(
@@ -694,6 +700,24 @@ export class ApiDataSource implements DataSource {
     return responseJson(await fetch("/api/v1/figure-gallery"));
   }
 
+  async representationNeighbours(representationId: string, rowId: string): Promise<Neighbour[]> {
+    return responseJson(
+      await fetch(
+        `/api/v1/representations/${encodeURIComponent(representationId)}/neighbours?row=${encodeURIComponent(rowId)}`,
+      ),
+    );
+  }
+
+  async lookupLanguageModel(reference: string): Promise<LanguageModelInfo> {
+    return responseJson(
+      await fetch("/api/v1/language/models/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference }),
+      }),
+    );
+  }
+
   async loadSavedFigure(objectId: string): Promise<SavedFigureResponse> {
     return responseJson(
       await fetch("/api/v1/saved-figures/get", {
@@ -1186,6 +1210,12 @@ export class StaticFixtureDataSource implements DataSource {
     return null;
   }
   async runModeling(): Promise<null> {
+    return null;
+  }
+  async representationNeighbours(): Promise<null> {
+    return null;
+  }
+  async lookupLanguageModel(): Promise<null> {
     return null;
   }
   async loadFigureGallery(): Promise<FigureGalleryResponse | null> {

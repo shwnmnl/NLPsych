@@ -1,12 +1,18 @@
-"""Synthetic dataset and idealized representations behind the NLPsych example project.
+"""Synthetic dataset and real text representations behind the NLPsych example project.
 
 The example project itself (every analysis, figure and report) is generated once by
 ``nlpsych_web.showcase`` and shipped as ``fixtures/demo_project.nlpsych``; this module builds
 its starting point: the dataset, variable roles, two representations and a projection.
+
+The texts and outcomes are synthetic, but the representations are real: the reflections were
+encoded with all-MiniLM-L6-v2 and all-mpnet-base-v2 by NLPsych's own pipeline
+(``scripts/encode_demo_embeddings.py``), and the stored results are loaded here so the example
+can be rebuilt without downloading either model.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +28,7 @@ ALTERNATIVE_REPRESENTATION_ID = "representation-synthetic-v2"
 PROJECTION_ID = "projection-synthetic-pca-v1"
 FIGURE_ID = "projection-figure-v1"
 DEMO_PROJECT_FILE = Path(__file__).parent / "fixtures" / "demo_project.nlpsych"
+DEMO_REPRESENTATIONS = Path(__file__).parent / "fixtures" / "demo_representations"
 
 
 _ROWS = [
@@ -154,52 +161,37 @@ def _stable_analysis_id(project: ProjectState, old_id: str, new_id: str) -> None
     project.analyses[new_id] = saved
 
 
-def _idealized_representation(frame, *, group_weight, outcome_noise_sd, seed, note):
-    """Synthetic features with a clean, strong text signal (not a language-model embedding)."""
-    row_number = np.arange(len(frame), dtype=float)
-    group_code = (
-        frame["group"].map({"Grounded": -1.0, "Reflection": 0.0, "Vigilant": 1.0}).to_numpy()
-    )
-    gad = frame["GAD_Total"].to_numpy(dtype=float)
-    noise = np.random.default_rng(seed).normal(0, outcome_noise_sd, len(frame))
-    embeddings = np.column_stack(
-        [
-            group_weight * group_code,
-            0.15 * ((gad - gad.mean()) / gad.std() + noise),
-            0.15 * np.sin(row_number * 0.71),
-            0.15 * np.cos(row_number * 0.43),
-            0.15 * np.array([len(text.split()) for text in frame["reflection"]], dtype=float) / 20,
-            0.15
-            * np.array([len(text.split()) for text in frame["scene_description"]], dtype=float)
-            / 18,
-        ]
-    )
+def _stored_representation(key: str) -> AnalysisResult:
+    """A real representation, as NLPsych's pipeline recorded it, loaded from the shipped files."""
+    from nlpsych.shared import Diagnostic
+
+    embeddings = np.load(DEMO_REPRESENTATIONS.with_suffix(".npz"))[key]
+    record = json.loads(DEMO_REPRESENTATIONS.with_suffix(".json").read_text())[key]
+    tokens = pd.DataFrame(record["token_diagnostics"]).drop(columns=["level_0"], errors="ignore")
+    provenance = {
+        **record["provenance"],
+        "verification_status": "verified",
+        "synthetic": True,
+        "note": "Real sentence embeddings of synthetic texts, computed once with NLPsych and "
+        "shipped with the example so it can be rebuilt offline.",
+    }
     return AnalysisResult(
         "representation",
-        inputs=("reflection",),
-        settings={
-            "model": "deterministic-synthetic-feature-fixture",
-            "dimensions": int(embeddings.shape[1]),
-            "synthetic": True,
-        },
+        inputs=tuple(record["inputs"]),
+        settings=record["settings"],
         results={
-            "embeddings": embeddings,
-            "metadata": pd.DataFrame(
-                {"source_column": "reflection", "index": frame.index.tolist()}
-            ),
-            "texts": frame["reflection"].tolist(),
+            "embeddings": np.asarray(embeddings, dtype=float),
+            "metadata": pd.DataFrame(record["metadata"]),
+            "texts": list(record["texts"]),
         },
-        provenance={
-            "synthetic": True,
-            "note": note,
-            "verification_status": "verified",
-            "verification_note": "Prepared synthetic representation reviewed for demonstration only.",
-        },
+        diagnostics=[Diagnostic(**item) for item in record["diagnostics"]],
+        provenance=provenance,
+        tables={"token_diagnostics": tokens},
     )
 
 
-def build_demo_project() -> ProjectState:
-    """The example project's starting point: data, roles, two representations, a projection."""
+def demo_frame() -> pd.DataFrame:
+    """The synthetic dataset: 48 participants, their narratives, outcomes and items."""
     base = pd.DataFrame(
         _ROWS,
         columns=["participant_id", "group", "GAD_Total", "reflection", "scene_description"],
@@ -229,6 +221,12 @@ def build_demo_project() -> ProjectState:
         5 - 0.8 * latent + 0.25 * frame["wave"] + rng.normal(0, 0.6, len(frame))
     )
     frame["age"] = rng.integers(19, 65, len(frame))
+    return frame
+
+
+def build_demo_project() -> ProjectState:
+    """The example project's starting point: data, roles, two representations, a projection."""
+    frame = demo_frame()
     project = ProjectState(name="Narratives & affect — prepared demonstration")
     project.load_dataset(frame, name="synthetic_narratives.csv")
     # Keep a few automatic text descriptives so the example shows them, without listing all 122.
@@ -250,29 +248,15 @@ def build_demo_project() -> ProjectState:
     for item in ("anxiety_1", "anxiety_2", "anxiety_3r", "anxiety_4"):
         project.set_role(item, "questionnaire_item")
 
-    idealized = _idealized_representation(
-        frame,
-        group_weight=4.0,
-        outcome_noise_sd=0.6,
-        seed=20261124,
-        note="Idealized prepared features, not a language-model embedding: they show what "
-        "NLPsych can deliver when text carries a strong, clean signal.",
-    )
-    saved = project.save_analysis(idealized, "Prepared narrative representation (idealized)")
+    primary = _stored_representation("minilm")
+    saved = project.save_analysis(primary, "Reflections · MiniLM")
     _stable_analysis_id(project, saved.id, REPRESENTATION_ID)
-    alternative = _idealized_representation(
-        frame,
-        group_weight=3.0,
-        outcome_noise_sd=1.2,
-        seed=20261125,
-        note="A second, noisier idealized representation, standing in for a different "
-        "embedding model so that representations can be compared.",
-    )
-    saved = project.save_analysis(alternative, "Alternative representation (idealized, noisier)")
+    alternative = _stored_representation("mpnet")
+    saved = project.save_analysis(alternative, "Reflections · MPNet")
     _stable_analysis_id(project, saved.id, ALTERNATIVE_REPRESENTATION_ID)
 
     projection = fit_projection(
-        idealized.results["embeddings"],
+        primary.results["embeddings"],
         method="pca",
         dimensions=2,
         seed=42,

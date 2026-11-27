@@ -126,6 +126,14 @@ export function ModelingWorkspace({
   const [outcomePickerOpen, setOutcomePickerOpen] = useState(() => !outcomes.length);
   const [predictorQuery, setPredictorQuery] = useState("");
   const [showAllOutcomes, setShowAllOutcomes] = useState(false);
+  // "Predict an outcome" on a text representation's page opens this form with that text chosen.
+  useEffect(() => {
+    const key = `nlpsych-modeling-seed:${projectInstanceId}`;
+    const seed = sessionStorage.getItem(key);
+    if (!seed) return;
+    sessionStorage.removeItem(key);
+    draft.update({ purpose: "predict", representationId: seed });
+  }, [projectInstanceId]);
   const [busyStep, setBusyStep] = useJobStep(projectInstanceId, "modeling", {
     run: "Modeling experiment",
   });

@@ -115,6 +115,8 @@ export interface ObjectDetailResponse {
       | StructureCheckStory
       | TopicStory
       | TopicComparisonStory
+      | RepresentationStory
+      | RepresentationComparisonStory
       | null;
   };
   summary: Record<string, unknown>;
@@ -911,6 +913,58 @@ export interface TopicComparisonStory {
   merged: number[];
   split: number[];
   changed: number;
+}
+export interface Neighbour {
+  id: string;
+  text: string;
+  similarity: number;
+}
+export interface RepresentationStory {
+  verdict: "ready" | "check";
+  headline: string;
+  detail: string;
+  facts: StoryFact[];
+  model_id: string;
+  model_label: string;
+  model_card: string;
+  fields: string[];
+  n: number;
+  dimensions: number;
+  seconds: number | null;
+  group_check: { variable: string; within: number; across: number } | null;
+  picks: Array<{ id: string; text: string; neighbours: Neighbour[] }>;
+  map: {
+    ids: string[];
+    x: number[];
+    y: number[];
+    texts: string[];
+    variables: Array<{
+      name: string;
+      kind: "categorical" | "numeric";
+      values: Array<string | number | null>;
+    }>;
+  };
+  projection_ids: string[];
+  methods_text: string;
+}
+export interface RepresentationComparisonStory {
+  verdict: "ready" | "check";
+  band: string;
+  agreement: number;
+  headline: string;
+  detail: string;
+  facts: StoryFact[];
+  names: string[];
+  representation_ids: string[];
+  differences: Array<{
+    id: string;
+    text: string;
+    shared: number;
+    k: number;
+    first: string[];
+    second: string[];
+  }>;
+  methods_text: string;
 }
 export interface ExperimentStory {
   headline: string;

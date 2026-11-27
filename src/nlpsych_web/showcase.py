@@ -43,10 +43,11 @@ TOPIC_LABELS = {
     "Grounded": "Staying grounded",
 }
 SCOPE_NOTE = (
-    "Everything in this project is synthetic: 48 invented participants, idealized text "
-    "features rather than a real language model, and outcomes generated to have a clear "
-    "relationship with the text. It shows what NLPsych can deliver when text carries a strong, "
-    "clean signal; it supports no empirical, clinical or causal conclusion."
+    "The participants, their narratives and their scores are synthetic: 48 invented people "
+    "writing variations on 16 short narratives, with outcomes generated from their narrative "
+    "group. The text representations are real: the reflections were encoded with "
+    "all-MiniLM-L6-v2 and all-mpnet-base-v2. The example shows what NLPsych reports on real "
+    "embeddings of simple texts; it supports no empirical, clinical or causal conclusion."
 )
 
 
@@ -171,7 +172,7 @@ def build_showcase():
     ids["comparison"] = service.run_representation_comparison(
         RepresentationComparisonRequest(
             representation_ids=[REPRESENTATION_ID, ALTERNATIVE_REPRESENTATION_ID],
-            name="Idealized vs noisier representation",
+            name="MiniLM vs MPNet",
             n_neighbors=5,
             max_samples=48,
             seed=42,
@@ -188,10 +189,10 @@ def build_showcase():
         )
     )
     ids["search"] = search.analysis_id
-    # The default smallest-topic size, which the search shortlists for this dataset.
+    # The default smallest-topic size for 48 responses. On these templated texts the search
+    # shows a real trade-off (many tiny topics at 2, three at 5, two at 10), which the example
+    # deliberately keeps visible rather than tuning the data.
     chosen = 5
-    if chosen not in search.results["pareto_candidates"]:
-        raise RuntimeError(f"Size {chosen} is no longer shortlisted; review the topic search.")
     structure = service.run_structure(
         StructureRunRequest(
             name="Topics in reflections",

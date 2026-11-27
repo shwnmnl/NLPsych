@@ -27,6 +27,8 @@ from .contracts import (
     LanguageModelCatalogResponse,
     LanguageModelDownloadRequest,
     LanguageModelDownloadResponse,
+    LanguageModelInfo,
+    LanguageModelLookupRequest,
     LanguagePreviewRequest,
     LanguagePreviewResponse,
     ModelingRunRequest,
@@ -401,6 +403,14 @@ def create_app(
     @app.post("/api/v1/modeling/experiments", response_model=AnalysisRunResponse)
     def run_modeling_experiment(request: ModelingRunRequest) -> AnalysisRunResponse:
         return service.run_modeling_experiment(request)
+
+    @app.post("/api/v1/language/models/lookup", response_model=LanguageModelInfo)
+    def lookup_language_model(request: LanguageModelLookupRequest) -> LanguageModelInfo:
+        return service.lookup_language_model(request.reference)
+
+    @app.get("/api/v1/representations/{representation_id}/neighbours")
+    def representation_neighbours(representation_id: str, row: str) -> list[dict]:
+        return service.representation_neighbours(representation_id, row)
 
     @app.get("/api/v1/figure-gallery", response_model=FigureGalleryResponse)
     def figure_gallery() -> FigureGalleryResponse:

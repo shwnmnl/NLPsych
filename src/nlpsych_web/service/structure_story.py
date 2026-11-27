@@ -162,32 +162,31 @@ def _search(project, saved, fitted_size: int | None) -> dict[str, Any] | None:
             low -= 1
         while high < len(rows) - 1 and rows[high + 1]["topics"] == target:
             high += 1
+
+        def count(row) -> str:
+            """'three topics', 'no topics', or '2 to 3 topics depending on the seed'."""
+            if row["topics_min"] != row["topics_max"]:
+                return f"{row['topics_min']} to {row['topics_max']} topics, depending on the seed"
+            if row["topics_min"] == 0:
+                return "no topics"
+            return _plural(row["topics_min"], "topic")
+
         span = (
-            f"Sizes {rows[low]['size']} to {rows[high]['size']}"
+            f"Sizes {rows[low]['size']} to {rows[high]['size']} give"
             if high > low
-            else f"Only size {fitted_size}"
+            else f"Only size {fitted_size} gives"
         )
-        topics_text = (
-            f"{_count(int(target))} topics"
-            if target and target.is_integer()
-            else "a similar number of topics"
-        )
-        text = f"{span} give {topics_text}; this solution uses {fitted_size}."
+        text = f"{span} {count(current)}; this solution uses {fitted_size}."
+        if low > 0:
+            before = rows[low - 1]
+            text += f" At {before['size']} there are {count(before)}."
         if high < len(rows) - 1:
             after = rows[high + 1]
-            text += (
-                f" At {after['size']}, {_count(int(after['topics']))} topics remain"
-                if after["topics"] and after["topics"].is_integer()
-                else f" At {after['size']}, the topic count changes"
-            )
-            text += (
-                f" and {after['unassigned'] * 100:.0f}% of responses are left out."
+            text += f" At {after['size']} there are {count(after)}" + (
+                f", with {after['unassigned'] * 100:.0f}% of responses left out."
                 if after["unassigned"]
                 else "."
             )
-        if low > 0:
-            before = rows[low - 1]
-            text += f" Below {rows[low]['size']}, the count becomes {before['topics']:g}."
     else:
         text = "The latest size search on this representation did not include this solution's size."
     return {

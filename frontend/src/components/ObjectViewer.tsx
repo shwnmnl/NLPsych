@@ -3,6 +3,7 @@ import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
 import type { ObjectDetailResponse, ProjectResponse, Scalar } from "../types/contracts";
 import { ModelingResultViewer } from "./ModelingResultViewer";
+import { RepresentationViewer } from "./RepresentationViewer";
 import { ScaleResultViewer } from "./ScaleResultViewer";
 import { StructureCheckViewer } from "./StructureCheckViewer";
 import { humanize } from "./labels";
@@ -41,6 +42,7 @@ export function ObjectViewer({
   onOpenObject,
   onSelectContext,
   onCompareRepresentation,
+  onPredictFrom,
   onOpenStructure,
   onAddToReport,
 }: {
@@ -51,6 +53,7 @@ export function ObjectViewer({
   onOpenObject: (id: string) => void;
   onSelectContext?: (id: string) => void;
   onCompareRepresentation?: (id: string) => void;
+  onPredictFrom?: (id: string) => void;
   onOpenStructure?: (id: string, mode?: "compare" | "stability") => void;
   onAddToReport?: (id: string) => void;
 }) {
@@ -96,6 +99,18 @@ export function ObjectViewer({
         onOpenObject={onOpenObject}
         onOpenStructure={onOpenStructure}
         onAddToReport={onAddToReport}
+      />
+    );
+  if (detail.analysis_type === "representation" && detail.view.story)
+    return (
+      <RepresentationViewer
+        detail={detail}
+        source={source}
+        onOpenObject={onOpenObject}
+        onAddToReport={onAddToReport}
+        onCompareRepresentation={onCompareRepresentation}
+        onOpenStructure={onOpenStructure}
+        onPredictFrom={onPredictFrom}
       />
     );
   if (detail.analysis_type === "representation_comparison")

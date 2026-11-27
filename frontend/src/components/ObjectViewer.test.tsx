@@ -38,7 +38,7 @@ describe("ScientificTable", () => {
 });
 
 describe("RepresentationComparisonViewer", () => {
-  it("leads with result-specific interpretation and keeps technical diagnostics collapsed", () => {
+  it("leads with what the two models agree on and keeps technical detail collapsed", () => {
     const table = (records: Array<Record<string, string | number>>) => ({
       rows: records.length,
       columns: Object.keys(records[0] ?? {}),
@@ -95,6 +95,27 @@ describe("RepresentationComparisonViewer", () => {
         ],
         figure: { data: [], layout: {} },
         figures: {},
+        story: {
+          verdict: "ready",
+          band: "broadly alike",
+          agreement: 0.82,
+          headline: "The two models organise these texts in much the same way.",
+          detail: "Responses that are close under one model tend to be close under the other.",
+          facts: [{ label: "Overall agreement", value: ".82", note: null }],
+          names: ["Model A", "Model B"],
+          representation_ids: ["representation:1", "representation:2"],
+          differences: [
+            {
+              id: "P1",
+              text: "A response",
+              shared: 2,
+              k: 5,
+              first: ["A response"],
+              second: ["Another response"],
+            },
+          ],
+          methods_text: "Both models were compared.",
+        },
         tables: { comparisons: table([{ similarity_spearman_rsa: 0.82, neighbor_overlap: 0.64 }]) },
         related: [
           {
@@ -114,15 +135,16 @@ describe("RepresentationComparisonViewer", () => {
     } as unknown as ObjectDetailResponse;
     render(<ObjectViewer detail={detail} onOpenObject={vi.fn()} />);
     expect(
-      screen.getByRole("heading", { name: "What this comparison suggests" }),
+      screen.getByRole("heading", {
+        name: "The two models organise these texts in much the same way.",
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Global geometry showed strong agreement.")).toBeInTheDocument();
+    expect(screen.getByText("Broadly alike")).toHaveClass("on");
+    // A neighbour with the same wording is named as such rather than repeated.
+    expect(screen.getByText("Another response with identical wording")).toBeInTheDocument();
     expect(screen.getByText("No independent-pair p-values are reported.")).not.toBeVisible();
-    fireEvent.click(screen.getByText("All metrics and checks"));
-    expect(screen.getByText("No independent-pair p-values are reported.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Complete comparison metrics" }),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Full record: both maps aligned/));
+    expect(screen.getByText("No independent-pair p-values are reported.")).toBeVisible();
   });
 });
 
@@ -216,13 +238,13 @@ describe("ModelingResultViewer", () => {
     }) as unknown as ObjectDetailResponse;
 
   it("reads top to bottom: answer with folded methods, evidence, how it was tested, record", () => {
-    render(
+    const { container } = render(
       <ObjectViewer
         detail={outcomeDetail("prediction:1", "Experiment · score")}
         onOpenObject={vi.fn()}
       />,
     );
-    const page = document.querySelector(".model-story") as HTMLElement;
+    const page = container.querySelector(".model-story") as HTMLElement;
     const text = page.textContent ?? "";
     const order = [
       "Text predicted score better than chance.",
@@ -235,8 +257,8 @@ describe("ModelingResultViewer", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(screen.getByText(/0 of 3 runs/)).toBeInTheDocument();
     expect(screen.getByText(/We used ridge regression/)).toBeInTheDocument();
-    expect(document.querySelector("details.model-record")).not.toHaveAttribute("open");
-    expect(document.querySelector("details.model-methods")).not.toHaveAttribute("open");
+    expect(container.querySelector("details.model-record")).not.toHaveAttribute("open");
+    expect(container.querySelector("details.model-methods")).not.toHaveAttribute("open");
   });
 
   it("switches between an experiment's outcomes in place", async () => {

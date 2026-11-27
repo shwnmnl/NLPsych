@@ -17,7 +17,12 @@ export interface SizeSearchRow {
  * middle of a consistent range sits away from the edges where the solution starts to change.
  */
 export function chooseTopicSize(rows: SizeSearchRow[]): { size: number; reason: string } | null {
-  const usable = rows.filter((row) => Number.isFinite(row.seed_agreement));
+  // A size that finds fewer than two topics, or leaves most responses out, is never a solution,
+  // however consistent it is (no topics at all agree perfectly across seeds).
+  const usable = rows.filter(
+    (row) =>
+      Number.isFinite(row.seed_agreement) && row.topics_min >= 2 && row.unassigned_fraction <= 0.5,
+  );
   if (!usable.length) return null;
   const best = Math.max(...usable.map((row) => row.seed_agreement));
   const agreeing = usable.filter((row) => row.seed_agreement >= best - 0.02);

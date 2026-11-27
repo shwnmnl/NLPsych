@@ -469,6 +469,10 @@ class LanguageModelCatalogResponse(ContractModel):
     network_used: Literal[False] = False
 
 
+class LanguageModelLookupRequest(ContractModel):
+    reference: str = Field(min_length=3, max_length=300)
+
+
 class LanguageModelDownloadRequest(ContractModel):
     model_id: str = Field(min_length=1, max_length=300)
     accept_download: Literal[True]

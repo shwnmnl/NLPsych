@@ -152,9 +152,9 @@ export function StructureWorkspace({
           <span className="badge">Read-only</span>
         </header>
         <div className="inline-note">
-          These topics were fitted by NLPsych’s BERTopic workflow (UMAP, HDBSCAN, c-TF-IDF) on
-          synthetic texts with idealized features. They show what the software produces, not
-          empirical findings.
+          These topics were fitted by NLPsych’s BERTopic workflow (UMAP, HDBSCAN, c-TF-IDF) on real
+          MiniLM embeddings of synthetic texts. They show what the software produces, not empirical
+          findings.
         </div>
         {busy === "result" && (
           <div className="operation-status" role="status">

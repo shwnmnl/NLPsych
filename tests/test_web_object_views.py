@@ -261,9 +261,40 @@ def test_topic_solutions_read_answer_first_with_their_checks_attached():
     solution = next(item for item in project.analyses.values() if item.analysis_type == "structure")
     story = service.object_detail(solution.id).view.story
     assert story["headline"].startswith("The 48 responses fall into three topics")
-    assert story["stability"]["stable"] == 3
-    assert story["search"]["same_sizes"] == [2, 4, 5, 8, 10]
+    # The example's real embeddings give topics that only partly survive refits; the answer
+    # must say so rather than call them stable.
+    assert story["stability"]["runs"] == 3
+    assert story["verdict"] == ("ready" if story["stability"]["stable"] == 3 else "check")
+    assert story["search"]["fitted_size"] in story["search"]["same_sizes"]
     assert story["topics"][0]["quotes"]
+    assert "gives" in story["search"]["text"] or "give" in story["search"]["text"]
     assert "BERTopic" in story["methods_text"]
     view = service.object_detail(solution.id).view
     assert "annotations" in view.tables  # researcher names still reach the page
+
+
+def test_text_representations_and_model_comparisons_read_answer_first():
+    from nlpsych_web.service import WebProjectService
+
+    service = WebProjectService.prepared_demo()
+    project = service._require_project()
+    story = service.object_detail("representation-synthetic-v1").view.story
+    assert story["headline"] == "All 48 texts were turned into embeddings, and nothing was cut."
+    assert story["model_id"] == "sentence-transformers/all-MiniLM-L6-v2"
+    assert story["dimensions"] == 384
+    assert story["group_check"]["within"] > story["group_check"]["across"]
+    first = story["picks"][0]
+    assert len(first["neighbours"]) == 3
+    assert (
+        service.representation_neighbours("representation-synthetic-v1", first["id"])
+        == (first["neighbours"])
+    )
+    comparison = next(
+        item
+        for item in project.analyses.values()
+        if item.analysis_type == "representation_comparison"
+    )
+    compared = service.object_detail(comparison.id).view.story
+    assert compared["names"] == ["MiniLM L6", "MPNet"]
+    assert 0 < compared["agreement"] <= 1
+    assert "representational similarity analysis" in compared["methods_text"]

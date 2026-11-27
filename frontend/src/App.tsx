@@ -1115,6 +1115,10 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     sessionStorage.setItem(`nlpsych-language-compare-seed:${projectInstanceId}`, id);
     openActivity("language");
   }
+  function predictFrom(id: string) {
+    sessionStorage.setItem(`nlpsych-modeling-seed:${projectInstanceId}`, id);
+    openActivity("modeling");
+  }
   function openStructureFrom(id: string, mode?: "compare" | "stability") {
     sessionStorage.setItem(
       `nlpsych-structure-seed:${projectInstanceId}`,
@@ -1331,6 +1335,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
           onOpenObject={openObject}
           onSelectContext={selectContextObject}
           onCompareRepresentation={compareRepresentation}
+          onPredictFrom={predictFrom}
           onOpenStructure={openStructureFrom}
           onAddToReport={addToReport}
         />
