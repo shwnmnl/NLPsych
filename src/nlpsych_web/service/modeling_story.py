@@ -164,7 +164,8 @@ def _predictors(project, definition: dict[str, Any]) -> str:
         if saved is None:
             parts.append("text embeddings")
             continue
-        model = saved.result.settings.get("model") or saved.result.settings.get("model_name")
+        settings = saved.result.settings
+        model = settings.get("model_id") or settings.get("model") or settings.get("model_name")
         source = _join(list(saved.result.inputs)) or "the text"
         parts.append(
             f"embeddings of {source}" + (f" from {model}" if model else f" ({saved.name})")
@@ -697,7 +698,7 @@ def methods_paragraph(project, saved, permutation, paired, validation) -> str:
     else:
         sentences.append(
             f"Performance was estimated with {k}-fold cross-validation{repeated} "
-            f"(N = {validation['n_total']})."
+            f"(N = {validation['n_total']:,})."
         )
     if validation["group"]:
         sentences.append(
