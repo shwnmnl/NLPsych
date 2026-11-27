@@ -300,7 +300,14 @@ def report_draft(service, project, analysis_ids: list[str]) -> dict[str, Any]:
     unreplayable = [
         saved.name
         for saved in selected
-        if replay_capability(saved.result)["status"] == "unsupported"
+        if any(
+            replay_capability(item.result)["status"] == "unsupported"
+            for item in (
+                _children(project, saved)
+                if saved.analysis_type == "prediction_experiment"
+                else [saved]
+            )
+        )
     ]
     share_checks = [
         {
