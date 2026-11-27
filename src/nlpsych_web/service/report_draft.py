@@ -351,7 +351,7 @@ def _md_table(table: dict[str, Any]) -> str:
 def draft_markdown(title: str, draft: dict[str, Any], note: str = "") -> str:
     """The paper draft as Markdown: summary, methods, results with tables, robustness."""
     out = [f"# {title}", "## Summary", *[f"- {line}" for line in draft["summary"]]]
-    out += ["## Methods", *draft["methods"], "## Results"]
+    out += ["## Results"]
     for number_, question in enumerate(draft["questions"], start=1):
         out += [f"### {question['name']}", *question["results"]]
         if question["table"]["rows"]:
@@ -362,6 +362,7 @@ def draft_markdown(title: str, draft: dict[str, Any], note: str = "") -> str:
     checks = [check for question in draft["questions"] for check in question["checks"]]
     if checks:
         out += ["## Robustness", *[f"- {check}" for check in checks]]
+    out += ["## Methods", *draft["methods"]]
     if note:
         out += ["## Notes", note]
     out.append(
@@ -394,8 +395,7 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
         ".foot{color:#667;font:13px system-ui,sans-serif}@media print{body{margin:0}}</style></head><body>",
         f"<h1>{escape(title)}</h1><h2>Summary</h2><ul>"
         + "".join(f"<li>{escape(line)}</li>" for line in draft["summary"])
-        + "</ul><h2>Methods</h2>"
-        + "".join(f"<p>{escape(p)}</p>" for p in draft["methods"])
+        + "</ul>"
         + "<h2>Results</h2>",
     ]
     for number_, question in enumerate(draft["questions"], start=1):
@@ -434,6 +434,7 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
         parts.append(
             "<h2>Robustness</h2><ul>" + "".join(f"<li>{escape(c)}</li>" for c in checks) + "</ul>"
         )
+    parts.append("<h2>Methods</h2>" + "".join(f"<p>{escape(p)}</p>" for p in draft["methods"]))
     if note:
         parts.append(f"<h2>Notes</h2><p>{escape(note)}</p>")
     parts.append(

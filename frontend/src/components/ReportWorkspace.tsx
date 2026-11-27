@@ -373,7 +373,7 @@ export function ReportWorkspace({
       <div className="workflow-head">
         <div>
           <p className="eyebrow">Report</p>
-          <h2 id="report-workspace-title">Build a report</h2>
+          <h2 id="report-workspace-title">{report ? report.name : "Build a report"}</h2>
           <p>
             Methods, results and figures are written from the saved analyses. Your own notes are
             marked as yours.
@@ -394,7 +394,11 @@ export function ReportWorkspace({
           {status}
         </div>
       )}
-      {!report ? (
+      {!report && reportId ? (
+        <div className="card report-loading" role="status">
+          Loading the report…
+        </div>
+      ) : !report ? (
         <div className="card report-create">
           <label>
             Report name
@@ -458,29 +462,6 @@ export function ReportWorkspace({
       ) : (
         <>
           <div className="report-layout">
-            {report.draft && (
-              <nav className="card report-rail" aria-label="Outline">
-                <p className="overline">Outline</p>
-                <a href="#report-summary">Summary</a>
-                <a href="#report-methods">Methods</a>
-                {report.draft.questions.map((question) => (
-                  <a key={question.id} href={`#q-${question.id}`}>
-                    {question.name}
-                    {question.check_ids.length > 0 && (
-                      <small>
-                        {" "}
-                        + {question.check_ids.length} robustness check
-                        {question.check_ids.length > 1 ? "s" : ""}
-                      </small>
-                    )}
-                  </a>
-                ))}
-                <p className="muted small">
-                  Results that ask the same question under different validation are grouped; the
-                  first you picked is the main result.
-                </p>
-              </nav>
-            )}
             <div className="report-main">
               {report.draft && report.draft.questions.length + report.draft.summary.length > 0 && (
                 <ReportDraftView draft={report.draft} />
@@ -668,9 +649,8 @@ export function ReportWorkspace({
                 </details>
               </div>
             </div>
-            <section className="card disclosure-card report-export">
-              <p className="overline">Export</p>
-              <h3>What leaves the app</h3>
+            <section className="model-tested report-export">
+              <h2>Export and share</h2>
               {report.draft?.share_checks && (
                 <ul className="share-checks" aria-label="Before you share">
                   {report.draft.share_checks.map((check) => (
@@ -749,57 +729,60 @@ export function ReportWorkspace({
 const Plot = createPlotlyComponent(Plotly);
 
 function ReportDraftView({ draft }: { draft: ReportDraft }) {
+  const [headline, ...rest] = draft.summary;
   return (
-    <section className="card report-draft" aria-label="Paper draft">
-      {draft.summary.length > 0 && (
-        <div className="model-answer-card supported" id="report-summary">
+    <div className="report-draft">
+      {headline && (
+        <section className="model-answer-card supported" aria-label="Summary">
           <p className="overline">Summary</p>
-          <ul>
-            {draft.summary.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </div>
+          <h2>{headline}</h2>
+          {rest.length > 0 && (
+            <ul className="report-summary-list">
+              {rest.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
-      <article className="report-paper">
-        <h3 id="report-methods">Methods</h3>
-        {draft.methods.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-        <h3>Results</h3>
+      <section className="model-tested">
+        <h2>Results</h2>
         {draft.questions.map((question, index) => (
-          <section key={question.id} id={`q-${question.id}`}>
-            <h4>{question.name}</h4>
+          <div key={question.id} className="report-question">
+            <h3>{question.name}</h3>
             {question.results.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
-            {question.gains && question.gains.length > 0 && (
-              <figure className="report-figure">
-                <div className="report-figure-panels">
-                  {question.gains.map((gain) => (
+            {((question.gains?.length ?? 0) > 0 || (question.figures?.length ?? 0) > 0) && (
+              <div className="model-chart-grid">
+                {question.gains?.map((gain) => (
+                  <section key={`gain-${gain.outcome}`} className="model-chart-card">
+                    <div className="model-card-head">
+                      <h3>
+                        Gain over {gain.reference} · {gain.outcome}
+                      </h3>
+                    </div>
                     <Plot
-                      key={gain.outcome}
                       data={
                         [
                           {
                             type: "histogram",
                             x: gain.null,
                             nbinsx: 30,
-                            marker: { color: "#9aa0b4" },
+                            marker: { color: "#aab0c4" },
+                            hovertemplate: "%{y} permutations<extra></extra>",
                           },
                         ] as never
                       }
                       layout={
                         {
-                          title: {
-                            text: `${gain.outcome}: observed gain ${gain.observed.toFixed(3)}`,
-                            font: { size: 13 },
-                          },
-                          height: 240,
-                          margin: { l: 44, r: 12, t: 34, b: 44 },
+                          autosize: true,
+                          height: 230,
+                          margin: { l: 48, r: 12, t: 8, b: 44 },
                           showlegend: false,
                           xaxis: {
-                            title: { text: `Gain in ${gain.metric_label} over ${gain.reference}` },
+                            title: { text: `Gain in ${gain.metric_label}` },
+                            zeroline: false,
                           },
                           yaxis: { title: { text: "Permutations" } },
                           shapes: [
@@ -813,49 +796,57 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
                               line: { color: "#1f7a61", width: 3 },
                             },
                           ],
+                          annotations: [
+                            {
+                              x: gain.observed,
+                              yref: "paper",
+                              y: 1,
+                              text: `Observed ${gain.observed.toFixed(3)}`,
+                              showarrow: false,
+                              xanchor: "right",
+                              xshift: -6,
+                              yanchor: "top",
+                              font: { color: "#1f7a61", size: 12 },
+                            },
+                          ],
                         } as never
                       }
                       config={{ displaylogo: false, responsive: true } as never}
                       useResizeHandler
-                      style={{ width: "100%", height: 240 }}
+                      className="model-chart"
+                      style={{ width: "100%", height: 230 }}
                     />
-                  ))}
-                </div>
-                <figcaption>
-                  Observed gain (green) against {question.gains[0].null.length} gains with the added
-                  predictors&apos; contribution removed by permutation (Freedman–Lane).
-                </figcaption>
-              </figure>
-            )}
-            {question.figures && question.figures.length > 0 && (
-              <figure className="report-figure">
-                <div className="report-figure-panels">
-                  {question.figures.map((panel) => (
+                    <p>
+                      Observed gain (green) against {gain.null.length} permutations with the added
+                      predictors&apos; contribution removed (Freedman–Lane).
+                    </p>
+                  </section>
+                ))}
+                {question.figures?.map((panel) => (
+                  <section key={`fit-${panel.outcome}`} className="model-chart-card">
+                    <div className="model-card-head">
+                      <h3>Observed vs predicted · {panel.outcome}</h3>
+                    </div>
                     <Plot
-                      key={panel.outcome}
                       data={panel.figure.data as never}
                       layout={
                         {
                           ...panel.figure.layout,
+                          title: undefined,
                           autosize: true,
-                          height: 300,
-                          margin: { l: 50, r: 16, t: 36, b: 44 },
+                          height: 260,
+                          margin: { l: 48, r: 12, t: 8, b: 44 },
                         } as never
                       }
                       config={{ displaylogo: false, responsive: true } as never}
                       useResizeHandler
-                      style={{ width: "100%", height: 300 }}
+                      className="model-chart"
+                      style={{ width: "100%", height: 260 }}
                     />
-                  ))}
-                </div>
-                <figcaption>
-                  Figure {index + 1}. Observed and cross-validated predicted values
-                  {question.figures.length > 1
-                    ? `: ${question.figures.map((panel, i) => `${"ABCDEFGH"[i]}, ${panel.outcome}`).join("; ")}`
-                    : ""}
-                  . Edit or combine panels in Figure Studio.
-                </figcaption>
-              </figure>
+                    <p>Each point is one observation&apos;s cross-validated prediction.</p>
+                  </section>
+                ))}
+              </div>
             )}
             {question.table.rows.length > 0 && (
               <div className="table-wrap">
@@ -882,23 +873,31 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
                 </table>
               </div>
             )}
-          </section>
+          </div>
         ))}
-        {draft.questions.some((question) => question.checks.length) && (
-          <>
-            <h3>Robustness</h3>
-            <ul>
-              {draft.questions.flatMap((question) =>
-                question.checks.map((check) => <li key={check}>{check}</li>),
-              )}
-            </ul>
-          </>
-        )}
+      </section>
+      {draft.questions.some((question) => question.checks.length) && (
+        <section className="model-tested">
+          <h2>Robustness</h2>
+          <ul className="report-checks">
+            {draft.questions.flatMap((question) =>
+              question.checks.map((check) => <li key={check}>{check}</li>),
+            )}
+          </ul>
+        </section>
+      )}
+      <section className="model-tested">
+        <h2>Methods</h2>
+        {draft.methods.map((paragraph) => (
+          <p key={paragraph} className="report-methods">
+            {paragraph}
+          </p>
+        ))}
         <p className="muted small">
-          Written from your saved results by fixed templates. NLPsych adds no interpretation; edit
-          the exported draft to write your discussion.
+          Written from your saved results by fixed templates. NLPsych adds no interpretation; write
+          your discussion in the exported draft.
         </p>
-      </article>
-    </section>
+      </section>
+    </div>
   );
 }

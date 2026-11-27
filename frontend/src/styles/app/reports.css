@@ -166,106 +166,76 @@
   margin: 0;
 }
 
-/* Paper draft: the summary card, then text that reads like the manuscript it will become. */
-.report-draft {
+/* Saved report: one column like the result pages. Order: draft, export, supplement. */
+.report-layout {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 24px;
+  min-width: 0;
 }
-.report-draft .model-answer-card ul {
+.report-main {
+  display: contents;
+}
+.report-draft {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.report-export {
+  order: 2;
+}
+.report-layout .report-builder-grid {
+  order: 3;
+}
+.report-summary-list {
   margin: 0;
   padding-left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
-.report-paper {
-  max-width: 76ch;
-  font-family: "Source Serif 4", Georgia, serif;
-  font-size: 16.5px;
-  line-height: 1.7;
+.report-question {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
-.report-paper h3,
-.report-paper h4 {
-  font-family: var(--font-ui, system-ui, sans-serif);
+.report-question + .report-question {
+  border-top: 1px solid var(--line, #e2e4ee);
+  padding-top: 20px;
 }
-.report-paper h3 {
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted, #5f6478);
-  margin: 22px 0 6px;
+.report-question h3 {
+  margin: 0;
+  font-size: 16px;
 }
-.report-paper caption {
+.report-question p,
+.report-methods {
+  margin: 0;
+  max-width: 82ch;
+  line-height: 1.65;
+}
+.report-question caption {
   text-align: left;
   font-weight: 600;
   padding-bottom: 6px;
 }
-
-/* Three columns as in the mockup: outline · manuscript · export. */
-.report-layout {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 290px;
-  gap: 18px;
-  align-items: start;
+.report-question table {
+  font-variant-numeric: tabular-nums;
 }
-@media (max-width: 1150px) {
-  .report-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.report-main {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-.report-rail,
-.report-export {
-  position: sticky;
-  top: 12px;
+.report-checks {
+  margin: 0;
+  padding-left: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0;
-}
-.report-rail a {
-  padding: 6px 8px;
-  border-radius: 8px;
-  color: inherit;
-  text-decoration: none;
-  font-size: 14px;
-}
-.report-rail a:hover {
-  background: var(--surface-subtle, rgba(79, 87, 214, 0.08));
-}
-.report-rail small {
-  display: block;
-  color: var(--muted, #5f6478);
+  max-width: 82ch;
+  line-height: 1.6;
 }
 .report-export .button-row {
-  flex-direction: column;
-  align-items: stretch;
+  flex-wrap: wrap;
 }
-.report-figure {
-  margin: 12px 0 18px;
-  font-family: var(--font-ui, system-ui, sans-serif);
-}
-.report-figure-panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-.report-figure figcaption {
-  font-size: 13px;
-  color: var(--muted, #5f6478);
-  margin-top: 6px;
-}
-.report-paper table {
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-variant-numeric: tabular-nums;
-}
-
 .share-checks {
   list-style: none;
   margin: 0;
@@ -273,17 +243,34 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .share-checks li::before {
   font-weight: 700;
-  margin-right: 6px;
+  margin-right: 8px;
 }
 .share-checks li.ok::before {
   content: "✓";
-  color: #1f7a61;
+  color: var(--success, #1f7a61);
 }
 .share-checks li.warn::before {
   content: "!";
-  color: #9a5b00;
+  color: var(--warning, #9a5b00);
+}
+.report-source-list .check-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.report-source-list .check-row input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 3px;
+}
+.report-question .table-wrap {
+  height: auto;
+  min-height: 0;
+  max-height: none;
 }
