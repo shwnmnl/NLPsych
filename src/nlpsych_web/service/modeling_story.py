@@ -65,6 +65,13 @@ PAIRED_TESTS = {
     "paired_test_observation_squared_loss_t_test": "a paired t-test on squared test-set errors",
     "corrected_repeated_kfold": "a corrected repeated cross-validation t-test (Nadeau and Bengio)",
     "exact_mcnemar": "an exact McNemar test on test-set errors",
+    "freedman_lane_group_level": (
+        "a permutation test of what the added predictors contribute (Freedman and Lane), "
+        "permuting whole groups"
+    ),
+    "freedman_lane_unrestricted": (
+        "a permutation test of what the added predictors contribute (Freedman and Lane)"
+    ),
 }
 
 
@@ -115,8 +122,43 @@ def _join(items: list[str]) -> str:
     return ", ".join(items[:-1]) + (", and " if len(items) > 2 else " and ") + items[-1]
 
 
+def variable_label(project, name: str) -> str:
+    """A readable name for a variable: 'word count of essay' rather than 'essay__word_count'."""
+    from nlpsych.data.linguistics import METRIC_CATALOG
+    from nlpsych.data.workspace import TEXT_COUNT_CATALOG
+
+    variable = getattr(project, "derived_variables", {}).get(name) if project is not None else None
+    if variable is None or variable.kind not in {"linguistic", "text_count"}:
+        return name
+    definition = variable.definition if isinstance(variable.definition, dict) else {}
+    source = str(definition.get("source_column") or (variable.inputs[0] if variable.inputs else ""))
+    metric = str(
+        definition.get("metric") or definition.get("operation") or name.rsplit("__", 1)[-1]
+    )
+    if metric in TEXT_COUNT_CATALOG:
+        label = TEXT_COUNT_CATALOG[metric][0]
+    elif metric in METRIC_CATALOG:
+        label = METRIC_CATALOG[metric][1]
+    else:
+        return name
+    return f"{label.lower()} of {source}" if source else label.lower()
+
+
+def _group_count(project, result) -> int | None:
+    """How many groups the predicted rows came from, when folds kept groups together."""
+    group = result.settings.get("group")
+    frame = getattr(project, "dataset", None)
+    if not group or frame is None or group not in frame:
+        return None
+    predictions = result.tables.get("predictions")
+    if predictions is not None and "row_position" in predictions:
+        rows = pd.unique(predictions["row_position"].astype(int))
+        return int(frame.iloc[rows][group].nunique())
+    return int(frame[group].nunique())
+
+
 def _predictors(project, definition: dict[str, Any]) -> str:
-    parts = list(definition.get("variables", ()))
+    parts = [variable_label(project, name) for name in definition.get("variables", ())]
     for identifier in definition.get("representations", ()):
         saved = project.analyses.get(identifier) if project is not None else None
         if saved is None:
@@ -130,7 +172,7 @@ def _predictors(project, definition: dict[str, Any]) -> str:
     return _join(parts) or "the selected predictors"
 
 
-def _validation(result) -> dict[str, Any]:
+def _validation(result, project=None) -> dict[str, Any]:
     settings = result.settings
     cv = settings.get("cv", {})
     tables = result.tables
@@ -157,7 +199,8 @@ def _validation(result) -> dict[str, Any]:
             }
             for _, row in first.iterrows()
         ]
-    who = f"groups of {group}" if group else "participants"
+    n_groups = _group_count(project, result) if group else None
+    who = "observations" if group else "participants"
     if holdout:
         n_test = int(results.get("n_test", 0) or 0)
         n_dev = int(results.get("n_development", n_total - n_test) or 0)
@@ -170,10 +213,11 @@ def _validation(result) -> dict[str, Any]:
         )
     else:
         n_dev, n_test = n_total, 0
+        source = f" (from {n_groups:,} {group} groups)" if n_groups else ""
         text = (
-            f"The {n_total} {who} were split into {k} parts. Each part took one turn as the test "
-            "set while the model was fitted on the rest, so every prediction was made for someone "
-            "the model had not seen."
+            f"The {n_total:,} {who}{source} were split into {k} parts. Each part took one turn as "
+            "the test set while the model was fitted on the rest, so every prediction was made for "
+            f"{'a ' + group if group else 'someone'} the model had not seen."
             + (
                 f" The whole procedure was repeated {repeats} times with different random splits."
                 if repeats > 1
@@ -189,6 +233,7 @@ def _validation(result) -> dict[str, Any]:
         text += f" All rows from the same {group} were kept in the same part."
     return {
         "kind": "holdout" if holdout else "cv",
+        "n_groups": n_groups,
         "n_total": n_total,
         "n_development": n_dev,
         "n_test": n_test,
@@ -343,6 +388,54 @@ def _permutation(result, model: str, outcome: str) -> dict[str, Any] | None:
     }
 
 
+def _added_value(result, reference: str, candidate: str) -> dict[str, Any] | None:
+    """The Freedman–Lane test of what the candidate adds, used when folds keep groups together."""
+    tables = result.tables
+    inference = tables.get("inference")
+    pairs = tables.get("paired_comparisons")
+    if inference is None or pairs is None or "scheme" not in inference:
+        return None
+    rows = inference.loc[inference["scheme"].astype(str).str.startswith("freedman_lane")]
+    match = pairs.loc[pairs["reference"].eq(reference) & pairs["comparison"].eq(candidate)]
+    if not len(rows) or not len(match):
+        return None
+    row = rows.iloc[0]
+    metric = str(row["metric"])
+    difference = float(match["mean_difference"].iloc[0])
+    lower_better = metric in LOWER_IS_BETTER
+    better = (difference < 0) if lower_better else (difference > 0)
+    p = float(row["p_value"])
+    value = row.get("p_adjusted_family", p)
+    adjusted = float(value) if value is not None and pd.notna(value) else p
+    test = PAIRED_TESTS.get(str(row["scheme"]), "a permutation test of the added predictors")
+    word = ("lower" if better else "higher") if lower_better else ("higher" if better else "lower")
+    scores = tables.get("incremental_permutation_scores")
+    null = [float(v) for v in scores["gain"]] if scores is not None and "gain" in scores else []
+    observed = float(row["observed"])
+    return {
+        "metric": metric,
+        "metric_label": metric_name(metric),
+        "difference": difference,
+        "observed": observed,
+        "null": null,
+        "as_good": int(sum(value >= observed for value in null)),
+        "lower": None,
+        "upper": None,
+        "favours_candidate": better,
+        "interval_excludes_zero": False,
+        "p": p,
+        "p_adjusted": adjusted,
+        "test": test,
+        "runs": int(row.get("permutations", 0) or 0),
+        "added_value": True,
+        "text": (
+            f"With {candidate}, {metric_name(metric)} was {word} by {number(abs(difference))}. "
+            f"Tested with {test} ({int(row.get('permutations', 0) or 0)} permutations): "
+            f"{p_text(adjusted)}."
+        ),
+    }
+
+
 def _paired(result, reference: str, candidate: str) -> dict[str, Any] | None:
     tables = result.tables
     interval = tables.get("paired_conditional_intervals")
@@ -358,7 +451,7 @@ def _paired(result, reference: str, candidate: str) -> dict[str, Any] | None:
         difference = float(record["mean_difference"])
         method = "a corrected repeated cross-validation t interval"
     if record is None:
-        return None
+        return _added_value(result, reference, candidate)
     metric = str(record["metric"])
     lower, upper = float(record["lower"]), float(record["upper"])
     inference = tables.get("inference")
@@ -483,9 +576,13 @@ def prediction_story(project, saved) -> dict[str, Any]:
     if test_p is not None:
         facts.append(
             {
-                "label": "Paired test"
-                if paired and paired["p"] is not None
-                else "Permutation test",
+                "label": (
+                    f"Beyond {reference}"
+                    if paired and paired.get("added_value")
+                    else "Paired test"
+                    if paired and paired["p"] is not None
+                    else "Permutation test"
+                ),
                 "value": p_text(test_p),
                 "note": (
                     "adjusted for multiple tests"
@@ -496,7 +593,12 @@ def prediction_story(project, saved) -> dict[str, Any]:
                 ),
             }
         )
-    facts.append({"label": "People", "value": str(n), "note": None})
+    n_groups = _group_count(project, result)
+    facts.append(
+        {"label": "Observations", "value": f"{n:,}", "note": f"from {n_groups:,} groups"}
+        if n_groups
+        else {"label": "People", "value": f"{n:,}", "note": None}
+    )
 
     if paired is not None:
         supported = paired["favours_candidate"] and (
@@ -534,7 +636,7 @@ def prediction_story(project, saved) -> dict[str, Any]:
         )
         detail = "No significance test was requested, so this is a description, not a test."
 
-    validation = _validation(result)
+    validation = _validation(result, project)
     compare_models = [model for model in (reference, candidate) if model] or [candidate]
     return {
         "outcome": outcome,
@@ -600,7 +702,8 @@ def methods_paragraph(project, saved, permutation, paired, validation) -> str:
     if validation["group"]:
         sentences.append(
             f"Folds were formed so that all observations from the same {validation['group']} "
-            "stayed together."
+            + (f"({validation['n_groups']:,} groups) " if validation.get("n_groups") else "")
+            + "stayed together."
         )
     if validation["inner_folds"]:
         grid = settings.get("resolved_search_space", {})
@@ -639,7 +742,22 @@ def methods_paragraph(project, saved, permutation, paired, validation) -> str:
                 f"P-values were adjusted across the outcomes tested with the "
                 f"{str(correction).capitalize()} method."
             )
-    if paired is not None:
+    if paired is not None and paired.get("added_value"):
+        reference_name = _predictors(project, definitions.get(pair[0], {})) if pair else ""
+        sentences.append(
+            f"Whether the added predictors improved prediction beyond {reference_name} was "
+            f"tested with a Freedman–Lane permutation test: residuals from a model of {outcome} "
+            f"on {reference_name} were permuted ({paired['runs']} permutations"
+            + (f", exchanging whole {validation['group']} blocks" if validation["group"] else "")
+            + "), added back to its fitted values, and both predictor sets were cross-validated "
+            "on every permuted outcome; the observed gain was compared with this distribution."
+        )
+        if paired["p_adjusted"] is not None and abs(paired["p_adjusted"] - paired["p"]) > 1e-12:
+            sentences.append(
+                f"These p-values were adjusted across outcomes with the "
+                f"{str(settings.get('correction') or 'Holm').capitalize()} method."
+            )
+    elif paired is not None:
         sentences.append(
             f"The difference between predictor sets was summarized with a 95% interval and "
             f"tested with {paired['test'] or 'a paired test'}."

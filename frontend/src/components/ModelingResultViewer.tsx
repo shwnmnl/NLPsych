@@ -283,7 +283,12 @@ function PermutationChart({
   );
 }
 
-function PairedChart({ paired }: { paired: NonNullable<ModelingStory["paired"]> }) {
+function PairedChart({ paired: given }: { paired: NonNullable<ModelingStory["paired"]> }) {
+  const paired = {
+    ...given,
+    lower: given.lower ?? given.difference,
+    upper: given.upper ?? given.difference,
+  };
   const reach = Math.max(Math.abs(paired.lower), Math.abs(paired.upper), 1e-9) * 1.25;
   return (
     <Plot
@@ -585,7 +590,25 @@ function OutcomeBody({
               title={`Does ${story.candidate} beat ${story.reference}?`}
               caption={story.paired.text}
             >
-              <PairedChart paired={story.paired} />
+              {story.paired.added_value && story.paired.null?.length ? (
+                <PermutationChart
+                  test={{
+                    metric: story.paired.metric,
+                    metric_label: `Gain in ${story.paired.metric_label} over ${story.reference}`,
+                    observed: story.paired.observed ?? story.paired.difference,
+                    null: story.paired.null,
+                    as_good: story.paired.as_good ?? 0,
+                    runs: story.paired.runs ?? story.paired.null.length,
+                    p: story.paired.p ?? 1,
+                    p_adjusted: story.paired.p_adjusted ?? story.paired.p ?? 1,
+                    lower_is_better: false,
+                    text: story.paired.text,
+                  }}
+                  height={story.permutation ? 230 : 300}
+                />
+              ) : (
+                <PairedChart paired={story.paired} />
+              )}
             </ChartCard>
           )}
           {story.permutation && (

@@ -561,28 +561,29 @@ def _permutation_null(blocks, permuted, task, cv, model, groups):
 
 
 def _ridge_spectrum(matrix):
-    """Centre a training matrix and return (mean, eigenvalues, basis) of its smaller Gram form.
+    """Centre a training matrix X and return (mean, eigenvalues λ, feature directions V).
 
-    With centred training rows X = training_rows - mean, the ridge fit for penalty alpha is
-    basis_of(new rows) · diag(1 / (eigenvalues + alpha)) · basisᵀ y, where basis = X V for the
-    eigenvectors V of XᵀX (or, equivalently, built from XXᵀ when there are more columns than rows).
+    V holds orthonormal eigenvectors of XᵀX for its nonzero eigenvalues λ, so that with the
+    training basis B = X V the ridge prediction for new rows is
+    (new − mean) V · diag(1 / (λ + alpha)) · Bᵀ y. When there are more columns than rows, V is
+    built from the smaller XXᵀ = U diag(λ) Uᵀ as V = Xᵀ U diag(λ^-1/2); directions with zero
+    eigenvalue add nothing to a ridge fit and are dropped.
     """
     mean = matrix.mean(axis=0)
     centred = matrix - mean
     if centred.shape[1] <= centred.shape[0]:
         values, vectors = np.linalg.eigh(centred.T @ centred)
-        return mean, np.clip(values, 0, None), vectors, None
+        return mean, np.clip(values, 0, None), vectors
     values, vectors = np.linalg.eigh(centred @ centred.T)
-    return mean, np.clip(values, 0, None), None, (centred, vectors)
+    keep = values > max(values.max(), 0) * 1e-12
+    values, vectors = values[keep], vectors[:, keep]
+    return mean, values, (centred.T @ vectors) / np.sqrt(values)
 
 
 def _ridge_basis(spectrum):
-    """A function mapping rows to the basis of a spectrum from _ridge_spectrum."""
-    mean, _, feature_vectors, row_form = spectrum
-    if feature_vectors is not None:
-        return lambda frame: (frame - mean) @ feature_vectors
-    centred, vectors = row_form
-    return lambda frame: (frame - mean) @ (centred.T @ vectors)
+    """A function mapping rows to their coordinates on a spectrum's feature directions."""
+    mean, _, directions = spectrum
+    return lambda frame: (frame - mean) @ directions
 
 
 def _ridge_path_predictions(train_matrix, new_matrix, targets, alphas):
@@ -735,6 +736,104 @@ def _run_permutations(blocks, permuted_outcomes, task, cv, model, groups, *, fas
         return [_permutation_null(blocks, y, task, cv, model, groups) for y in permuted_outcomes]
     return Parallel(n_jobs=-1, inner_max_num_threads=1)(
         delayed(_permutation_null)(blocks, y, task, cv, model, groups) for y in permuted_outcomes
+    )
+
+
+def _incremental_permutation_unavailable(blocks, reference, comparison, task) -> str:
+    """Why the incremental permutation test cannot run for this pair, or '' when it can."""
+    if task != "regression":
+        return (
+            "The test of whether one predictor set adds to another permutes residuals, which "
+            "needs a continuous outcome."
+        )
+    if not set(blocks[reference].columns) <= set(blocks[comparison].columns):
+        return (
+            f"{comparison} does not contain all of {reference}'s predictors, so whether it adds "
+            "to them cannot be tested; the two sets' scores are compared descriptively."
+        )
+    return ""
+
+
+def _incremental_permutation(
+    blocks,
+    y,
+    reference,
+    comparison,
+    *,
+    task,
+    cv,
+    model,
+    groups,
+    n_permutations,
+    scheme,
+    permutation_blocks,
+    metric,
+    observed_first_repeat,
+):
+    """Freedman–Lane permutation test of whether `comparison` predicts beyond `reference`.
+
+    The reference predictors (nested in the comparison set) are fitted to all rows; their
+    residuals are permuted under the declared scheme (whole groups for repeated measures) and
+    added back to the fitted values. Under the null that the extra predictors add nothing, these
+    outcomes keep the reference predictors' relationship with the outcome while breaking any
+    further one. Both sets are rerun with the full cross-validation pipeline on every permuted
+    outcome; the statistic is the first CV repeat's score difference, as for the chance test.
+    """
+    X = blocks[reference]
+    reduced = _tuned_estimator(
+        X, y, task, cv, model, cv.seed, groups, inner_seed=cv.seed + 2000
+    ).fit(X, y)
+    fitted = reduced.predict(X)
+    residuals = y - fitted
+    rng = np.random.default_rng(cv.seed + 20000)
+    outcomes = [
+        fitted
+        + permute_outcome(
+            residuals, rng, scheme=scheme, groups=groups, blocks=permutation_blocks, confirmed=True
+        )
+        for _ in range(n_permutations)
+    ]
+    pair = {reference: X, comparison: blocks[comparison]}
+    nulls = _run_permutations(pair, outcomes, task, replace(cv, repeats=1), model, groups)
+    lower_better = metric in LOWER_IS_BETTER
+
+    def gain(reference_score, comparison_score):
+        return (
+            reference_score - comparison_score
+            if lower_better
+            else comparison_score - reference_score
+        )
+
+    null_gains = []
+    for null in nulls:
+        scores = null.groupby("model")[metric].mean()
+        if not np.isfinite(scores).all():
+            raise ValueError(
+                "A permutation produced an undefined score; inference was withheld rather than "
+                "discarding null runs."
+            )
+        null_gains.append(gain(float(scores[reference]), float(scores[comparison])))
+    null_gains = np.asarray(null_gains)
+    observed = gain(*observed_first_repeat)
+    p_value = (1 + int((null_gains >= observed).sum())) / (1 + n_permutations)
+    return (
+        {
+            "model": f"{comparison} vs {reference}",
+            "reference": reference,
+            "comparison": comparison,
+            "metric": metric,
+            "observed": observed,
+            "p_value": p_value,
+            "p_adjusted": p_value,
+            "permutations": n_permutations,
+            "statistic": "first CV repeat score difference",
+            "scheme": f"freedman_lane_{scheme}",
+            "family": "predeclared incremental comparisons",
+            "hypothesis": f"{comparison} adds no out-of-sample prediction beyond {reference}",
+            "hypothesis_family": "incremental_performance",
+            "correction": "none",
+        },
+        null_gains,
     )
 
 
@@ -1306,6 +1405,45 @@ def evaluate_prediction(
         diagnostics.append(
             Diagnostic("exchangeability", PERMUTATION_ASSUMPTIONS[permutation_scheme])
         )
+    if (
+        primary_comparison is not None
+        and n_permutations
+        and not tables["corrected_cv_comparisons"]["supported"].iloc[0]
+    ):
+        reference, comparison = primary_comparison
+        reason = _incremental_permutation_unavailable(aligned_blocks, reference, comparison, task)
+        if reason:
+            diagnostics.append(Diagnostic("incremental_test_unavailable", reason, "warning"))
+        else:
+            first = repeats.loc[repeats["repeat"] == 0].set_index("model")[primary_metric]
+            row, null_gains = _incremental_permutation(
+                aligned_blocks,
+                y,
+                reference,
+                comparison,
+                task=task,
+                cv=cv,
+                model=model,
+                groups=groups,
+                n_permutations=n_permutations,
+                scheme=permutation_scheme,
+                permutation_blocks=permutation_blocks,
+                metric=primary_metric,
+                observed_first_repeat=(float(first.loc[reference]), float(first.loc[comparison])),
+            )
+            inference_parts.append(pd.DataFrame([row]))
+            tables["incremental_permutation_scores"] = pd.DataFrame(
+                {"permutation": np.arange(len(null_gains)), "gain": null_gains}
+            )
+            diagnostics.append(
+                Diagnostic(
+                    "incremental_permutation",
+                    f"Whether {comparison} adds to {reference} was tested by permuting the "
+                    f"residuals of {reference} (Freedman and Lane, 1983) under the declared "
+                    "exchangeability scheme and rerunning both predictor sets on every permuted "
+                    "outcome.",
+                )
+            )
     if inference_parts:
         tables["inference"] = pd.concat(inference_parts, ignore_index=True, sort=False)
     aggregate = _aggregate_predictions(predictions, task, len(classes))

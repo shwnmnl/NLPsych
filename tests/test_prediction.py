@@ -487,16 +487,18 @@ def test_ridge_path_search_matches_grid_search(columns):
     np.testing.assert_allclose(fast.predict(X), slow.predict(X), atol=1e-10)
 
 
+@pytest.mark.parametrize("columns", [8, 200])
 @pytest.mark.parametrize(
     "scheme, tune, parameters",
     [("group", True, {}), ("kfold", True, {}), ("group", False, {"alpha": 30.0})],
 )
-def test_fast_ridge_permutation_nulls_match_full_refits(scheme, tune, parameters):
-    """Permutation nulls computed once for all outcomes equal refitting the pipeline per outcome."""
+def test_fast_ridge_permutation_nulls_match_full_refits(scheme, tune, parameters, columns):
+    """Permutation nulls computed once for all outcomes equal refitting the pipeline per outcome,
+    with fewer predictors than rows and with more (as with embeddings of small samples)."""
     from nlpsych.prediction.validation import CVConfig
     from nlpsych.prediction.workflow import ModelConfig, _run_permutations
 
-    X, y, groups = _ridge_case(8)
+    X, y, groups = _ridge_case(columns)
     blocks = {"Few": X.iloc[:, :2], "All": X}
     rng = np.random.default_rng(5)
     permuted = [rng.permutation(y) for _ in range(4)]
@@ -510,3 +512,56 @@ def test_fast_ridge_permutation_nulls_match_full_refits(scheme, tune, parameters
         assert list(quick["repeat"]) == list(full["repeat"])
         metrics = [column for column in full if column not in {"model", "repeat"}]
         np.testing.assert_allclose(quick[metrics], full[metrics], atol=1e-10)
+
+
+def _grouped_increment_case(effect):
+    rng = np.random.default_rng(11)
+    groups = np.repeat(np.arange(30), 5)
+    n = len(groups)
+    x = rng.normal(size=n)
+    extra = 0.5 * x[:, None] + rng.normal(size=(n, 6))
+    y = x + effect * extra[:, 0] + rng.normal(size=30)[groups] * 0.5 + rng.normal(size=n)
+    reference = pd.DataFrame({"x": x})
+    extras = pd.DataFrame(extra, columns=[f"e{i}" for i in range(6)])
+    return reference, pd.concat([reference, extras], axis=1), extras, pd.Series(y), groups
+
+
+def _grouped_run(blocks, y, groups, pair, task="regression"):
+    from nlpsych.prediction.validation import CVConfig
+    from nlpsych.prediction.workflow import ModelConfig, evaluate_prediction
+
+    return evaluate_prediction(
+        blocks,
+        y,
+        task=task,
+        cv=CVConfig(scheme="group", folds=5, repeats=2, inner_folds=3, tune=True, seed=4),
+        model=ModelConfig(estimator="linear"),
+        groups=groups,
+        n_permutations=49,
+        permutation_scheme="group_level",
+        exchangeability_confirmed=True,
+        primary_comparison=pair,
+    )
+
+
+def test_grouped_designs_test_what_a_nested_predictor_set_adds():
+    """Freedman–Lane runs where the corrected t-test cannot, and detects a real gain."""
+    reference, both, _, y, groups = _grouped_increment_case(effect=1.0)
+    result = _grouped_run(
+        {"Ref": reference, "Ref + extra": both}, y, groups, ("Ref", "Ref + extra")
+    )
+    assert not result.tables["corrected_cv_comparisons"]["supported"].iloc[0]
+    rows = result.tables["inference"].query("hypothesis_family == 'incremental_performance'")
+    assert len(rows) == 1
+    row = rows.iloc[0]
+    assert row.scheme == "freedman_lane_group_level"
+    assert row.observed > 0 and row.p_value == pytest.approx(1 / 50)
+    assert len(result.tables["incremental_permutation_scores"]) == 49
+
+
+def test_grouped_comparisons_without_nesting_explain_why_they_are_untested():
+    reference, _, extras, y, groups = _grouped_increment_case(effect=1.0)
+    result = _grouped_run({"Ref": reference, "Extra": extras}, y, groups, ("Ref", "Extra"))
+    assert "incremental_permutation_scores" not in result.tables
+    codes = {diagnostic.code for diagnostic in result.diagnostics}
+    assert "incremental_test_unavailable" in codes

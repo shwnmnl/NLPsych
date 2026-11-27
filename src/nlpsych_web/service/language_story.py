@@ -313,6 +313,7 @@ def comparison_story(project, saved) -> dict[str, Any]:
     )
     n = len(shared)
     chance = k / max(1, n - 1)
+    chance_text = "under 1%" if chance < 0.005 else f"{chance * 100:.0f}%"
     differences = []
     if 3 <= n <= 5000:
         sim_a, sim_b = unit_a @ unit_a.T, unit_b @ unit_b.T
@@ -345,7 +346,7 @@ def comparison_story(project, saved) -> dict[str, Any]:
     detail = (
         f"Responses that are close under one model tend to be close under the other (rank "
         f"similarity {_r2(rsa)}), and {overlap * 100:.0f}% of each response's {k} nearest "
-        f"neighbours are the same under both (chance would give {chance * 100:.0f}%)."
+        f"neighbours are the same under both (chance would give {chance_text})."
     )
     detail += (
         " Results built on either model should agree."
@@ -361,7 +362,7 @@ def comparison_story(project, saved) -> dict[str, Any]:
         {
             "label": "Same nearest neighbours",
             "value": f"{overlap * 100:.0f}%",
-            "note": f"chance {chance * 100:.0f}%",
+            "note": f"chance {chance_text}",
         },
         {"label": "Texts compared", "value": f"{n}", "note": "same responses in both"},
     ]
@@ -379,7 +380,7 @@ def comparison_story(project, saved) -> dict[str, Any]:
         f"{reps[1].result.settings.get('model_id')}. The rank correlation between their pairwise "
         f"cosine similarities was {_r2(rsa)} (representational similarity analysis), and on "
         f"average {overlap * 100:.0f}% of each response's {k} nearest neighbours were shared "
-        f"({chance * 100:.0f}% expected by chance)."
+        f"({chance_text} expected by chance)."
     )
     return {
         "verdict": verdict,

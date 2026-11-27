@@ -717,8 +717,14 @@ export interface ModelingStory {
     metric: string;
     metric_label: string;
     difference: number;
-    lower: number;
-    upper: number;
+    /** Set for the Freedman–Lane test of what the candidate adds: gains under the null. */
+    added_value?: boolean;
+    observed?: number;
+    null?: number[];
+    as_good?: number;
+    runs?: number;
+    lower: number | null;
+    upper: number | null;
     favours_candidate: boolean;
     interval_excludes_zero: boolean;
     p: number | null;

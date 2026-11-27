@@ -39,16 +39,33 @@ export function inferencePlan(values: ModelingDraft): PlannedTest[] {
       runs: permutable && values.permutations > 0,
     });
     if (compare) {
-      const supported = !grouped && ["kfold", "stratified"].includes(values.scheme);
+      const corrected = !grouped && ["kfold", "stratified"].includes(values.scheme);
+      const referenceSet = values.compareSets.find((set) => set.name === reference);
+      const candidateSet = values.compareSets.find((set) => set.name === candidate);
+      // Freedman–Lane needs the candidate to contain everything the reference uses.
+      const nested = Boolean(
+        referenceSet &&
+        candidateSet &&
+        (!referenceSet.covariates || candidateSet.covariates) &&
+        (!referenceSet.representationId ||
+          referenceSet.representationId === candidateSet.representationId),
+      );
+      const addedValue = !corrected && groupLevel && nested && values.task !== "classification";
       tests.push({
         question: `Does ${candidate} predict better than ${reference}?`,
-        method:
-          "Corrected repeated cross-validation t-test (Nadeau & Bengio, 2003; Bouckaert & Frank, 2004) on matched folds.",
-        available: supported,
-        reason: supported
-          ? undefined
-          : "The correction is only established for ungrouped K-fold designs.",
-        runs: supported,
+        method: corrected
+          ? "Corrected repeated cross-validation t-test (Nadeau & Bengio, 2003; Bouckaert & Frank, 2004) on matched folds."
+          : `Permutation test of what ${candidate} adds (Freedman & Lane, 1983): the residuals of ${reference} move between whole ${values.groupColumn} blocks ${values.permutations} times, and both sets are refit on every permuted outcome.`,
+        available: corrected || addedValue,
+        reason:
+          corrected || addedValue
+            ? undefined
+            : values.task === "classification"
+              ? "For grouped designs this test permutes residuals, so it needs a continuous outcome."
+              : !nested
+                ? `${candidate} must include everything in ${reference} to test what it adds; the scores are compared descriptively.`
+                : "Grouped validation needs the unit/group column that identifies participants.",
+        runs: corrected || (addedValue && values.permutations > 0),
       });
     }
     tests.push({
