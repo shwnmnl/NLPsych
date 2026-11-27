@@ -13,6 +13,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy.stats import binomtest, ttest_1samp
 from scipy.stats import t as student_t
+from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.dummy import DummyClassifier, DummyRegressor
@@ -26,7 +27,7 @@ from sklearn.feature_selection import (
 )
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Lasso, LogisticRegression, LogisticRegressionCV, Ridge, RidgeCV
-from sklearn.metrics import confusion_matrix
+from sklearn.metrics import confusion_matrix, mean_squared_error, r2_score
 from sklearn.model_selection import GridSearchCV, ParameterGrid
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -179,6 +180,68 @@ def _search_space(task, model):
     return {**_default_grid(task, model), **model.parameter_grid}
 
 
+class _RidgePathSearch(BaseEstimator, RegressorMixin):
+    """Grid search over ridge penalties that gives GridSearchCV's answer at a fraction of the cost.
+
+    GridSearchCV refits the whole pipeline (imputation, scaling, column selection) for every
+    penalty in every inner fold. Here each inner fold's preprocessing is fit once, and one
+    eigendecomposition of its centred training matrix gives (XᵀX + alpha I)⁻¹ Xᵀy for every
+    penalty at once. The choice of penalty (mean inner score, first of any ties) and the final
+    refit on all training rows are the same as GridSearchCV's.
+    """
+
+    def __init__(self, pipeline, alphas, splits, scoring):
+        self.pipeline = pipeline
+        self.alphas = alphas
+        self.splits = splits
+        self.scoring = scoring
+
+    def fit(self, X, y):
+        y = np.asarray(y, dtype=float)
+        alphas = np.asarray(self.alphas, dtype=float)
+        scores = np.empty((len(self.splits), len(alphas)))
+        for index, (train, test) in enumerate(self.splits):
+            prepare = clone(Pipeline(self.pipeline.steps[:-1]))
+            train_matrix = _dense(prepare.fit_transform(X.iloc[train], y[train]))
+            test_matrix = _dense(prepare.transform(X.iloc[test]))
+            x_mean, y_mean = train_matrix.mean(axis=0), y[train].mean()
+            centred, target = train_matrix - x_mean, y[train] - y_mean
+            test_centred = test_matrix - x_mean
+            # One column of predictions per penalty, from an eigendecomposition of whichever
+            # Gram matrix is smaller (features × features, or rows × rows).
+            if centred.shape[1] <= centred.shape[0]:
+                values, vectors = np.linalg.eigh(centred.T @ centred)
+                projected = vectors.T @ (centred.T @ target)
+                basis = test_centred @ vectors
+            else:
+                values, vectors = np.linalg.eigh(centred @ centred.T)
+                projected = vectors.T @ target
+                basis = test_centred @ (centred.T @ vectors)
+            shrink = 1.0 / (np.clip(values, 0, None)[:, None] + alphas[None, :])
+            predictions = basis @ (shrink * projected[:, None]) + y_mean
+            for column in range(len(alphas)):
+                observed, predicted = y[test], predictions[:, column]
+                scores[index, column] = (
+                    r2_score(observed, predicted)
+                    if self.scoring == "r2"
+                    else -mean_squared_error(observed, predicted)
+                )
+        mean = scores.mean(axis=0)
+        best = int(np.argmax(mean))
+        self.cv_scores_ = scores
+        self.best_params_ = {"model__alpha": float(alphas[best])}
+        self.best_score_ = float(mean[best])
+        self.best_estimator_ = clone(self.pipeline).set_params(**self.best_params_).fit(X, y)
+        return self
+
+    def predict(self, X):
+        return self.best_estimator_.predict(X)
+
+
+def _dense(matrix):
+    return np.asarray(matrix.toarray() if hasattr(matrix, "toarray") else matrix, dtype=float)
+
+
 def _tuned_estimator(X, y_train, task, cv, model, seed, groups_train, inner_seed):
     """An unfitted estimator that, when tuning is on, tunes only on the training rows it is fit on.
 
@@ -208,6 +271,19 @@ def _tuned_estimator(X, y_train, task, cv, model, seed, groups_train, inner_seed
         return pipeline.set_params(model=RidgeCV(alphas=grid["model__alpha"]))
     inner = replace(cv, folds=cv.inner_folds, repeats=1, tune=False, seed=inner_seed)
     inner_splits = make_splits(y_train, inner, task=task, groups=groups_train)
+    if (
+        model.estimator == "linear"
+        and task == "regression"
+        and set(grid) == {"model__alpha"}
+        and set(model.parameters) <= {"alpha"}
+        and scoring in {"r2", "neg_mean_squared_error"}
+    ):
+        return _RidgePathSearch(
+            pipeline,
+            grid["model__alpha"],
+            [(split["train"], split["test"]) for split in inner_splits],
+            scoring,
+        )
     if model.estimator == "linear" and task == "classification" and set(grid) == {"model__C"}:
         base = pipeline.named_steps["model"]
         return pipeline.set_params(
@@ -246,6 +322,13 @@ def _tuning_record(fitted):
             "inner_score": fitted.best_score_,
             "tuning_metric": fitted.scoring,
             "tuning_method": "grid search with inner cross-validation",
+        }
+    if isinstance(fitted, _RidgePathSearch):
+        return {
+            **_best_columns(fitted.best_params_),
+            "inner_score": fitted.best_score_,
+            "tuning_metric": fitted.scoring,
+            "tuning_method": "grid search with inner cross-validation (shared ridge path)",
         }
     final = fitted.named_steps.get("model") if isinstance(fitted, Pipeline) else None
     if isinstance(final, RidgeCV):
@@ -372,7 +455,11 @@ def _fit_evaluate(blocks, y, task, cv, model, groups, *, include_baselines=True)
                         "inner_seed": seed + 1000 + split["fold"],
                     }
                 )
-            pipeline = fitted.best_estimator_ if isinstance(fitted, GridSearchCV) else fitted
+            pipeline = (
+                fitted.best_estimator_
+                if isinstance(fitted, (GridSearchCV, _RidgePathSearch))
+                else fitted
+            )
             if isinstance(pipeline, Pipeline):
                 if "select" in pipeline.named_steps:
                     feature_names = pipeline.named_steps["prepare"].get_feature_names_out()
@@ -473,12 +560,177 @@ def _permutation_null(blocks, permuted, task, cv, model, groups):
     return repeats
 
 
-def _run_permutations(blocks, permuted_outcomes, task, cv, model, groups):
+def _ridge_spectrum(matrix):
+    """Centre a training matrix and return (mean, eigenvalues, basis) of its smaller Gram form.
+
+    With centred training rows X = training_rows - mean, the ridge fit for penalty alpha is
+    basis_of(new rows) · diag(1 / (eigenvalues + alpha)) · basisᵀ y, where basis = X V for the
+    eigenvectors V of XᵀX (or, equivalently, built from XXᵀ when there are more columns than rows).
+    """
+    mean = matrix.mean(axis=0)
+    centred = matrix - mean
+    if centred.shape[1] <= centred.shape[0]:
+        values, vectors = np.linalg.eigh(centred.T @ centred)
+        return mean, np.clip(values, 0, None), vectors, None
+    values, vectors = np.linalg.eigh(centred @ centred.T)
+    return mean, np.clip(values, 0, None), None, (centred, vectors)
+
+
+def _ridge_basis(spectrum):
+    """A function mapping rows to the basis of a spectrum from _ridge_spectrum."""
+    mean, _, feature_vectors, row_form = spectrum
+    if feature_vectors is not None:
+        return lambda frame: (frame - mean) @ feature_vectors
+    centred, vectors = row_form
+    return lambda frame: (frame - mean) @ (centred.T @ vectors)
+
+
+def _ridge_path_predictions(train_matrix, new_matrix, targets, alphas):
+    """Ridge predictions for new rows, for every target column and every penalty.
+
+    Returns an array of shape (alphas, new rows, targets). The intercept is not penalised,
+    as in scikit-learn's Ridge.
+    """
+    spectrum = _ridge_spectrum(train_matrix)
+    basis = _ridge_basis(spectrum)
+    values = spectrum[1]
+    target_mean = targets.mean(axis=0)
+    projected = basis(train_matrix).T @ (targets - target_mean)
+    new_basis = basis(new_matrix)
+    return np.stack(
+        [new_basis @ (projected / (values + alpha)[:, None]) + target_mean for alpha in alphas]
+    )
+
+
+def _ridge_leave_one_out_choice(train_matrix, targets, alphas):
+    """For each target column, the penalty RidgeCV's efficient leave-one-out would choose.
+
+    Leave-one-out residuals are r / (1 − h), with hat diagonal h = 1/n + Σ basis² / (λ + alpha)
+    (the intercept is unpenalised); the penalty with the lowest mean squared leave-one-out
+    error is chosen, the first of any ties, as in RidgeCV.
+    """
+    spectrum = _ridge_spectrum(train_matrix)
+    basis = _ridge_basis(spectrum)(train_matrix)
+    values = spectrum[1]
+    n = len(train_matrix)
+    centred = targets - targets.mean(axis=0)
+    projected = basis.T @ centred
+    errors = np.empty((len(alphas), targets.shape[1]))
+    for index, alpha in enumerate(alphas):
+        shrink = 1.0 / (values + alpha)
+        fitted = basis @ (projected * shrink[:, None])
+        hat = 1.0 / n + (basis**2) @ shrink
+        errors[index] = np.mean(((centred - fitted) / (1.0 - hat)[:, None]) ** 2, axis=0)
+    return np.argmin(errors, axis=0)
+
+
+def _fast_ridge_nulls(blocks, permuted_outcomes, task, cv, model, groups):
+    """Permutation nulls for ridge regression, computed for all permuted outcomes at once.
+
+    Gives the same scores as refitting the full tuned pipeline for every permuted outcome (see
+    _run_permutations), because for ridge regression without outcome-based feature selection,
+    everything that is expensive depends only on the predictors: the folds (regression folds
+    never look at the outcome), the preprocessing, and the eigendecomposition of each training
+    matrix. Those are computed once per fold and shared; each permuted outcome then costs only
+    matrix products. Returns None when the model is outside these conditions.
+    """
+    if not (
+        model.estimator == "linear"
+        and task == "regression"
+        and not model.select_k
+        and set(model.parameters) <= {"alpha"}
+    ):
+        return None
+    scoring = model.tuning_metric or DEFAULT_TUNING_METRIC[task]
+    if cv.tune:
+        grid = _search_space(task, model)
+        if set(grid) != {"model__alpha"} or scoring not in {"r2", "neg_mean_squared_error"}:
+            return None
+        alphas = np.asarray(grid["model__alpha"], dtype=float)
+    else:
+        alphas = np.asarray([float(model.parameters.get("alpha", Ridge().alpha))])
+    outcomes = np.column_stack([np.asarray(y, dtype=float) for y in permuted_outcomes])
+    n, count = outcomes.shape
+    group_values = np.asarray(groups) if groups is not None else None
+    splits = make_splits(outcomes[:, 0], cv, task=task, groups=groups)
+    # Same order as _fit_evaluate's repeat table: by repeat, then by block.
+    repeats = list(dict.fromkeys(split["repeat"] for split in splits))
+    predictions = {
+        (name, repeat): np.full((n, count), np.nan) for repeat in repeats for name in blocks
+    }
+
+    def prepared(X, seed, fit_rows, other_rows):
+        prepare = Pipeline(_pipeline(X, task, model, seed).steps[:-1])
+        fit_matrix = _dense(prepare.fit_transform(X.iloc[fit_rows]))
+        return fit_matrix, _dense(prepare.transform(X.iloc[other_rows]))
+
+    for split in splits:
+        train, test, seed = split["train"], split["test"], split["seed"]
+        for name, X in blocks.items():
+            if not cv.tune:
+                chosen = np.zeros(count, dtype=int)
+            elif group_values is None:
+                train_matrix, _ = prepared(X, seed, train, test)
+                chosen = _ridge_leave_one_out_choice(train_matrix, outcomes[train], alphas)
+            else:
+                inner = replace(
+                    cv,
+                    folds=cv.inner_folds,
+                    repeats=1,
+                    tune=False,
+                    seed=seed + 1000 + split["fold"],
+                )
+                inner_splits = make_splits(
+                    outcomes[train, 0], inner, task=task, groups=group_values[train]
+                )
+                scores = np.zeros((len(alphas), count))
+                for inner_split in inner_splits:
+                    inner_train = train[inner_split["train"]]
+                    inner_test = train[inner_split["test"]]
+                    fit_matrix, test_matrix = prepared(X, seed, inner_train, inner_test)
+                    path = _ridge_path_predictions(
+                        fit_matrix, test_matrix, outcomes[inner_train], alphas
+                    )
+                    observed = outcomes[inner_test][None, :, :]
+                    squared = np.sum((observed - path) ** 2, axis=1)
+                    if scoring == "r2":
+                        total = np.sum(
+                            (outcomes[inner_test] - outcomes[inner_test].mean(axis=0)) ** 2, axis=0
+                        )
+                        scores += 1.0 - squared / total
+                    else:
+                        scores += -squared / len(inner_test)
+                chosen = np.argmax(scores / len(inner_splits), axis=0)
+            train_matrix, test_matrix = prepared(X, seed, train, test)
+            # Only the penalties some permutation chose; then each permutation's own column.
+            used, position = np.unique(chosen, return_inverse=True)
+            path = _ridge_path_predictions(train_matrix, test_matrix, outcomes[train], alphas[used])
+            predictions[(name, split["repeat"])][test] = path[position, :, np.arange(count)].T
+    nulls = []
+    for column in range(count):
+        rows = [
+            {
+                "model": name,
+                "repeat": repeat,
+                **metric_values(task, outcomes[:, column], values[:, column], None),
+            }
+            for (name, repeat), values in predictions.items()
+        ]
+        nulls.append(pd.DataFrame(rows))
+    return nulls
+
+
+def _run_permutations(blocks, permuted_outcomes, task, cv, model, groups, *, fast=True):
     """Score every permuted outcome with the full (tuned) CV pipeline, in parallel.
 
-    Each worker is limited to one BLAS thread so the processes do not oversubscribe cores.
-    Results come back in input order, so they do not depend on scheduling.
+    Ridge regression takes the shared-decomposition path in _fast_ridge_nulls, which gives the
+    same scores at a small fraction of the cost. Otherwise each worker is limited to one BLAS
+    thread so the processes do not oversubscribe cores. Results come back in input order, so
+    they do not depend on scheduling.
     """
+    nulls = _fast_ridge_nulls(blocks, permuted_outcomes, task, cv, model, groups) if fast else None
+    if nulls is not None:
+        return nulls
     if len(permuted_outcomes) < 4:
         return [_permutation_null(blocks, y, task, cv, model, groups) for y in permuted_outcomes]
     return Parallel(n_jobs=-1, inner_max_num_threads=1)(

@@ -244,18 +244,20 @@ export function ModelingWorkspace({
     : (compareSets.at(-1)?.name ?? "");
   // Mirrors estimate_modeling_fits in nlpsych_web/service/modeling.py.
   const modelCount = compareMode ? compareSets.length : 1;
-  const ridgeLeaveOneOut =
-    estimator === "linear" &&
-    task === "regression" &&
-    !groupColumn &&
-    !pcaValues.length &&
-    !selectKValues.length;
+  // Ridge regression shares one decomposition across penalties and across permutations.
+  const ridge =
+    estimator === "linear" && task === "regression" && !pcaValues.length && !selectKValues.length;
   const perModelFits =
-    !tune || ridgeLeaveOneOut ? 1 : Math.max(1, tuningCandidates) * innerFolds + 1;
+    !tune || (ridge && !groupColumn)
+      ? 1
+      : ridge
+        ? innerFolds + 1
+        : Math.max(1, tuningCandidates) * innerFolds + 1;
+  const permutationPasses = ridge ? Math.min(permutationsRun, 1) : permutationsRun;
   const estimatedFits =
     outcomes.length *
     (folds * repeats * (2 + modelCount * perModelFits) +
-      permutationsRun * folds * modelCount * perModelFits);
+      permutationPasses * folds * modelCount * perModelFits);
   const preflight = [
     !outcomes.length ? "Select at least one outcome." : "",
     outcomes.length > 0 && !taskConfirmed

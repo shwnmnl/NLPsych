@@ -451,3 +451,62 @@ def test_group_level_permutation_moves_repeated_measures_as_whole_blocks():
             groups=np.array([0, 1, 2, 2, 2, 3, 3]),
             confirmed=True,
         )
+
+
+def _ridge_case(columns):
+    rng = np.random.default_rng(3)
+    n = 120
+    X = pd.DataFrame(rng.normal(size=(n, columns)), columns=[f"x{i}" for i in range(columns)])
+    y = X.iloc[:, :3].sum(axis=1).to_numpy() + rng.normal(scale=2.0, size=n)
+    groups = np.repeat(np.arange(n // 4), 4)
+    return X, y, groups
+
+
+@pytest.mark.parametrize("columns", [8, 200])
+def test_ridge_path_search_matches_grid_search(columns):
+    """The shared-decomposition penalty search picks what GridSearchCV picks, in both Gram forms."""
+    from sklearn.model_selection import GridSearchCV
+
+    from nlpsych.prediction.validation import CVConfig, make_splits
+    from nlpsych.prediction.workflow import ModelConfig, _pipeline, _RidgePathSearch, _search_space
+
+    X, y, groups = _ridge_case(columns)
+    model = ModelConfig(estimator="linear")
+    alphas = _search_space("regression", model)["model__alpha"]
+    splits = [
+        (split["train"], split["test"])
+        for split in make_splits(
+            y, CVConfig(scheme="group", folds=3, seed=1), task="regression", groups=groups
+        )
+    ]
+    pipeline = _pipeline(X, "regression", model, 0)
+    fast = _RidgePathSearch(pipeline, alphas, splits, "r2").fit(X, y)
+    slow = GridSearchCV(pipeline, {"model__alpha": alphas}, scoring="r2", cv=splits).fit(X, y)
+    assert fast.best_params_ == slow.best_params_
+    assert fast.best_score_ == pytest.approx(slow.best_score_, abs=1e-10)
+    np.testing.assert_allclose(fast.predict(X), slow.predict(X), atol=1e-10)
+
+
+@pytest.mark.parametrize(
+    "scheme, tune, parameters",
+    [("group", True, {}), ("kfold", True, {}), ("group", False, {"alpha": 30.0})],
+)
+def test_fast_ridge_permutation_nulls_match_full_refits(scheme, tune, parameters):
+    """Permutation nulls computed once for all outcomes equal refitting the pipeline per outcome."""
+    from nlpsych.prediction.validation import CVConfig
+    from nlpsych.prediction.workflow import ModelConfig, _run_permutations
+
+    X, y, groups = _ridge_case(8)
+    blocks = {"Few": X.iloc[:, :2], "All": X}
+    rng = np.random.default_rng(5)
+    permuted = [rng.permutation(y) for _ in range(4)]
+    cv = CVConfig(scheme=scheme, folds=4, repeats=2, inner_folds=3, tune=tune, seed=2)
+    model = ModelConfig(estimator="linear", parameters=parameters)
+    used_groups = groups if scheme == "group" else None
+    fast = _run_permutations(blocks, permuted, "regression", cv, model, used_groups)
+    slow = _run_permutations(blocks, permuted, "regression", cv, model, used_groups, fast=False)
+    for quick, full in zip(fast, slow):
+        assert list(quick.model) == list(full.model)
+        assert list(quick["repeat"]) == list(full["repeat"])
+        metrics = [column for column in full if column not in {"model", "repeat"}]
+        np.testing.assert_allclose(quick[metrics], full[metrics], atol=1e-10)

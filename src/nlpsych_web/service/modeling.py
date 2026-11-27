@@ -26,19 +26,22 @@ def estimate_modeling_fits(request: ModelingRunRequest, *, model_count: int) -> 
     """Approximate number of estimator fits a modeling request will perform.
 
     Mirrors nlpsych.prediction: every outer fold fits each feature set plus two dummy
-    baselines; tuning multiplies a feature set's cost by candidates x inner folds, except
-    ridge regression on independent rows, whose leave-one-out search costs about one fit.
-    Each permutation reruns a single CV repeat for the feature sets only.
+    baselines; tuning multiplies a feature set's cost by candidates x inner folds. Ridge
+    regression is cheaper: on independent rows its leave-one-out search costs about one fit,
+    and on grouped rows every penalty shares one decomposition per inner fold. Each
+    permutation reruns a single CV repeat for the feature sets only, except for ridge
+    regression, whose permutations all share one pass over the folds.
     """
-    regression_ridge = (
+    ridge = (
         request.estimator == "linear"
         and request.task == "regression"
-        and not request.group_column
         and not request.pca_component_values
         and not request.select_k_values
     )
-    if not request.tune or regression_ridge:
+    if not request.tune or (ridge and not request.group_column):
         per_model = 1
+    elif ridge:
+        per_model = request.inner_folds + 1
     else:
         candidates = (
             len(request.forest_max_depth) * len(request.forest_min_samples_leaf)
@@ -50,7 +53,8 @@ def estimate_modeling_fits(request: ModelingRunRequest, *, model_count: int) -> 
         )
         per_model = candidates * request.inner_folds + 1
     main = request.folds * request.repeats * (2 + model_count * per_model)
-    permutations = request.n_permutations * request.folds * model_count * per_model
+    passes = min(request.n_permutations, 1) if ridge else request.n_permutations
+    permutations = passes * request.folds * model_count * per_model
     return len(request.outcomes) * (main + permutations)
 
 
