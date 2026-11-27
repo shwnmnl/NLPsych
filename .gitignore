@@ -213,3 +213,5 @@ src/nlpsych_web/web_assets/
 # Paper demo datasets: third-party data, never committed
 demo_data/Buechel_EmpathyDistress_2018.csv
 demo_data/hippocorpus-u20220112/
+demo_data/*.nlpsych
+demo_data/*.json
