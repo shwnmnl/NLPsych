@@ -287,3 +287,32 @@ def test_representation_comparison_uses_saved_identity_aligned_engine_and_reopen
     assert view["sections"][-1]["title"] == "Technical limits"
     assert view["metrics"][0]["label"] == "Global geometry"
     assert view["metrics"][1]["label"] == "Shared neighbors"
+
+
+def test_a_second_models_representation_is_never_the_first_models_preview(monkeypatch):
+    """Previewing model A then model B, then encoding, must give B's embeddings, not A's."""
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
+    project = make_study_project()
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    revision = client.get("/api/v1/project").json()["revision"]
+    saved = {}
+    for model_id in (MODEL_ID, "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"):
+        preview = client.post(
+            "/api/v1/language/preview",
+            json={"text_fields": ["narrative_primary"], "model_id": model_id},
+        )
+        if preview.status_code == 400:
+            pytest.skip(f"{model_id} is not in this machine's local cache.")
+        body = client.post(
+            "/api/v1/language/representations",
+            json={"strategy": "truncate", "name": model_id, "expected_revision": revision},
+        ).json()
+        revision = body["project"]["revision"]
+        saved[model_id] = body["analysis_id"]
+    first, second = (client.get(f"/api/v1/objects/{i}").json() for i in saved.values())
+    assert first["settings"]["model_id"] == MODEL_ID
+    assert second["settings"]["model_id"] != MODEL_ID
+    assert not second["provenance"].get("adopted_from_provisional_preview") or (
+        second["provenance"]["settings_hash"] != first["provenance"]["settings_hash"]
+    )

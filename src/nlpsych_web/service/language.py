@@ -35,6 +35,24 @@ from .core import (
 )
 
 
+def _provisional_matches(provisional, preview) -> bool:
+    """Whether the preview's provisional encoding can stand in for this preview's encoding.
+
+    The texts must match and so must the settings, model included: a provisional encoding made
+    with one model must never be reused for another model's preview of the same texts.
+    """
+    from nlpsych.language import representation_settings
+    from nlpsych.shared import configuration_hash
+
+    return (
+        provisional is not None
+        and provisional.inputs == preview.inputs
+        and provisional.provenance.get("input_hash") == preview.input_hash
+        and provisional.provenance.get("settings_hash")
+        == configuration_hash(representation_settings(preview, strategy="truncate", normalize=True))
+    )
+
+
 class LanguageMixin:
     """Text representations (embeddings), projections and comparisons. Mixed into WebProjectService."""
 
@@ -118,9 +136,7 @@ class LanguageMixin:
                     if cached
                     else (
                         reusable_provisional
-                        if reusable_provisional is not None
-                        and reusable_provisional.inputs == preview.inputs
-                        and reusable_provisional.provenance.get("input_hash") == preview.input_hash
+                        if _provisional_matches(reusable_provisional, preview)
                         else generate_representation(
                             preview,
                             model,
@@ -428,11 +444,9 @@ class LanguageMixin:
                 return self._analysis_response(cached.result, analysis_id=cached.id)
             provisional = self._provisional_representation
             if (
-                provisional is not None
-                and request.strategy == "truncate"
+                request.strategy == "truncate"
                 and request.normalize
-                and provisional.inputs == preview.inputs
-                and provisional.provenance.get("input_hash") == preview.input_hash
+                and _provisional_matches(provisional, preview)
             ):
                 result = deepcopy(provisional)
                 result.provenance["adopted_from_provisional_preview"] = True
