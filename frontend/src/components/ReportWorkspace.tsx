@@ -1,3 +1,5 @@
+import createPlotlyComponent from "react-plotly.js/factory";
+import Plotly from "../plotlyScientific";
 import { useEffect, useMemo, useRef, useState } from "react";
 // Loads Plotly and exposes it to the report preview iframe (see plotlyScientific.ts).
 import "../plotlyScientific";
@@ -455,245 +457,293 @@ export function ReportWorkspace({
         </div>
       ) : (
         <>
-          {report.draft && report.draft.questions.length + report.draft.summary.length > 0 && (
-            <ReportDraftView draft={report.draft} />
-          )}
-          <div className="report-builder-grid">
-            <details className="card report-preview">
-              <summary className="section-title">
-                <h3>Supplement: every result's full record</h3>
-              </summary>
-              <iframe title="Research report preview" srcDoc={report.html} />
-            </details>
-            <details className="card report-outline" open={!readOnly}>
-              <summary className="section-title">
-                <h3>
-                  {readOnly ? "Contents" : "Edit sections"} (
-                  {blocks.filter((block) => block.visible).length})
-                </h3>
-              </summary>
-              {readOnly ? (
-                <>
-                  <div className="prepared-report-note">
-                    <strong>Researcher note</strong>
-                    <p>{note}</p>
-                  </div>
-                  <ol className="report-block-list prepared-report-blocks">
-                    {blocks
-                      .filter((block) => block.visible)
-                      .map((block) => (
-                        <li key={block.id}>
-                          <div className="prepared-report-block-title">
-                            <strong>{block.title}</strong>
-                            {block.placement === "appendix" && (
-                              <span className="chip">appendix</span>
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                  </ol>
-                </>
-              ) : (
-                <>
-                  <label>
-                    Researcher note
-                    <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-                  </label>
-                  <div className="report-add-row">
-                    <label>
-                      Add saved result
-                      <select
-                        value={addSource}
-                        onChange={(event) => setAddSource(event.target.value)}
-                      >
-                        <option value="">Choose an artifact…</option>
-                        {available
-                          .filter((item) => !blocks.some((block) => block.source_id === item.id))
-                          .map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
+          <div className="report-layout">
+            {report.draft && (
+              <nav className="card report-rail" aria-label="Outline">
+                <p className="overline">Outline</p>
+                <a href="#report-summary">Summary</a>
+                <a href="#report-methods">Methods</a>
+                {report.draft.questions.map((question) => (
+                  <a key={question.id} href={`#q-${question.id}`}>
+                    {question.name}
+                    {question.check_ids.length > 0 && (
+                      <small>
+                        {" "}
+                        + {question.check_ids.length} robustness check
+                        {question.check_ids.length > 1 ? "s" : ""}
+                      </small>
+                    )}
+                  </a>
+                ))}
+                <p className="muted small">
+                  Results that ask the same question under different validation are grouped; the
+                  first you picked is the main result.
+                </p>
+              </nav>
+            )}
+            <div className="report-main">
+              {report.draft && report.draft.questions.length + report.draft.summary.length > 0 && (
+                <ReportDraftView draft={report.draft} />
+              )}
+              <div className="report-builder-grid">
+                <details className="card report-preview">
+                  <summary className="section-title">
+                    <h3>Supplement: every result's full record</h3>
+                  </summary>
+                  <iframe title="Research report preview" srcDoc={report.html} />
+                </details>
+                <details className="card report-outline" open={!readOnly}>
+                  <summary className="section-title">
+                    <h3>
+                      {readOnly ? "Contents" : "Edit sections"} (
+                      {blocks.filter((block) => block.visible).length})
+                    </h3>
+                  </summary>
+                  {readOnly ? (
+                    <>
+                      <div className="prepared-report-note">
+                        <strong>Researcher note</strong>
+                        <p>{note}</p>
+                      </div>
+                      <ol className="report-block-list prepared-report-blocks">
+                        {blocks
+                          .filter((block) => block.visible)
+                          .map((block) => (
+                            <li key={block.id}>
+                              <div className="prepared-report-block-title">
+                                <strong>{block.title}</strong>
+                                {block.placement === "appendix" && (
+                                  <span className="chip">appendix</span>
+                                )}
+                              </div>
+                            </li>
                           ))}
-                      </select>
-                    </label>
-                    <button className="button" onClick={addSelectedSource}>
-                      Add
-                    </button>
-                    <button className="button" onClick={addResearcherBlock}>
-                      Add authored note
-                    </button>
-                  </div>
-                  <ol className="report-block-list">
-                    {blocks.map((block, index) => (
-                      <li key={block.id} className={block.visible ? "" : "is-hidden"}>
+                      </ol>
+                    </>
+                  ) : (
+                    <>
+                      <label>
+                        Researcher note
+                        <textarea value={note} onChange={(event) => setNote(event.target.value)} />
+                      </label>
+                      <div className="report-add-row">
                         <label>
-                          Short heading
-                          <input
-                            value={block.title}
-                            onChange={(event) => updateBlock(index, { title: event.target.value })}
-                          />
+                          Add saved result
+                          <select
+                            value={addSource}
+                            onChange={(event) => setAddSource(event.target.value)}
+                          >
+                            <option value="">Choose an artifact…</option>
+                            {available
+                              .filter(
+                                (item) => !blocks.some((block) => block.source_id === item.id),
+                              )
+                              .map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.name}
+                                </option>
+                              ))}
+                          </select>
                         </label>
-                        {(block.kind === "figure" || block.kind === "researcher_text") && (
-                          <label>
-                            {block.kind === "figure"
-                              ? "Researcher caption"
-                              : "Researcher-authored text"}
-                            <textarea
-                              value={block.caption}
-                              onChange={(event) =>
-                                updateBlock(index, { caption: event.target.value })
-                              }
-                            />
-                          </label>
-                        )}
-                        <div>
-                          <small>
-                            {block.kind.replaceAll("_", " ")} · {block.placement}
-                            {block.figure_name ? ` / ${block.figure_name}` : ""}
-                            {block.source_revision ? ` · revision ${block.source_revision}` : ""}
-                          </small>
-                          {block.source_status === "newer_revision_available" && (
-                            <div className="inline-note">
-                              A newer version of this figure exists; the report still uses this one.{" "}
-                              <button className="button small" onClick={() => updateToNewer(block)}>
-                                Use the newer version
+                        <button className="button" onClick={addSelectedSource}>
+                          Add
+                        </button>
+                        <button className="button" onClick={addResearcherBlock}>
+                          Add authored note
+                        </button>
+                      </div>
+                      <ol className="report-block-list">
+                        {blocks.map((block, index) => (
+                          <li key={block.id} className={block.visible ? "" : "is-hidden"}>
+                            <label>
+                              Short heading
+                              <input
+                                value={block.title}
+                                onChange={(event) =>
+                                  updateBlock(index, { title: event.target.value })
+                                }
+                              />
+                            </label>
+                            {(block.kind === "figure" || block.kind === "researcher_text") && (
+                              <label>
+                                {block.kind === "figure"
+                                  ? "Researcher caption"
+                                  : "Researcher-authored text"}
+                                <textarea
+                                  value={block.caption}
+                                  onChange={(event) =>
+                                    updateBlock(index, { caption: event.target.value })
+                                  }
+                                />
+                              </label>
+                            )}
+                            <div>
+                              <small>
+                                {block.kind.replaceAll("_", " ")} · {block.placement}
+                                {block.figure_name ? ` / ${block.figure_name}` : ""}
+                                {block.source_revision
+                                  ? ` · revision ${block.source_revision}`
+                                  : ""}
+                              </small>
+                              {block.source_status === "newer_revision_available" && (
+                                <div className="inline-note">
+                                  A newer version of this figure exists; the report still uses this
+                                  one.{" "}
+                                  <button
+                                    className="button small"
+                                    onClick={() => updateToNewer(block)}
+                                  >
+                                    Use the newer version
+                                  </button>
+                                </div>
+                              )}
+                              {block.source_status === "missing" && (
+                                <div className="inline-note warning">
+                                  Pinned source is unavailable; it was not silently replaced.
+                                </div>
+                              )}
+                            </div>
+                            <div className="button-row">
+                              <button
+                                className="button small"
+                                aria-label={`Move ${block.title} up`}
+                                disabled={index === 0}
+                                onClick={() => move(index, -1)}
+                              >
+                                ↑
+                              </button>
+                              <button
+                                className="button small"
+                                aria-label={`Move ${block.title} down`}
+                                disabled={index === blocks.length - 1}
+                                onClick={() => move(index, 1)}
+                              >
+                                ↓
+                              </button>
+                              <button
+                                className="button small"
+                                onClick={() =>
+                                  updateBlock(index, {
+                                    placement: block.placement === "main" ? "appendix" : "main",
+                                  })
+                                }
+                              >
+                                Move to {block.placement === "main" ? "appendix" : "main"}
+                              </button>
+                              <button
+                                className="button small"
+                                onClick={() => updateBlock(index, { visible: !block.visible })}
+                              >
+                                {block.visible ? "Remove" : "Restore"}
                               </button>
                             </div>
-                          )}
-                          {block.source_status === "missing" && (
-                            <div className="inline-note warning">
-                              Pinned source is unavailable; it was not silently replaced.
-                            </div>
-                          )}
-                        </div>
-                        <div className="button-row">
-                          <button
-                            className="button small"
-                            aria-label={`Move ${block.title} up`}
-                            disabled={index === 0}
-                            onClick={() => move(index, -1)}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            className="button small"
-                            aria-label={`Move ${block.title} down`}
-                            disabled={index === blocks.length - 1}
-                            onClick={() => move(index, 1)}
-                          >
-                            ↓
-                          </button>
-                          <button
-                            className="button small"
-                            onClick={() =>
-                              updateBlock(index, {
-                                placement: block.placement === "main" ? "appendix" : "main",
-                              })
-                            }
-                          >
-                            Move to {block.placement === "main" ? "appendix" : "main"}
-                          </button>
-                          <button
-                            className="button small"
-                            onClick={() => updateBlock(index, { visible: !block.visible })}
-                          >
-                            {block.visible ? "Remove" : "Restore"}
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                  <div className="button-row">
-                    <button className="button" disabled={busy} onClick={() => void previewEdits()}>
-                      Update preview
-                    </button>
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="button-row">
+                        <button
+                          className="button"
+                          disabled={busy}
+                          onClick={() => void previewEdits()}
+                        >
+                          Update preview
+                        </button>
+                        <button
+                          className="button"
+                          disabled={busy}
+                          onClick={() => void restoreSavedComposition()}
+                        >
+                          Restore saved revision
+                        </button>
+                        <button
+                          className="button primary"
+                          disabled={busy}
+                          onClick={() => void saveRevision()}
+                        >
+                          Save as new report revision
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </details>
+              </div>
+            </div>
+            <section className="card disclosure-card report-export">
+              <p className="overline">Export</p>
+              <h3>What leaves the app</h3>
+              <p>{report.disclosure.warning}</p>
+              <p>{report.disclosure.project_archive_note}</p>
+              {report.disclosure.row_level_result_artifacts_present && (
+                <div className="inline-note">
+                  Detected {report.disclosure.row_level_artifacts.length} result or figure
+                  artifact(s) that may contain row-level content.
+                </div>
+              )}
+              <p className="muted small">
+                {report.disclosure.activity_history_note ||
+                  "Activity history is not exported as an exhaustive research record."}
+              </p>
+              {readOnly ? (
+                <div className="inline-note">
+                  The local application exports this report on its own (HTML or Markdown) or as part
+                  of the complete project file (.nlpsych).
+                </div>
+              ) : (
+                <div className="button-row">
+                  <button
+                    className="button primary"
+                    disabled={busy}
+                    onClick={() => void exportArtifact("draft-markdown")}
+                  >
+                    Paper draft · Markdown
+                  </button>
+                  <button
+                    className="button"
+                    disabled={busy}
+                    onClick={() => void exportArtifact("draft-html")}
+                  >
+                    Paper draft · HTML (print to PDF)
+                  </button>
+                  <button
+                    className="button"
+                    disabled={busy}
+                    onClick={() => void exportArtifact("html")}
+                  >
+                    Supplement · HTML
+                  </button>
+                  <button
+                    className="button"
+                    disabled={busy}
+                    onClick={() => void exportArtifact("markdown")}
+                  >
+                    Supplement · Markdown
+                  </button>
+                  {onExportProject && (
                     <button
                       className="button"
                       disabled={busy}
-                      onClick={() => void restoreSavedComposition()}
+                      onClick={() => void onExportProject()}
                     >
-                      Restore saved revision
+                      Reproducibility package (.nlpsych, includes the data)
                     </button>
-                    <button
-                      className="button primary"
-                      disabled={busy}
-                      onClick={() => void saveRevision()}
-                    >
-                      Save as new report revision
-                    </button>
-                  </div>
-                </>
+                  )}
+                </div>
               )}
-            </details>
+            </section>
           </div>
-          <section className="card disclosure-card">
-            <h3>What a shared report contains</h3>
-            <p>{report.disclosure.warning}</p>
-            <p>{report.disclosure.project_archive_note}</p>
-            {report.disclosure.row_level_result_artifacts_present && (
-              <div className="inline-note">
-                Detected {report.disclosure.row_level_artifacts.length} result or figure artifact(s)
-                that may contain row-level content.
-              </div>
-            )}
-            <p className="muted small">
-              {report.disclosure.activity_history_note ||
-                "Activity history is not exported as an exhaustive research record."}
-            </p>
-            {readOnly ? (
-              <div className="inline-note">
-                The local application exports this report on its own (HTML or Markdown) or as part
-                of the complete project file (.nlpsych).
-              </div>
-            ) : (
-              <div className="button-row">
-                <button
-                  className="button primary"
-                  disabled={busy}
-                  onClick={() => void exportArtifact("draft-markdown")}
-                >
-                  Paper draft · Markdown
-                </button>
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() => void exportArtifact("draft-html")}
-                >
-                  Paper draft · HTML (print to PDF)
-                </button>
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() => void exportArtifact("html")}
-                >
-                  Supplement · HTML
-                </button>
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() => void exportArtifact("markdown")}
-                >
-                  Supplement · Markdown
-                </button>
-                {onExportProject && (
-                  <button className="button" disabled={busy} onClick={() => void onExportProject()}>
-                    Reproducibility package (.nlpsych, includes the data)
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
         </>
       )}
     </section>
   );
 }
 
+const Plot = createPlotlyComponent(Plotly);
+
 function ReportDraftView({ draft }: { draft: ReportDraft }) {
   return (
     <section className="card report-draft" aria-label="Paper draft">
       {draft.summary.length > 0 && (
-        <div className="model-answer-card supported">
+        <div className="model-answer-card supported" id="report-summary">
           <p className="overline">Summary</p>
           <ul>
             {draft.summary.map((line) => (
@@ -703,17 +753,47 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
         </div>
       )}
       <article className="report-paper">
-        <h3>Methods</h3>
+        <h3 id="report-methods">Methods</h3>
         {draft.methods.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
         <h3>Results</h3>
         {draft.questions.map((question, index) => (
-          <section key={question.id}>
+          <section key={question.id} id={`q-${question.id}`}>
             <h4>{question.name}</h4>
             {question.results.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+            {question.figures && question.figures.length > 0 && (
+              <figure className="report-figure">
+                <div className="report-figure-panels">
+                  {question.figures.map((panel) => (
+                    <Plot
+                      key={panel.outcome}
+                      data={panel.figure.data as never}
+                      layout={
+                        {
+                          ...panel.figure.layout,
+                          autosize: true,
+                          height: 300,
+                          margin: { l: 50, r: 16, t: 36, b: 44 },
+                        } as never
+                      }
+                      config={{ displaylogo: false, responsive: true } as never}
+                      useResizeHandler
+                      style={{ width: "100%", height: 300 }}
+                    />
+                  ))}
+                </div>
+                <figcaption>
+                  Figure {index + 1}. Observed and cross-validated predicted values
+                  {question.figures.length > 1
+                    ? `: ${question.figures.map((panel, i) => `${"ABCDEFGH"[i]}, ${panel.outcome}`).join("; ")}`
+                    : ""}
+                  . Edit or combine panels in Figure Studio.
+                </figcaption>
+              </figure>
+            )}
             {question.table.rows.length > 0 && (
               <div className="table-wrap">
                 <table className="scientific-table">

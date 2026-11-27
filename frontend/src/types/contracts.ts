@@ -655,6 +655,10 @@ export interface ReportDraft {
     results: string[];
     table: { columns: string[]; rows: string[][] };
     checks: string[];
+    figures?: Array<{
+      outcome: string;
+      figure: { data: unknown[]; layout: Record<string, unknown> };
+    }>;
   }>;
 }
 

@@ -100,6 +100,28 @@ def _outcome_clause(story: dict[str, Any], outcome: str) -> str:
     return f"{outcome} ({metric} {value})"
 
 
+def _figures(stories) -> list[dict[str, Any]]:
+    """Each outcome's observed-versus-predicted plot, as Plotly JSON, one panel per outcome."""
+    import json
+
+    import plotly.io as pio
+
+    panels = []
+    for child, story in stories:
+        figures = child.result.figures
+        name = (
+            "observed_vs_predicted"
+            if "observed_vs_predicted" in figures
+            else next(iter(figures), None)
+        )
+        if name is None or not hasattr(figures[name], "to_plotly_json"):
+            continue
+        panels.append(
+            {"outcome": story["outcome"], "figure": json.loads(pio.to_json(figures[name]))}
+        )
+    return panels
+
+
 def _question(project, runs: list[Any]) -> dict[str, Any]:
     main = runs[0]
     children = _children(project, main)
@@ -208,7 +230,7 @@ def _question(project, runs: list[Any]) -> dict[str, Any]:
         "results": results,
         "table": table,
         "checks": checks,
-        "figure": {"analysis_id": first_child.id, "name": "__fit__"},
+        "figures": _figures(stories),
     }
 
 
@@ -290,6 +312,10 @@ def draft_markdown(title: str, draft: dict[str, Any], note: str = "") -> str:
 def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
     from html import escape
 
+    import plotly.graph_objects as go
+
+    from nlpsych.reporting.html_figures import figure_div, with_plotly_library
+
     def table(data):
         head = "".join(f"<th>{escape(c)}</th>" for c in data["columns"])
         body = "".join(
@@ -316,6 +342,12 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
             f"<h3>{escape(question['name'])}</h3>"
             + "".join(f"<p>{escape(p)}</p>" for p in question["results"])
         )
+        for panel_index, panel in enumerate(question.get("figures", [])):
+            parts.append(
+                figure_div(go.Figure(panel["figure"]), f"draft-{number_}-{panel_index}", "420px")
+                + f"<p class='foot'>Figure {number_}{'ABCDEFGH'[panel_index]}. "
+                f"Observed and cross-validated predicted {escape(panel['outcome'])}.</p>"
+            )
         if question["table"]["rows"]:
             parts.append(
                 f"<p class='foot'>Table {number_}. Cross-validated performance, mean over repeats.</p>"
@@ -331,4 +363,4 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
     parts.append(
         "<p class='foot'>Written by NLPsych from saved results by fixed templates; interpretation is the researcher's.</p></body></html>"
     )
-    return "".join(parts)
+    return with_plotly_library("".join(parts))
