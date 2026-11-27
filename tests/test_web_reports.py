@@ -331,3 +331,34 @@ def test_report_pinning_a_topic_solution_survives_save_and_reopen():
     reopened = load_project_archive(build_project_archive(project))
     assert _source_fingerprint(reopened.analyses[structure.id]) == _source_fingerprint(structure)
     assert render_composed_html(reopened, reopened.analyses[saved_report.id].result)
+
+
+def test_paper_draft_is_written_from_saved_results_by_templates():
+    """The draft needs no data access beyond saved results and no text generation."""
+    from pathlib import Path
+
+    archive = Path(__file__).parents[1] / "src/nlpsych_web/fixtures/demo_project.nlpsych"
+    project = load_project_archive(archive.read_bytes())
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    revision = client.get("/api/v1/project").json()["revision"]
+    selected = [
+        identifier
+        for identifier, saved in project.analyses.items()
+        if saved.analysis_type in {"prediction_experiment", "representation_comparison"}
+    ]
+    report = client.post(
+        "/api/v1/reports",
+        json={"name": "Draft", "analysis_ids": selected, "expected_revision": revision},
+    ).json()
+    draft = report["draft"]
+    assert draft["summary"] and draft["methods"] and draft["questions"]
+    question = draft["questions"][0]
+    assert question["results"] and question["table"]["rows"]
+    exported = client.post(
+        "/api/v1/reports/export/draft-markdown", json={"report_id": report["report_id"]}
+    )
+    assert exported.status_code == 200
+    text = exported.text
+    assert "## Methods" in text and "## Results" in text and question["summary"] in text
+    html = client.post("/api/v1/reports/export/draft-html", json={"report_id": report["report_id"]})
+    assert html.status_code == 200 and "<h2>Summary</h2>" in html.text

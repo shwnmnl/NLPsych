@@ -195,7 +195,7 @@ export interface DataSource {
   ): Promise<ReportResponse | null>;
   exportReport(
     reportId: string,
-    format: "html" | "markdown",
+    format: "html" | "markdown" | "draft-html" | "draft-markdown",
   ): Promise<{ blob: Blob; filename: string } | null>;
   previewFigure(
     figureId: string,
@@ -886,7 +886,7 @@ export class ApiDataSource implements DataSource {
 
   async exportReport(
     reportId: string,
-    format: "html" | "markdown",
+    format: "html" | "markdown" | "draft-html" | "draft-markdown",
   ): Promise<{ blob: Blob; filename: string }> {
     const response = await checked(
       await fetch(`/api/v1/reports/export/${format}`, {

@@ -662,12 +662,19 @@ def prediction_story(project, saved) -> dict[str, Any]:
     }
 
 
-def methods_paragraph(project, saved, permutation, paired, validation) -> str:
+def _nested(reference: dict[str, Any], candidate: dict[str, Any]) -> bool:
+    return all(
+        set(reference.get(key, ())) <= set(candidate.get(key, ()))
+        for key in ("variables", "representations")
+    )
+
+
+def methods_paragraph(project, saved, permutation, paired, validation, *, outcome=None) -> str:
     result = saved.result
     settings = result.settings
     model = settings.get("model", {})
     task = str(settings.get("task", "regression"))
-    outcome = _outcome(saved)
+    outcome = outcome or _outcome(saved)
     estimator = ESTIMATORS.get(
         (str(model.get("estimator", "linear")), task), str(model.get("estimator", "a model"))
     )
@@ -677,7 +684,8 @@ def methods_paragraph(project, saved, permutation, paired, validation) -> str:
     if len(pair) == 2 and pair[0] in definitions and pair[1] in definitions:
         sentences.append(
             f"We used {estimator} to test whether {_predictors(project, definitions[pair[1]])} "
-            f"predicted {outcome} better than {_predictors(project, definitions[pair[0]])} alone."
+            f"predicted {outcome} better than {_predictors(project, definitions[pair[0]])}"
+            + (" alone." if _nested(definitions[pair[0]], definitions[pair[1]]) else ".")
         )
     else:
         definition = next(iter(definitions.values()), {})

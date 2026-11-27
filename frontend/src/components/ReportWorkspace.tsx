@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Loads Plotly and exposes it to the report preview iframe (see plotlyScientific.ts).
 import "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
-import type { ProjectResponse, ReportBlock, ReportResponse } from "../types/contracts";
+import type { ProjectResponse, ReportBlock, ReportResponse, ReportDraft } from "../types/contracts";
 import type { ReportEditorDraft } from "../workspace/types";
 
 function download(name: string, blob: Blob) {
@@ -351,7 +351,7 @@ export function ReportWorkspace({
     }
   }
 
-  async function exportArtifact(format: "html" | "markdown") {
+  async function exportArtifact(format: "html" | "markdown" | "draft-html" | "draft-markdown") {
     if (!report) return;
     setBusy(true);
     setStatus("");
@@ -455,11 +455,16 @@ export function ReportWorkspace({
         </div>
       ) : (
         <>
+          {report.draft && report.draft.questions.length + report.draft.summary.length > 0 && (
+            <ReportDraftView draft={report.draft} />
+          )}
           <div className="report-builder-grid">
-            <section className="card report-preview">
-              <h3 className="sr-only">Preview</h3>
+            <details className="card report-preview">
+              <summary className="section-title">
+                <h3>Supplement: every result's full record</h3>
+              </summary>
               <iframe title="Research report preview" srcDoc={report.html} />
-            </section>
+            </details>
             <details className="card report-outline" open={!readOnly}>
               <summary className="section-title">
                 <h3>
@@ -643,26 +648,36 @@ export function ReportWorkspace({
             ) : (
               <div className="button-row">
                 <button
+                  className="button primary"
+                  disabled={busy}
+                  onClick={() => void exportArtifact("draft-markdown")}
+                >
+                  Paper draft · Markdown
+                </button>
+                <button
+                  className="button"
+                  disabled={busy}
+                  onClick={() => void exportArtifact("draft-html")}
+                >
+                  Paper draft · HTML (print to PDF)
+                </button>
+                <button
                   className="button"
                   disabled={busy}
                   onClick={() => void exportArtifact("html")}
                 >
-                  Download HTML
+                  Supplement · HTML
                 </button>
                 <button
                   className="button"
                   disabled={busy}
                   onClick={() => void exportArtifact("markdown")}
                 >
-                  Download Markdown
+                  Supplement · Markdown
                 </button>
                 {onExportProject && (
-                  <button
-                    className="button primary"
-                    disabled={busy}
-                    onClick={() => void onExportProject()}
-                  >
-                    Download project file (.nlpsych)
+                  <button className="button" disabled={busy} onClick={() => void onExportProject()}>
+                    Reproducibility package (.nlpsych, includes the data)
                   </button>
                 )}
               </div>
@@ -670,6 +685,77 @@ export function ReportWorkspace({
           </section>
         </>
       )}
+    </section>
+  );
+}
+
+function ReportDraftView({ draft }: { draft: ReportDraft }) {
+  return (
+    <section className="card report-draft" aria-label="Paper draft">
+      {draft.summary.length > 0 && (
+        <div className="model-answer-card supported">
+          <p className="overline">Summary</p>
+          <ul>
+            {draft.summary.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <article className="report-paper">
+        <h3>Methods</h3>
+        {draft.methods.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+        <h3>Results</h3>
+        {draft.questions.map((question, index) => (
+          <section key={question.id}>
+            <h4>{question.name}</h4>
+            {question.results.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            {question.table.rows.length > 0 && (
+              <div className="table-wrap">
+                <table className="scientific-table">
+                  <caption>
+                    Table {index + 1}. Cross-validated performance, mean over repeats.
+                  </caption>
+                  <thead>
+                    <tr>
+                      {question.table.columns.map((column) => (
+                        <th key={column}>{column}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {question.table.rows.map((row) => (
+                      <tr key={row.join("|")}>
+                        {row.map((cell, cellIndex) => (
+                          <td key={cellIndex}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        ))}
+        {draft.questions.some((question) => question.checks.length) && (
+          <>
+            <h3>Robustness</h3>
+            <ul>
+              {draft.questions.flatMap((question) =>
+                question.checks.map((check) => <li key={check}>{check}</li>),
+              )}
+            </ul>
+          </>
+        )}
+        <p className="muted small">
+          Written from your saved results by fixed templates. NLPsych adds no interpretation; edit
+          the exported draft to write your discussion.
+        </p>
+      </article>
     </section>
   );
 }

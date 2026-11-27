@@ -874,6 +874,7 @@ class ReportResponse(ContractModel):
     markdown: str
     disclosure: dict[str, Any]
     eligible_analyses: list[dict[str, Any]]
+    draft: dict[str, Any] = Field(default_factory=dict)
 
 
 PortableDraftStatus = Literal["pristine", "modified", "running", "saved", "error"]

@@ -36,6 +36,8 @@ class ReportsMixin:
             render_composed_markdown,
         )
 
+        from .report_draft import report_draft
+
         project = self._require_project()
         result = saved.result
         return ReportResponse(
@@ -49,6 +51,9 @@ class ReportsMixin:
             html=render_composed_html(project, result),
             markdown=render_composed_markdown(project, result),
             disclosure=export_disclosure(project, result),
+            draft=report_draft(
+                self, project, list(result.settings.get("selected_analysis_ids", []))
+            ),
             eligible_analyses=[
                 {
                     "id": entry.id,
@@ -174,4 +179,25 @@ class ReportsMixin:
                 render_composed_markdown(project, saved.result).encode("utf-8"),
                 "text/markdown",
             )
-        raise WebServiceError("report_export_invalid", "Choose HTML or Markdown export.")
+        if export_format in {"draft-markdown", "draft-html"}:
+            from .report_draft import draft_html, draft_markdown, report_draft
+
+            draft = report_draft(
+                self, project, list(saved.result.settings.get("selected_analysis_ids", []))
+            )
+            note = str(saved.result.settings.get("researcher_note", ""))
+            if export_format == "draft-html":
+                return (
+                    f"{stem}.html",
+                    draft_html(saved.name, draft, note).encode("utf-8"),
+                    "text/html",
+                )
+            return (
+                f"{stem}.md",
+                draft_markdown(saved.name, draft, note).encode("utf-8"),
+                "text/markdown",
+            )
+        raise WebServiceError(
+            "report_export_invalid",
+            "Choose the paper draft or the supplement, as HTML or Markdown.",
+        )

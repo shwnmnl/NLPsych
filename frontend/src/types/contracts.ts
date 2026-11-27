@@ -642,7 +642,24 @@ export interface ReportBlock {
   source_status?: "pinned" | "newer_revision_available" | "missing";
   newer_source_id?: string | null;
 }
+/** The paper draft: template sentences filled from saved results, no interpretation. */
+export interface ReportDraft {
+  summary: string[];
+  methods: string[];
+  questions: Array<{
+    id: string;
+    name: string;
+    check_ids: string[];
+    summary: string;
+    methods: string;
+    results: string[];
+    table: { columns: string[]; rows: string[][] };
+    checks: string[];
+  }>;
+}
+
 export interface ReportResponse {
+  draft?: ReportDraft;
   report_id: string;
   name: string;
   report_revision: number;
