@@ -656,10 +656,25 @@ class ObjectsMixin:
         elif object_id in project.analyses:
             saved = project.analyses[object_id]
             result = saved.result
-            figures = {
-                name: json.loads(pio.to_json(value, validate=True, remove_uids=True))
-                for name, value in result.figures.items()
-            }
+            from nlpsych.figures import DERIVED_FIGURES, has_figure, source_figure
+
+            # The same figures Figure Studio offers: saved ones as researchers last named them
+            # (topic names, app styling), plus those derived from the result's tables.
+            names = list(result.figures) + [
+                name
+                for kind, name in DERIVED_FIGURES
+                if kind == saved.analysis_type
+                and name not in result.figures
+                and has_figure(saved, name)
+            ]
+            figures = {}
+            for name in names:
+                try:
+                    value = source_figure(project, object_id, name)
+                except (KeyError, TypeError, ValueError):
+                    value = result.figures.get(name)
+                if value is not None and hasattr(value, "to_plotly_json"):
+                    figures[name] = json.loads(pio.to_json(value, validate=True, remove_uids=True))
             if analysis_type == "prediction" and "permutation_null" not in figures:
                 recovered = self._permutation_figure(
                     result, str(result.provenance.get("outcome", saved.name))

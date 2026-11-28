@@ -418,3 +418,34 @@ def test_topic_sizes_use_researcher_names_and_derived_figures_only_when_drawable
     prediction = next(a for a in project.analyses.values() if a.analysis_type == "prediction")
     assert has_figure(prediction, "fold_scores")
     assert not has_figure(prediction, "incremental_gain")
+
+
+def test_topic_and_comparison_figures_are_redrawn_readably_from_saved_results():
+    from pathlib import Path
+
+    from nlpsych.figures import source_figure
+    from nlpsych.project_io import load_project_archive
+
+    archive = Path(__file__).parents[1] / "src/nlpsych_web/fixtures/demo_project.nlpsych"
+    project = load_project_archive(archive.read_bytes())
+
+    def first(kind):
+        return next(a for a in project.analyses.values() if a.analysis_type == kind)
+
+    structure = first("structure")
+    names = {
+        v["label"]
+        for v in project.configurations["structure_topic_annotations"][structure.id].values()
+    }
+    document_map = source_figure(project, structure.id, "document_map")
+    assert names <= {
+        a.text.replace("<b>", "").replace("</b>", "") for a in document_map.layout.annotations
+    }
+    library = source_figure(project, structure.id, "documents")
+    assert "<b>" not in str(library.layout.title.text) and names & {t.name for t in library.data}
+    search = source_figure(project, first("structure_search").id, "search_overview")
+    assert len({t.xaxis for t in search.data}) >= 3
+    stability = source_figure(project, first("structure_stability").id, "topic_stability")
+    assert set(stability.data[0].y) <= names | {f"Topic {i}" for i in range(20)}
+    aligned = source_figure(project, first("representation_comparison").id, "aligned_projection")
+    assert len(aligned.data) == 4 and "relative to" in aligned.layout.title.text

@@ -6,6 +6,7 @@ import math
 from copy import deepcopy
 from hashlib import sha256
 
+import numpy as np
 import plotly.graph_objects as go
 import plotly.io as pio
 from plotly.subplots import make_subplots
@@ -287,12 +288,16 @@ KEY_FIGURES: dict[str, list[tuple[str, str]]] = {
     "prediction": [
         ("observed_vs_predicted", "How close the predictions were"),
         ("confusion_matrix", "Which classes were confused"),
+        ("roc_curve", "How well it separates the classes"),
+        ("calibration_curve", "Are the probabilities right?"),
         ("incremental_gain", "What the added predictors add"),
         ("paired_difference", "Difference between predictor sets"),
         ("permutation_null", "Could this happen by chance?"),
     ],
     "scale_scoring": [("score_distribution", "Score distribution")],
     "structure": [("document_map", "Document map"), ("topic_sizes", "Topic sizes")],
+    "structure_search": [("search_overview", "Topic size search")],
+    "structure_stability": [("topic_stability", "Topic stability")],
     "efa": [("loadings", "Loadings")],
     "factor_assessment": [("scree_parallel", "Factors vs random data")],
     "projection": [("__projection__", "Map")],
@@ -395,6 +400,129 @@ def _fold_scores(result) -> go.Figure:
         )
     figure.update_layout(showlegend=False)
     return _base_layout(figure, "Score in each fold", "", metric.replace("_", " "))
+
+
+LIBRARY_VIEWS = {"barchart", "documents", "heatmap", "hierarchy", "intertopic_map", "term_rank"}
+
+
+def _topic_name(text: str, names: dict) -> str:
+    """'Topic 2' or '2_calm_guessing' becomes the researcher's name for topic 2, if given."""
+    import re
+
+    match = re.match(r"^(?:Topic\s+)?(\d+)(?:_|:|$)", str(text or ""))
+    if not match:
+        return text
+    return (names.get(match.group(1)) or {}).get("label") or text
+
+
+def _values(data) -> np.ndarray:
+    """Trace coordinates as numbers, including Plotly's base64 typed-array encoding."""
+    if isinstance(data, dict) and "bdata" in data:
+        import base64
+
+        array = np.frombuffer(base64.b64decode(data["bdata"]), dtype=np.dtype(data["dtype"]))
+        return array.reshape(data["shape"]) if data.get("shape") else array
+    return np.asarray(data if data is not None else [], dtype=float)
+
+
+def _named_document_map(figure, names: dict) -> go.Figure:
+    """The saved map with each topic's name at its centre and unassigned responses faded."""
+    figure = go.Figure(figure)
+    annotations = []
+    for trace in figure.data:
+        name = str(trace.name or "")
+        if name.lower().startswith(("noise", "unassigned")):
+            trace.marker.opacity = 0.25
+            continue
+        xs, ys = _values(trace.x).astype(float), _values(trace.y).astype(float)
+        if not len(xs):
+            continue
+        label = _topic_name(name, names)
+        trace.name = label
+        annotations.append(
+            {
+                "x": float(np.nanmean(xs)),
+                "y": float(np.nanmean(ys)),
+                "text": f"<b>{label}</b>",
+                "showarrow": False,
+                "bgcolor": "rgba(255,255,255,0.75)",
+                "font": {"size": 12},
+            }
+        )
+    figure.update_layout(annotations=list(figure.layout.annotations or ()) + annotations)
+    return figure
+
+
+def _restyled(figure, names: dict) -> go.Figure:
+    """A topic-model library figure in the app's look, with researcher topic names."""
+    import re
+
+    figure = go.Figure(figure)
+    title = re.sub(r"</?b>", "", str(figure.layout.title.text or ""))
+    figure.update_layout(
+        template="plotly_white",
+        title={"text": title, "x": 0.02, "xanchor": "left", "font": {"size": 16}},
+        font={"family": "Arial", "size": 13, "color": "#1c1f33"},
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+    )
+    for trace in figure.data:
+        if trace.name:
+            trace.name = _topic_name(trace.name, names)
+    for annotation in figure.layout.annotations or ():
+        annotation.text = _topic_name(re.sub(r"</?b>", "", str(annotation.text or "")), names)
+    return figure
+
+
+def _aligned_pairs(figure) -> go.Figure:
+    """Both models' aligned maps as one: a line joins each response's two positions, and the
+    responses that move most between models are drawn darker."""
+    import re
+
+    first, second = figure.data[0], figure.data[1]
+    a = np.c_[_values(first.x), _values(first.y)].astype(float)
+    b = np.c_[_values(second.x), _values(second.y)].astype(float)
+    if a.shape != b.shape or not len(a):
+        return go.Figure(figure)
+    moved = np.linalg.norm(a - b, axis=1)
+    cutoff = np.quantile(moved, 0.85)
+    names = [
+        re.sub(r"\s*\[.*$", "", str(t.name or f"Model {i + 1}"))
+        for i, t in enumerate((first, second))
+    ]
+    output = go.Figure()
+    for strong in (False, True):
+        keep = moved >= cutoff if strong else moved < cutoff
+        xs, ys = [], []
+        for start, end in zip(a[keep], b[keep]):
+            xs += [start[0], end[0], None]
+            ys += [start[1], end[1], None]
+        output.add_scatter(
+            x=xs,
+            y=ys,
+            mode="lines",
+            hoverinfo="skip",
+            showlegend=False,
+            line={"color": "#d55e00" if strong else MUTED, "width": 1.6 if strong else 0.6},
+            opacity=0.9 if strong else 0.35,
+        )
+    for points, name, color in ((a, names[0], MUTED), (b, names[1], ACCENT)):
+        output.add_scatter(
+            x=points[:, 0],
+            y=points[:, 1],
+            mode="markers",
+            name=name,
+            marker={"color": color, "size": 7},
+        )
+    output.update_xaxes(showticklabels=False, zeroline=False)
+    output.update_yaxes(showticklabels=False, zeroline=False, scaleanchor="x")
+    output.update_layout(legend={"orientation": "h", "y": -0.08})
+    return _base_layout(
+        output,
+        f"Where {names[1]} places each response relative to {names[0]}",
+        "Lines join each response's two positions; orange: the 15% that move most",
+        "",
+    )
 
 
 def topic_sizes_figure(result, names: dict | None = None) -> go.Figure:
@@ -528,7 +656,229 @@ def _paired_difference(result) -> go.Figure:
     )
 
 
+def _main_model(result) -> str:
+    pair = result.settings.get("primary_comparison") or []
+    scores = result.tables.get("test_metrics", result.tables.get("metrics"))
+    models = (
+        [str(m) for m in scores["model"] if not str(m).startswith("Dummy:")]
+        if scores is not None
+        else []
+    )
+    return pair[1] if len(pair) == 2 and pair[1] in models else (models[-1] if models else "")
+
+
+def _binary_probabilities(result):
+    """Each row's mean out-of-fold positive-class probability and its observed class."""
+    predictions = result.tables.get("predictions")
+    if (
+        result.settings.get("task") != "classification"
+        or len(result.settings.get("classes") or []) != 2
+        or predictions is None
+        or "probability_1" not in predictions
+    ):
+        return None
+    rows = predictions.loc[predictions["model"].astype(str).eq(_main_model(result))]
+    rows = rows.groupby("row_position").agg(
+        observed=("observed", "first"), p=("probability_1", "mean")
+    )
+    return rows.dropna()
+
+
+def _roc_curve(result) -> go.Figure:
+    from sklearn.metrics import roc_auc_score, roc_curve
+
+    rows = _binary_probabilities(result)
+    if rows is None or rows["observed"].nunique() < 2:
+        raise ValueError("ROC curves need a binary outcome with saved probabilities.")
+    fpr, tpr, _ = roc_curve(rows["observed"].astype(int), rows["p"])
+    auc = roc_auc_score(rows["observed"].astype(int), rows["p"])
+    positive = (result.settings.get("classes") or ["", "positive"])[1]
+    figure = go.Figure(
+        [
+            go.Scatter(
+                x=fpr,
+                y=tpr,
+                mode="lines",
+                name=_main_model(result),
+                line={"color": ACCENT, "width": 2.5},
+            ),
+            go.Scatter(
+                x=[0, 1],
+                y=[0, 1],
+                mode="lines",
+                name="Chance",
+                line={"dash": "dash", "color": MUTED},
+                hoverinfo="skip",
+            ),
+        ]
+    )
+    figure.add_annotation(
+        xref="x domain",
+        yref="y domain",
+        x=0.98,
+        y=0.02,
+        xanchor="right",
+        yanchor="bottom",
+        showarrow=False,
+        text=f"AUC = {auc:.2f}, n = {len(rows):,}",
+    )
+    figure.update_layout(showlegend=False)
+    figure.update_xaxes(range=[0, 1])
+    figure.update_yaxes(range=[0, 1], scaleanchor="x")
+    return _base_layout(
+        figure, f"ROC curve · {positive} as positive", "False positive rate", "True positive rate"
+    )
+
+
+def _calibration_curve(result) -> go.Figure:
+    model = _main_model(result)
+    table = result.tables.get(f"calibration::{model}")
+    if table is None or table.empty:
+        raise ValueError("This result has no calibration table.")
+    figure = go.Figure(
+        [
+            go.Scatter(
+                x=[0, 1],
+                y=[0, 1],
+                mode="lines",
+                name="Perfect calibration",
+                line={"dash": "dash", "color": MUTED},
+                hoverinfo="skip",
+            ),
+            go.Scatter(
+                x=table["predicted_probability"],
+                y=table["observed_fraction"],
+                mode="lines+markers",
+                name=model,
+                marker={"size": 4 + 10 * table["n"] / table["n"].max()},
+                line={"color": ACCENT},
+                text=table["n"],
+                hovertemplate="Predicted %{x:.2f}<br>Observed %{y:.2f}<br>n = %{text}<extra></extra>",
+            ),
+        ]
+    )
+    figure.update_layout(showlegend=False)
+    figure.update_xaxes(range=[0, 1])
+    figure.update_yaxes(range=[0, 1])
+    return _base_layout(
+        figure,
+        "Calibration: predicted vs observed probability",
+        "Mean predicted probability",
+        "Observed fraction",
+    )
+
+
+def _search_overview(result) -> go.Figure:
+    """Four small panels sharing the size axis, instead of four units on one axis."""
+    from plotly.subplots import make_subplots
+
+    table = result.tables.get("summary")
+    if table is None or table.empty:
+        raise ValueError("This size search has no summary table.")
+    table = table.sort_values("min_cluster_size")
+    panels = [
+        ("topics_mean", "Topics found"),
+        ("unassigned_fraction", "Share left unassigned"),
+        ("coherence_npmi", "Topic coherence (NPMI)"),
+        ("seed_agreement", "Agreement across seeds (ARI)"),
+    ]
+    panels = [(c, t) for c, t in panels if c in table and table[c].notna().any()]
+    figure = make_subplots(
+        rows=2,
+        cols=2,
+        subplot_titles=[t for _, t in panels],
+        shared_xaxes=True,
+        vertical_spacing=0.16,
+    )
+    for index, (column, title) in enumerate(panels):
+        row, col = index // 2 + 1, index % 2 + 1
+        if column == "topics_mean" and {"topics_min", "topics_max"} <= set(table):
+            figure.add_scatter(
+                x=table["min_cluster_size"],
+                y=table["topics_max"],
+                mode="lines",
+                line={"width": 0},
+                showlegend=False,
+                hoverinfo="skip",
+                row=row,
+                col=col,
+            )
+            figure.add_scatter(
+                x=table["min_cluster_size"],
+                y=table["topics_min"],
+                mode="lines",
+                line={"width": 0},
+                fill="tonexty",
+                fillcolor="rgba(91,99,224,0.15)",
+                showlegend=False,
+                hoverinfo="skip",
+                row=row,
+                col=col,
+            )
+        figure.add_scatter(
+            x=table["min_cluster_size"],
+            y=table[column],
+            mode="lines+markers",
+            name=title,
+            line={"color": ACCENT},
+            showlegend=False,
+            row=row,
+            col=col,
+        )
+    figure.update_xaxes(title_text="Minimum topic size", row=2)
+    figure.update_layout(height=520)
+    return _base_layout(figure, "How the solution changes with topic size", "", "")
+
+
+def _topic_stability(result, names: dict | None = None) -> go.Figure:
+    table = result.tables.get("topic_stability")
+    if table is None or table.empty:
+        raise ValueError("This check has no per-topic stability table.")
+    names = names or {}
+    table = table.sort_values("mean")
+    labels = [
+        (names.get(str(int(t))) or {}).get("label") or f"Topic {int(t)}"
+        for t in table["reference_topic"]
+    ]
+    colors = [ACCENT if m >= 0.5 else "#d55e00" for m in table["mean"]]
+    figure = go.Figure(
+        go.Bar(
+            x=table["mean"],
+            y=labels,
+            orientation="h",
+            marker={"color": colors},
+            error_x={
+                "type": "data",
+                "symmetric": False,
+                "array": (table["maximum"] - table["mean"]).tolist(),
+                "arrayminus": (table["mean"] - table["minimum"]).tolist(),
+                "color": MUTED,
+            },
+            hovertemplate="%{y}: mean overlap %{x:.2f}<extra></extra>",
+        )
+    )
+    figure.add_vline(
+        x=0.5,
+        line_dash="dash",
+        line_color=MUTED,
+        annotation_text="below .5: unstable",
+        annotation_position="top",
+    )
+    figure.update_xaxes(range=[0, 1])
+    figure.update_yaxes(automargin=True)
+    figure.update_layout(height=max(260, 80 + 44 * len(labels)), showlegend=False)
+    return _base_layout(
+        figure,
+        "How well each topic reappears in reruns",
+        "Overlap with the original topic (Jaccard, mean and range)",
+        "",
+    )
+
+
 DERIVED_FIGURES = {
+    ("prediction", "roc_curve"): _roc_curve,
+    ("prediction", "calibration_curve"): _calibration_curve,
+    ("structure_stability", "topic_stability"): _topic_stability,
     ("scale_scoring", "score_distribution"): _score_distribution,
     ("scale_scoring", "item_answers"): _item_answers,
     ("prediction", "fold_scores"): _fold_scores,
@@ -537,6 +887,11 @@ DERIVED_FIGURES = {
 }
 # Derived figures that exist only when the result holds what they draw.
 DERIVED_AVAILABLE = {
+    ("prediction", "roc_curve"): lambda result: _binary_probabilities(result) is not None,
+    ("prediction", "calibration_curve"): lambda result: (
+        f"calibration::{_main_model(result)}" in result.tables
+    ),
+    ("structure_stability", "topic_stability"): lambda result: "topic_stability" in result.tables,
     ("prediction", "incremental_gain"): lambda result: _incremental_row(result) is not None,
     ("prediction", "paired_difference"): lambda result: _corrected_row(result) is not None,
 }
@@ -563,6 +918,27 @@ def source_figure(project, analysis_id: str, figure_name: str):
         from nlpsych_web.figures import build_projection_figure
 
         return build_projection_figure(projection_source_from_project(project, analysis_id))
+    names = project.configurations.get("structure_topic_annotations", {}).get(analysis_id, {})
+    if (saved.analysis_type, figure_name) == ("structure_search", "search_overview"):
+        try:
+            return _search_overview(saved.result)
+        except (KeyError, ValueError):
+            pass
+    if (saved.analysis_type, figure_name) == ("structure_stability", "topic_stability"):
+        reference = saved.result.provenance.get("reference_structure_analysis_id", "")
+        return _topic_stability(
+            saved.result,
+            project.configurations.get("structure_topic_annotations", {}).get(reference, {}),
+        )
+    if (saved.analysis_type, figure_name) == ("representation_comparison", "aligned_projection"):
+        figure = saved.result.figures.get(figure_name)
+        if figure is not None and len(figure.data) == 2:
+            return _aligned_pairs(figure)
+    if saved.analysis_type == "structure" and figure_name in saved.result.figures:
+        if figure_name == "document_map":
+            return _named_document_map(saved.result.figures[figure_name], names)
+        if figure_name in LIBRARY_VIEWS:
+            return _restyled(saved.result.figures[figure_name], names)
     if (saved.analysis_type, figure_name) == ("structure", "topic_sizes"):
         # Always drawn from the topic table, so researcher topic names show as soon as given.
         names = project.configurations.get("structure_topic_annotations", {}).get(analysis_id, {})
