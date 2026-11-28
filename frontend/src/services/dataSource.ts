@@ -181,6 +181,13 @@ export interface DataSource {
     expectedRevision: number,
   ): Promise<ReportResponse | null>;
   loadReport(reportId: string): Promise<ReportResponse | null>;
+  editReportParagraph(
+    reportId: string,
+    paragraphId: string,
+    text: string | null,
+    generated: string,
+    expectedRevision: number,
+  ): Promise<ReportResponse | null>;
   reviseReport(
     reportId: string,
     name: string,
@@ -838,6 +845,27 @@ export class ApiDataSource implements DataSource {
     );
   }
 
+  async editReportParagraph(
+    reportId: string,
+    paragraphId: string,
+    text: string | null,
+    generated: string,
+    expectedRevision: number,
+  ): Promise<ReportResponse> {
+    return responseJson(
+      await fetch("/api/v1/reports/paragraphs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          report_id: reportId,
+          paragraph_id: paragraphId,
+          text,
+          generated,
+          expected_revision: expectedRevision,
+        }),
+      }),
+    );
+  }
   async loadReport(reportId: string): Promise<ReportResponse> {
     return responseJson(
       await fetch("/api/v1/reports/get", {
@@ -1247,6 +1275,9 @@ export class StaticFixtureDataSource implements DataSource {
   }
   async loadReport(reportId: string): Promise<ReportResponse | null> {
     return structuredClone(this.reports[reportId] ?? null);
+  }
+  async editReportParagraph(): Promise<null> {
+    return null;
   }
   async reviseReport(): Promise<null> {
     return null;

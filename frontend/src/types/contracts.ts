@@ -667,19 +667,29 @@ export interface ReportBlock {
   newer_source_id?: string | null;
 }
 /** The paper draft: template sentences filled from saved results, no interpretation. */
+/** One paragraph of the draft; `generated` is what NLPsych wrote, `text` what is shown. */
+export interface ReportParagraph {
+  id: string;
+  text: string;
+  generated: string;
+  edited: boolean;
+  /** The result behind an edited paragraph now writes different text than when edited. */
+  changed: boolean;
+}
+
 export interface ReportDraft {
   share_checks?: Array<{ ok: boolean; text: string }>;
-  summary: string[];
-  methods: string[];
+  summary: ReportParagraph[];
+  methods: ReportParagraph[];
   questions: Array<{
     id: string;
     name: string;
     check_ids: string[];
     summary: string;
     methods: string;
-    results: string[];
+    results: ReportParagraph[];
     table: { columns: string[]; rows: string[][] };
-    checks: string[];
+    checks: ReportParagraph[];
     gains?: Array<{
       outcome: string;
       observed: number;

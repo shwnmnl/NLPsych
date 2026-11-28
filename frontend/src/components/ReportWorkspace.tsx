@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Loads Plotly and exposes it to the report preview iframe (see plotlyScientific.ts).
 import "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
-import type { ProjectResponse, ReportBlock, ReportResponse, ReportDraft } from "../types/contracts";
+import type {
+  ProjectResponse,
+  ReportBlock,
+  ReportResponse,
+  ReportDraft,
+  ReportParagraph,
+} from "../types/contracts";
 import type { ReportEditorDraft } from "../workspace/types";
 
 function download(name: string, blob: Blob) {
@@ -464,7 +470,24 @@ export function ReportWorkspace({
           <div className="report-layout">
             <div className="report-main">
               {report.draft && report.draft.questions.length + report.draft.summary.length > 0 && (
-                <ReportDraftView draft={report.draft} />
+                <ReportDraftView
+                  draft={report.draft}
+                  onEdit={
+                    readOnly
+                      ? undefined
+                      : async (paragraph, text) => {
+                          const updated = await source.editReportParagraph(
+                            report.report_id,
+                            paragraph.id,
+                            text,
+                            paragraph.generated,
+                            report.project_revision,
+                          );
+                          if (updated) setReport(updated);
+                          await onChanged();
+                        }
+                  }
+                />
               )}
               <div className="report-builder-grid">
                 <details className="card report-preview">
@@ -473,7 +496,7 @@ export function ReportWorkspace({
                   </summary>
                   <iframe title="Research report preview" srcDoc={report.html} />
                 </details>
-                <details className="card report-outline" open={!readOnly}>
+                <details className="card report-outline">
                   <summary className="section-title">
                     <h3>
                       {readOnly ? "Contents" : "Edit sections"} (
@@ -728,18 +751,102 @@ export function ReportWorkspace({
 
 const Plot = createPlotlyComponent(Plotly);
 
-function ReportDraftView({ draft }: { draft: ReportDraft }) {
+type EditParagraph = (paragraph: ReportParagraph, text: string | null) => Promise<void>;
+
+/** A draft paragraph you can rewrite in place; the generated text is kept to restore or compare. */
+function Paragraph({
+  paragraph,
+  onEdit,
+  as = "p",
+  className,
+}: {
+  paragraph: ReportParagraph;
+  onEdit?: EditParagraph;
+  as?: "p" | "li" | "h2";
+  className?: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(paragraph.text);
+  const [saving, setSaving] = useState(false);
+  const Tag = as;
+  const save = async (value: string | null) => {
+    if (!onEdit) return;
+    setSaving(true);
+    try {
+      await onEdit(paragraph, value);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (editing)
+    return (
+      <Tag className={`report-paragraph editing ${className ?? ""}`}>
+        <textarea
+          aria-label="Edit this paragraph"
+          value={text}
+          rows={Math.min(12, Math.max(2, Math.ceil(text.length / 90)))}
+          onChange={(event) => setText(event.target.value)}
+          autoFocus
+        />
+        <span className="report-paragraph-actions">
+          <button
+            className="button small primary"
+            disabled={saving}
+            onClick={() => void save(text)}
+          >
+            Save
+          </button>
+          <button
+            className="button small"
+            onClick={() => (setText(paragraph.text), setEditing(false))}
+          >
+            Cancel
+          </button>
+        </span>
+      </Tag>
+    );
+  return (
+    <Tag className={`report-paragraph ${paragraph.edited ? "edited" : ""} ${className ?? ""}`}>
+      {paragraph.text}
+      {paragraph.edited && <span className="report-edit-mark">edited by you</span>}
+      {onEdit && (
+        <span className="report-paragraph-actions">
+          <button
+            className="text-button"
+            onClick={() => (setText(paragraph.text), setEditing(true))}
+          >
+            Edit
+          </button>
+          {paragraph.edited && (
+            <button className="text-button" disabled={saving} onClick={() => void save(null)}>
+              Restore generated text
+            </button>
+          )}
+        </span>
+      )}
+      {paragraph.changed && (
+        <span className="report-paragraph-changed">
+          The result behind this paragraph changed since you edited it. NLPsych now writes: “
+          {paragraph.generated}”
+        </span>
+      )}
+    </Tag>
+  );
+}
+
+function ReportDraftView({ draft, onEdit }: { draft: ReportDraft; onEdit?: EditParagraph }) {
   const [headline, ...rest] = draft.summary;
   return (
     <div className="report-draft">
       {headline && (
         <section className="model-answer-card supported" aria-label="Summary">
           <p className="overline">Summary</p>
-          <h2>{headline}</h2>
+          <Paragraph paragraph={headline} onEdit={onEdit} as="h2" />
           {rest.length > 0 && (
             <ul className="report-summary-list">
               {rest.map((line) => (
-                <li key={line}>{line}</li>
+                <Paragraph key={line.id} paragraph={line} onEdit={onEdit} as="li" />
               ))}
             </ul>
           )}
@@ -751,7 +858,7 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
           <div key={question.id} className="report-question">
             <h3>{question.name}</h3>
             {question.results.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+              <Paragraph key={paragraph.id} paragraph={paragraph} onEdit={onEdit} />
             ))}
             {((question.gains?.length ?? 0) > 0 || (question.figures?.length ?? 0) > 0) && (
               <div className="model-chart-grid">
@@ -881,7 +988,9 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
           <h2>Robustness</h2>
           <ul className="report-checks">
             {draft.questions.flatMap((question) =>
-              question.checks.map((check) => <li key={check}>{check}</li>),
+              question.checks.map((check) => (
+                <Paragraph key={check.id} paragraph={check} onEdit={onEdit} as="li" />
+              )),
             )}
           </ul>
         </section>
@@ -889,13 +998,16 @@ function ReportDraftView({ draft }: { draft: ReportDraft }) {
       <section className="model-tested">
         <h2>Methods</h2>
         {draft.methods.map((paragraph) => (
-          <p key={paragraph} className="report-methods">
-            {paragraph}
-          </p>
+          <Paragraph
+            key={paragraph.id}
+            paragraph={paragraph}
+            onEdit={onEdit}
+            className="report-methods"
+          />
         ))}
         <p className="muted small">
-          Written from your saved results by fixed templates. NLPsych adds no interpretation; write
-          your discussion in the exported draft.
+          Written from your saved results by fixed templates. Edit any paragraph in place; your text
+          is kept, marked as yours, and used in every export. NLPsych adds no interpretation.
         </p>
       </section>
     </div>

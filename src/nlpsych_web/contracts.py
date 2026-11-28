@@ -887,6 +887,13 @@ class ReportRevisionRequest(ReportGetRequest):
     expected_revision: int = Field(ge=0)
 
 
+class ReportParagraphEditRequest(ReportGetRequest):
+    paragraph_id: str = Field(min_length=1, max_length=200)
+    text: str | None = Field(default=None, max_length=8000)
+    generated: str = Field(default="", max_length=8000)
+    expected_revision: int = Field(ge=0)
+
+
 class ReportPreviewRequest(ReportGetRequest):
     blocks: list[ReportBlock] = Field(min_length=1, max_length=200)
     researcher_note: str = Field(default="", max_length=5000)

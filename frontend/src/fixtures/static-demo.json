@@ -72408,22 +72408,106 @@
           }
         ],
         "summary": [
-          "Text predicted GAD_Total and reflection_score better than chance.",
-          "Adding embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 to age and wave improved prediction of GAD_Total.",
-          "All 48 texts were turned into embeddings, and nothing was cut.",
-          "These four items measure one thing.",
-          "All 48 texts were turned into embeddings, and nothing was cut.",
-          "The two models organise these texts in much the same way.",
-          "The 48 responses fall into three topics, but two of them change when the model is refit."
+          {
+            "id": "summary:9edb11f6403e48ae8fd96203603fa684",
+            "text": "Text predicted GAD_Total and reflection_score better than chance.",
+            "generated": "Text predicted GAD_Total and reflection_score better than chance.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "summary:4827f5f307214d939b438e820e690144",
+            "text": "Adding embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 to age and wave improved prediction of GAD_Total.",
+            "generated": "Adding embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 to age and wave improved prediction of GAD_Total.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "summary:representation-synthetic-v1",
+            "text": "All 48 texts were turned into embeddings, and nothing was cut.",
+            "generated": "All 48 texts were turned into embeddings, and nothing was cut.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "summary:448d0fe30f294fb29c580bb997c887e4",
+            "text": "These four items measure one thing.",
+            "generated": "These four items measure one thing.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "summary:representation-synthetic-v1",
+            "text": "All 48 texts were turned into embeddings, and nothing was cut.",
+            "generated": "All 48 texts were turned into embeddings, and nothing was cut.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "summary:7f5949e4497f40df9d1dcde379ad42b5",
+            "text": "The two models organise these texts in much the same way.",
+            "generated": "The two models organise these texts in much the same way.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "summary:24c8817737e2431ca7ae2ef35f30a7c0",
+            "text": "The 48 responses fall into three topics, but two of them change when the model is refit.",
+            "generated": "The 48 responses fall into three topics, but two of them change when the model is refit.",
+            "edited": false,
+            "changed": false
+          }
         ],
         "methods": [
-          "Each of the 48 reflection responses was encoded with the sentence-transformers model sentence-transformers/all-MiniLM-L6-v2 (revision 1110a24), giving 384-dimensional embeddings, L2-normalised, computed locally with NLPsych. No response exceeded the model's 256-token input limit (maximum 34 tokens), so no text was truncated or split.",
-          "An exploratory factor analysis (principal axis extraction, no rotation, Pearson correlations, listwise deletion, N = 48) was run on 4 items. Parallel analysis (50 permutations, 95th percentile) suggested 1 factor; Velicer's MAP test suggested 1. Primary loadings ranged from .68 to .91 in absolute value.",
-          "Each of the 48 reflection responses was encoded with the sentence-transformers model sentence-transformers/all-MiniLM-L6-v2 (revision 1110a24), giving 384-dimensional embeddings, L2-normalised, computed locally with NLPsych. No response exceeded the model's 256-token input limit (maximum 34 tokens), so no text was truncated or split.",
-          "To check that results did not depend on the embedding model, the 48 responses were encoded with both sentence-transformers/all-MiniLM-L6-v2 and sentence-transformers/all-mpnet-base-v2. The rank correlation between their pairwise cosine similarities was .69 (representational similarity analysis), and on average 61% of each response's 5 nearest neighbours were shared (11% expected by chance).",
-          "Topics were identified with BERTopic. Saved sentence embeddings were reduced to 5 dimensions with UMAP (15 neighbours, cosine distance) and clustered with HDBSCAN (smallest topic size 5); topics were described by c-TF-IDF terms (unigrams and bigrams, stop words removed). Of 48 responses, 38 were assigned to one of 3 topics and 10 (21%) to none. Refitting with other random seeds (3 refits) recovered 1 of 3 topics (mean Jaccard overlap = .73).",
-          "We used ridge regression to predict GAD_Total and reflection_score from embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
-          "We used ridge regression to test whether age, wave, and embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 predicted GAD_Total better than age and wave alone. Predictors were standardized using the training data of each fold. A random 25% of participants (n = 12) was held out as a test set. Models were developed on the remaining 36 participants with 4-fold cross-validation, repeated 3 times with different random splits, and evaluated once on the test set. The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was mean absolute error; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; test-set performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. The difference between predictor sets was summarized with a 95% interval and tested with a paired t-test on squared test-set errors. Analyses were run in NLPsych 2.0.0a1 with scikit-learn."
+          {
+            "id": "methods:representation-synthetic-v1",
+            "text": "Each of the 48 reflection responses was encoded with the sentence-transformers model sentence-transformers/all-MiniLM-L6-v2 (revision 1110a24), giving 384-dimensional embeddings, L2-normalised, computed locally with NLPsych. No response exceeded the model's 256-token input limit (maximum 34 tokens), so no text was truncated or split.",
+            "generated": "Each of the 48 reflection responses was encoded with the sentence-transformers model sentence-transformers/all-MiniLM-L6-v2 (revision 1110a24), giving 384-dimensional embeddings, L2-normalised, computed locally with NLPsych. No response exceeded the model's 256-token input limit (maximum 34 tokens), so no text was truncated or split.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "methods:448d0fe30f294fb29c580bb997c887e4",
+            "text": "An exploratory factor analysis (principal axis extraction, no rotation, Pearson correlations, listwise deletion, N = 48) was run on 4 items. Parallel analysis (50 permutations, 95th percentile) suggested 1 factor; Velicer's MAP test suggested 1. Primary loadings ranged from .68 to .91 in absolute value.",
+            "generated": "An exploratory factor analysis (principal axis extraction, no rotation, Pearson correlations, listwise deletion, N = 48) was run on 4 items. Parallel analysis (50 permutations, 95th percentile) suggested 1 factor; Velicer's MAP test suggested 1. Primary loadings ranged from .68 to .91 in absolute value.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "methods:representation-synthetic-v1",
+            "text": "Each of the 48 reflection responses was encoded with the sentence-transformers model sentence-transformers/all-MiniLM-L6-v2 (revision 1110a24), giving 384-dimensional embeddings, L2-normalised, computed locally with NLPsych. No response exceeded the model's 256-token input limit (maximum 34 tokens), so no text was truncated or split.",
+            "generated": "Each of the 48 reflection responses was encoded with the sentence-transformers model sentence-transformers/all-MiniLM-L6-v2 (revision 1110a24), giving 384-dimensional embeddings, L2-normalised, computed locally with NLPsych. No response exceeded the model's 256-token input limit (maximum 34 tokens), so no text was truncated or split.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "methods:7f5949e4497f40df9d1dcde379ad42b5",
+            "text": "To check that results did not depend on the embedding model, the 48 responses were encoded with both sentence-transformers/all-MiniLM-L6-v2 and sentence-transformers/all-mpnet-base-v2. The rank correlation between their pairwise cosine similarities was .69 (representational similarity analysis), and on average 61% of each response's 5 nearest neighbours were shared (11% expected by chance).",
+            "generated": "To check that results did not depend on the embedding model, the 48 responses were encoded with both sentence-transformers/all-MiniLM-L6-v2 and sentence-transformers/all-mpnet-base-v2. The rank correlation between their pairwise cosine similarities was .69 (representational similarity analysis), and on average 61% of each response's 5 nearest neighbours were shared (11% expected by chance).",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "methods:24c8817737e2431ca7ae2ef35f30a7c0",
+            "text": "Topics were identified with BERTopic. Saved sentence embeddings were reduced to 5 dimensions with UMAP (15 neighbours, cosine distance) and clustered with HDBSCAN (smallest topic size 5); topics were described by c-TF-IDF terms (unigrams and bigrams, stop words removed). Of 48 responses, 38 were assigned to one of 3 topics and 10 (21%) to none. Refitting with other random seeds (3 refits) recovered 1 of 3 topics (mean Jaccard overlap = .73).",
+            "generated": "Topics were identified with BERTopic. Saved sentence embeddings were reduced to 5 dimensions with UMAP (15 neighbours, cosine distance) and clustered with HDBSCAN (smallest topic size 5); topics were described by c-TF-IDF terms (unigrams and bigrams, stop words removed). Of 48 responses, 38 were assigned to one of 3 topics and 10 (21%) to none. Refitting with other random seeds (3 refits) recovered 1 of 3 topics (mean Jaccard overlap = .73).",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "methods:9edb11f6403e48ae8fd96203603fa684",
+            "text": "We used ridge regression to predict GAD_Total and reflection_score from embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
+            "generated": "We used ridge regression to predict GAD_Total and reflection_score from embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
+            "edited": false,
+            "changed": false
+          },
+          {
+            "id": "methods:4827f5f307214d939b438e820e690144",
+            "text": "We used ridge regression to test whether age, wave, and embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 predicted GAD_Total better than age and wave alone. Predictors were standardized using the training data of each fold. A random 25% of participants (n = 12) was held out as a test set. Models were developed on the remaining 36 participants with 4-fold cross-validation, repeated 3 times with different random splits, and evaluated once on the test set. The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was mean absolute error; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; test-set performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. The difference between predictor sets was summarized with a 95% interval and tested with a paired t-test on squared test-set errors. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
+            "generated": "We used ridge regression to test whether age, wave, and embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 predicted GAD_Total better than age and wave alone. Predictors were standardized using the training data of each fold. A random 25% of participants (n = 12) was held out as a test set. Models were developed on the remaining 36 participants with 4-fold cross-validation, repeated 3 times with different random splits, and evaluated once on the test set. The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was mean absolute error; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; test-set performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. The difference between predictor sets was summarized with a 95% interval and tested with a paired t-test on squared test-set errors. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
+            "edited": false,
+            "changed": false
+          }
         ],
         "questions": [
           {
@@ -72433,8 +72517,20 @@
             "summary": "Text predicted GAD_Total and reflection_score better than chance.",
             "methods": "We used ridge regression to predict GAD_Total and reflection_score from embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2. Predictors were standardized using the training data of each fold. Performance was estimated with 4-fold cross-validation, repeated 3 times with different random splits (N = 48). The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was R²; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; full cross-validated performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
             "results": [
-              "GAD_Total: R² was 0.98 in cross-validation (permutation test, p = 0.010).",
-              "Reflection_score: R² was 0.67 in cross-validation (permutation test, p = 0.010)."
+              {
+                "id": "result:9edb11f6403e48ae8fd96203603fa684:0",
+                "text": "GAD_Total: R² was 0.98 in cross-validation (permutation test, p = 0.010).",
+                "generated": "GAD_Total: R² was 0.98 in cross-validation (permutation test, p = 0.010).",
+                "edited": false,
+                "changed": false
+              },
+              {
+                "id": "result:9edb11f6403e48ae8fd96203603fa684:1",
+                "text": "Reflection_score: R² was 0.67 in cross-validation (permutation test, p = 0.010).",
+                "generated": "Reflection_score: R² was 0.67 in cross-validation (permutation test, p = 0.010).",
+                "edited": false,
+                "changed": false
+              }
             ],
             "table": {
               "columns": [
@@ -74149,7 +74245,13 @@
             "summary": "Adding embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 to age and wave improved prediction of GAD_Total.",
             "methods": "We used ridge regression to test whether age, wave, and embeddings of reflection from sentence-transformers/all-MiniLM-L6-v2 predicted GAD_Total better than age and wave alone. Predictors were standardized using the training data of each fold. A random 25% of participants (n = 12) was held out as a test set. Models were developed on the remaining 36 participants with 4-fold cross-validation, repeated 3 times with different random splits, and evaluated once on the test set. The regularization strength (alpha) was selected by nested 3-fold cross-validation within each training set. The primary performance measure was mean absolute error; a baseline that always predicts the outcome mean is reported for reference. Statistical significance was assessed with a permutation test (199 permutations of the outcome; test-set performance compared with its permutation distribution). P-values were adjusted across the outcomes tested with the Holm method. The difference between predictor sets was summarized with a 95% interval and tested with a paired t-test on squared test-set errors. Analyses were run in NLPsych 2.0.0a1 with scikit-learn.",
             "results": [
-              "GAD_Total: R² went from -0.05 to 0.98 on the held-out test set. With Covariates + text, mean absolute error was lower by 4.83 (95% interval 3.48 to 6.08, from a paired bootstrap over test-set participants). Tested with a paired t-test on squared test-set errors: p < 0.001."
+              {
+                "id": "result:4827f5f307214d939b438e820e690144:0",
+                "text": "GAD_Total: R² went from -0.05 to 0.98 on the held-out test set. With Covariates + text, mean absolute error was lower by 4.83 (95% interval 3.48 to 6.08, from a paired bootstrap over test-set participants). Tested with a paired t-test on squared test-set errors: p < 0.001.",
+                "generated": "GAD_Total: R² went from -0.05 to 0.98 on the held-out test set. With Covariates + text, mean absolute error was lower by 4.83 (95% interval 3.48 to 6.08, from a paired bootstrap over test-set participants). Tested with a paired t-test on squared test-set errors: p < 0.001.",
+                "edited": false,
+                "changed": false
+              }
             ],
             "table": {
               "columns": [

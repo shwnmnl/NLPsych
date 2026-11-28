@@ -257,7 +257,9 @@ def _question(project, runs: list[Any]) -> dict[str, Any]:
     }
 
 
-def report_draft(service, project, analysis_ids: list[str]) -> dict[str, Any]:
+def report_draft(
+    service, project, analysis_ids: list[str], edits: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Summary, methods, results and robustness for the selected results."""
     selected = [project.analyses[i] for i in analysis_ids if i in project.analyses]
     groups: dict[tuple, list[Any]] = {}
@@ -331,12 +333,51 @@ def report_draft(service, project, analysis_ids: list[str]) -> dict[str, Any]:
             "text": "The reproducibility package (.nlpsych) contains the full dataset; share it only as your ethics approval allows.",
         },
     ]
+    edits = edits or {}
+
+    def paragraph(identifier: str, text: str) -> dict[str, Any]:
+        """A paragraph with a stable id; the researcher's edit replaces the generated text."""
+        edit = edits.get(identifier)
+        if not edit:
+            return {
+                "id": identifier,
+                "text": text,
+                "generated": text,
+                "edited": False,
+                "changed": False,
+            }
+        return {
+            "id": identifier,
+            "text": edit["text"],
+            "generated": text,
+            "edited": True,
+            # The result behind it now writes different text than when it was edited.
+            "changed": edit.get("generated") != text,
+        }
+
+    for question in questions:
+        question["results"] = [
+            paragraph(f"result:{question['id']}:{index}", text)
+            for index, text in enumerate(question["results"])
+        ]
+        question["checks"] = [
+            paragraph(f"check:{question['id']}:{index}", text)
+            for index, text in enumerate(question["checks"])
+        ]
     return {
         "share_checks": share_checks,
-        "summary": [question["summary"] for question in questions]
-        + [item["headline"] for item in context if item["in_summary"] and item["headline"]],
-        "methods": [item["methods"] for item in context if item["methods"]]
-        + [question["methods"] for question in questions],
+        "summary": [paragraph(f"summary:{q['id']}", q["summary"]) for q in questions]
+        + [
+            paragraph(f"summary:{item['id']}", item["headline"])
+            for item in context
+            if item["in_summary"] and item["headline"]
+        ],
+        "methods": [
+            paragraph(f"methods:{item['id']}", item["methods"])
+            for item in context
+            if item["methods"]
+        ]
+        + [paragraph(f"methods:{q['id']}", q["methods"]) for q in questions],
         "questions": questions,
         "context": context,
     }
@@ -350,19 +391,19 @@ def _md_table(table: dict[str, Any]) -> str:
 
 def draft_markdown(title: str, draft: dict[str, Any], note: str = "") -> str:
     """The paper draft as Markdown: summary, methods, results with tables, robustness."""
-    out = [f"# {title}", "## Summary", *[f"- {line}" for line in draft["summary"]]]
+    out = [f"# {title}", "## Summary", *[f"- {line['text']}" for line in draft["summary"]]]
     out += ["## Results"]
     for number_, question in enumerate(draft["questions"], start=1):
-        out += [f"### {question['name']}", *question["results"]]
+        out += [f"### {question['name']}", *[p["text"] for p in question["results"]]]
         if question["table"]["rows"]:
             out += [
                 f"Table {number_}. Cross-validated performance, mean over repeats.",
                 _md_table(question["table"]),
             ]
-    checks = [check for question in draft["questions"] for check in question["checks"]]
+    checks = [c["text"] for question in draft["questions"] for c in question["checks"]]
     if checks:
         out += ["## Robustness", *[f"- {check}" for check in checks]]
-    out += ["## Methods", *draft["methods"]]
+    out += ["## Methods", *[p["text"] for p in draft["methods"]]]
     if note:
         out += ["## Notes", note]
     out.append(
@@ -394,14 +435,14 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
         "th,td{padding:.35rem .7rem;border-bottom:1px solid #dde;text-align:left}thead th{border-bottom:2px solid #333}"
         ".foot{color:#667;font:13px system-ui,sans-serif}@media print{body{margin:0}}</style></head><body>",
         f"<h1>{escape(title)}</h1><h2>Summary</h2><ul>"
-        + "".join(f"<li>{escape(line)}</li>" for line in draft["summary"])
+        + "".join(f"<li>{escape(line['text'])}</li>" for line in draft["summary"])
         + "</ul>"
         + "<h2>Results</h2>",
     ]
     for number_, question in enumerate(draft["questions"], start=1):
         parts.append(
             f"<h3>{escape(question['name'])}</h3>"
-            + "".join(f"<p>{escape(p)}</p>" for p in question["results"])
+            + "".join(f"<p>{escape(p['text'])}</p>" for p in question["results"])
         )
         for gain_index, gain in enumerate(question.get("gains", [])):
             figure = go.Figure(go.Histogram(x=gain["null"], nbinsx=30, marker_color="#9aa0b4"))
@@ -429,12 +470,14 @@ def draft_html(title: str, draft: dict[str, Any], note: str = "") -> str:
                 f"<p class='foot'>Table {number_}. Cross-validated performance, mean over repeats.</p>"
                 + table(question["table"])
             )
-    checks = [check for question in draft["questions"] for check in question["checks"]]
+    checks = [c["text"] for question in draft["questions"] for c in question["checks"]]
     if checks:
         parts.append(
             "<h2>Robustness</h2><ul>" + "".join(f"<li>{escape(c)}</li>" for c in checks) + "</ul>"
         )
-    parts.append("<h2>Methods</h2>" + "".join(f"<p>{escape(p)}</p>" for p in draft["methods"]))
+    parts.append(
+        "<h2>Methods</h2>" + "".join(f"<p>{escape(p['text'])}</p>" for p in draft["methods"])
+    )
     if note:
         parts.append(f"<h2>Notes</h2><p>{escape(note)}</p>")
     parts.append(

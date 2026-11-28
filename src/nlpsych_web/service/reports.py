@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from ..contracts import (
     ReportCreateRequest,
+    ReportParagraphEditRequest,
     ReportResponse,
     ReportRevisionRequest,
 )
@@ -52,7 +53,10 @@ class ReportsMixin:
             markdown=render_composed_markdown(project, result),
             disclosure=export_disclosure(project, result),
             draft=report_draft(
-                self, project, list(result.settings.get("selected_analysis_ids", []))
+                self,
+                project,
+                list(result.settings.get("selected_analysis_ids", [])),
+                self._paragraph_edits(project, saved.id),
             ),
             eligible_analyses=[
                 {
@@ -85,6 +89,29 @@ class ReportsMixin:
             raise WebServiceError(
                 "report_invalid", str(error), field_errors={"analysis_ids": str(error)}
             ) from error
+        with self._lock:
+            self._dirty = True
+        return self._report_response(saved)
+
+    @staticmethod
+    def _paragraph_edits(project, report_id: str) -> dict:
+        return project.configurations.get("report_paragraph_edits", {}).get(report_id, {})
+
+    def edit_report_paragraph(self, request: ReportParagraphEditRequest) -> ReportResponse:
+        """Replace one generated paragraph with the researcher's text, or restore it (text None)."""
+        project = self._ensure_revision(request.expected_revision)
+        saved = self._resolve_report(request.report_id)
+        edits = project.configurations.setdefault("report_paragraph_edits", {}).setdefault(
+            saved.id, {}
+        )
+        if request.text is None or not request.text.strip():
+            edits.pop(request.paragraph_id, None)
+        else:
+            edits[request.paragraph_id] = {
+                "text": request.text.strip(),
+                "generated": request.generated,
+            }
+        project.revision += 1
         with self._lock:
             self._dirty = True
         return self._report_response(saved)
@@ -183,7 +210,10 @@ class ReportsMixin:
             from .report_draft import draft_html, draft_markdown, report_draft
 
             draft = report_draft(
-                self, project, list(saved.result.settings.get("selected_analysis_ids", []))
+                self,
+                project,
+                list(saved.result.settings.get("selected_analysis_ids", [])),
+                self._paragraph_edits(project, saved.id),
             )
             note = str(saved.result.settings.get("researcher_note", ""))
             if export_format == "draft-html":

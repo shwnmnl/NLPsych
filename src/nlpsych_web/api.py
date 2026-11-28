@@ -51,6 +51,7 @@ from .contracts import (
     ReportCreateRequest,
     ReportExportRequest,
     ReportGetRequest,
+    ReportParagraphEditRequest,
     ReportPreviewRequest,
     ReportResponse,
     ReportRevisionRequest,
@@ -458,6 +459,10 @@ def create_app(
     @app.post("/api/v1/reports/preview", response_model=ReportResponse)
     def preview_report(request: ReportPreviewRequest) -> ReportResponse:
         return service.preview_report(request.report_id, request.blocks, request.researcher_note)
+
+    @app.patch("/api/v1/reports/paragraphs", response_model=ReportResponse)
+    def edit_report_paragraph(request: ReportParagraphEditRequest) -> ReportResponse:
+        return service.edit_report_paragraph(request)
 
     @app.post("/api/v1/reports/export/{export_format}")
     def export_report(export_format: str, request: ReportExportRequest) -> Response:

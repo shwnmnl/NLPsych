@@ -362,3 +362,49 @@ def test_paper_draft_is_written_from_saved_results_by_templates():
     assert "## Methods" in text and "## Results" in text and question["summary"] in text
     html = client.post("/api/v1/reports/export/draft-html", json={"report_id": report["report_id"]})
     assert html.status_code == 200 and "<h2>Summary</h2>" in html.text
+
+
+def test_report_paragraphs_can_be_edited_in_place_and_restored():
+    from pathlib import Path
+
+    archive = Path(__file__).parents[1] / "src/nlpsych_web/fixtures/demo_project.nlpsych"
+    project = load_project_archive(archive.read_bytes())
+    client = TestClient(create_app(service=WebProjectService(project=project, dirty=False)))
+    revision = client.get("/api/v1/project").json()["revision"]
+    selected = [
+        i for i, s in project.analyses.items() if s.analysis_type == "prediction_experiment"
+    ]
+    report = client.post(
+        "/api/v1/reports",
+        json={"name": "Draft", "analysis_ids": selected, "expected_revision": revision},
+    ).json()
+    target = report["draft"]["summary"][0]
+    assert not target["edited"]
+    revision = client.get("/api/v1/project").json()["revision"]
+    edited = client.patch(
+        "/api/v1/reports/paragraphs",
+        json={
+            "report_id": report["report_id"],
+            "paragraph_id": target["id"],
+            "text": "My own summary sentence.",
+            "generated": target["generated"],
+            "expected_revision": revision,
+        },
+    ).json()
+    first = edited["draft"]["summary"][0]
+    assert first["edited"] and not first["changed"] and first["text"] == "My own summary sentence."
+    exported = client.post(
+        "/api/v1/reports/export/draft-markdown", json={"report_id": report["report_id"]}
+    )
+    assert "My own summary sentence." in exported.text
+    revision = client.get("/api/v1/project").json()["revision"]
+    restored = client.patch(
+        "/api/v1/reports/paragraphs",
+        json={
+            "report_id": report["report_id"],
+            "paragraph_id": target["id"],
+            "text": None,
+            "expected_revision": revision,
+        },
+    ).json()
+    assert restored["draft"]["summary"][0]["text"] == target["generated"]
