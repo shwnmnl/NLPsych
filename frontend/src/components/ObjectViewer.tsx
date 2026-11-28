@@ -1,3 +1,4 @@
+import type { MeasuresDraft } from "../workspace/types";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { DataSource } from "../services/dataSource";
@@ -43,6 +44,7 @@ export function ObjectViewer({
   onSelectContext,
   onCompareRepresentation,
   onPredictFrom,
+  onStartScale,
   onOpenStructure,
   onAddToReport,
 }: {
@@ -54,6 +56,7 @@ export function ObjectViewer({
   onSelectContext?: (id: string) => void;
   onCompareRepresentation?: (id: string) => void;
   onPredictFrom?: (id: string) => void;
+  onStartScale?: (seed: Partial<MeasuresDraft>) => void;
   onOpenStructure?: (id: string, mode?: "compare" | "stability") => void;
   onAddToReport?: (id: string) => void;
 }) {
@@ -79,6 +82,7 @@ export function ObjectViewer({
         detail={detail}
         onOpenObject={onOpenObject}
         onAddToReport={onAddToReport}
+        onStartScale={onStartScale}
       />
     );
   if (detail.object.kind === "scale_spec")
@@ -87,6 +91,7 @@ export function ObjectViewer({
         detail={detail}
         onOpenObject={onOpenObject}
         onAddToReport={onAddToReport}
+        onStartScale={onStartScale}
       />
     );
   if (["structure", "structure_comparison", "structure_stability"].includes(detail.analysis_type))

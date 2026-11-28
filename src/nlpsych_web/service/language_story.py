@@ -315,6 +315,7 @@ def comparison_story(project, saved) -> dict[str, Any]:
     chance = k / max(1, n - 1)
     chance_text = "under 1%" if chance < 0.005 else f"{chance * 100:.0f}%"
     differences = []
+    per = np.array([])
     if 3 <= n <= 5000:
         sim_a, sim_b = unit_a @ unit_a.T, unit_b @ unit_b.T
         np.fill_diagonal(sim_a, -np.inf)
@@ -392,5 +393,46 @@ def comparison_story(project, saved) -> dict[str, Any]:
         "names": names,
         "representation_ids": ids[:2],
         "differences": differences,
+        "overlap_per_response": [float(value) for value in per],
+        "chance": chance,
+        "k": k,
         "methods_text": methods,
     }
+
+
+def neighbour_overlap_figure(project, saved):
+    """How many of each response's nearest neighbours the two models share, against chance."""
+    import plotly.graph_objects as go
+
+    story = comparison_story(project, saved)
+    per = story.get("overlap_per_response") or []
+    if not per:
+        raise ValueError("Neighbour overlap needs both representations' saved embeddings.")
+    k = int(story.get("k", 5))
+    figure = go.Figure(
+        go.Histogram(
+            x=[round(value * k) for value in per],
+            xbins={"start": -0.5, "end": k + 0.5, "size": 1},
+            marker={"color": "#5b63e0"},
+            hovertemplate="%{x} of " + str(k) + " shared: %{y} responses<extra></extra>",
+        )
+    )
+    figure.add_vline(
+        x=story["chance"] * k,
+        line_dash="dash",
+        line_color="#a3a8bd",
+        annotation_text="chance",
+        annotation_position="top",
+    )
+    figure.update_layout(
+        title={"text": "Shared nearest neighbours per response", "x": 0.02},
+        template="plotly_white",
+        height=380,
+        xaxis={
+            "title": f"Of each response's {k} nearest neighbours, how many both models share",
+            "dtick": 1,
+        },
+        yaxis_title="Responses",
+        showlegend=False,
+    )
+    return figure

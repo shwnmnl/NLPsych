@@ -127,10 +127,19 @@ def build_projection_figure(source: ProjectionSource, spec: FigureSpec | None = 
         },
     )
     method = source.projection_method.upper()
+    # The 2D units carry no meaning, so no tick numbers; the title says what the axes are.
     figure.update_xaxes(
-        showgrid=True, gridcolor="#e8eff0", zeroline=False, title_text=f"{method} dimension 1"
+        showgrid=True,
+        gridcolor="#e8eff0",
+        zeroline=False,
+        showticklabels=False,
+        title_text=f"{method} dimension 1 (for looking only)",
     )
     figure.update_yaxes(
-        showgrid=True, gridcolor="#e8eff0", zeroline=False, title_text=f"{method} dimension 2"
+        showgrid=True,
+        gridcolor="#e8eff0",
+        zeroline=False,
+        showticklabels=False,
+        title_text=f"{method} dimension 2",
     )
     return figure

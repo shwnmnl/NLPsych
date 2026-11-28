@@ -301,7 +301,10 @@ KEY_FIGURES: dict[str, list[tuple[str, str]]] = {
     "efa": [("loadings", "Loadings")],
     "factor_assessment": [("scree_parallel", "Factors vs random data")],
     "projection": [("__projection__", "Map")],
-    "representation_comparison": [("aligned_projection", "Maps side by side")],
+    "representation_comparison": [
+        ("aligned_projection", "Maps side by side"),
+        ("neighbour_overlap", "Shared nearest neighbours"),
+    ],
 }
 # Figures people made themselves (styled versions, multipanels, quick plots).
 USER_FIGURE_TYPES = {"figure", "multipanel", "data_exploration"}
@@ -358,23 +361,33 @@ def _score_distribution(result) -> go.Figure:
 
 
 def _item_answers(result) -> go.Figure:
+    """Each item's answers as percentages of people who answered it, reverse-keyed items marked."""
     prepared = result.tables["prepared_items"]
     items = list(prepared.columns)
+    reversed_items = set(result.settings.get("reverse_items") or [])
+    labels = [f"{item} (reversed)" if item in reversed_items else item for item in items]
+    answered = {item: max(1, int(prepared[item].notna().sum())) for item in items}
     responses = sorted({float(v) for column in items for v in prepared[column].dropna().unique()})
     figure = go.Figure()
     for position, value in enumerate(responses):
         shade = position / max(1, len(responses) - 1)
         color = f"rgb({int(223 - 165 * shade)},{int(227 - 160 * shade)},{int(251 - 67 * shade)})"
+        counts = [int((prepared[item] == value).sum()) for item in items]
         figure.add_bar(
-            y=items,
-            x=[int((prepared[item] == value).sum()) for item in items],
+            y=labels,
+            x=[100 * c / answered[item] for c, item in zip(counts, items)],
+            customdata=counts,
             orientation="h",
             name=f"{value:g}",
             marker={"color": color},
-            hovertemplate=f"%{{y}} · answer {value:g}: %{{x}} people<extra></extra>",
+            hovertemplate=f"%{{y}} · answer {value:g}: %{{x:.0f}}% (%{{customdata}} people)<extra></extra>",
         )
-    figure.update_layout(barmode="stack", legend={"title": {"text": "Answer"}})
-    return _base_layout(figure, "Answers per item", "People", "")
+    figure.update_layout(
+        barmode="stack", legend={"title": {"text": "Answer"}, "orientation": "h", "y": -0.2}
+    )
+    figure.update_xaxes(range=[0, 100], ticksuffix="%")
+    figure.update_yaxes(autorange="reversed", automargin=True)
+    return _base_layout(figure, "Answers per item", "Share of people who answered", "")
 
 
 def _fold_scores(result) -> go.Figure:
@@ -875,7 +888,12 @@ def _topic_stability(result, names: dict | None = None) -> go.Figure:
     )
 
 
+def _needs_project(result):
+    raise ValueError("Drawn from both models' embeddings; see source_figure.")
+
+
 DERIVED_FIGURES = {
+    ("representation_comparison", "neighbour_overlap"): _needs_project,
     ("prediction", "roc_curve"): _roc_curve,
     ("prediction", "calibration_curve"): _calibration_curve,
     ("structure_stability", "topic_stability"): _topic_stability,
@@ -887,6 +905,8 @@ DERIVED_FIGURES = {
 }
 # Derived figures that exist only when the result holds what they draw.
 DERIVED_AVAILABLE = {
+    # Every comparison holds at least two representations.
+    ("representation_comparison", "neighbour_overlap"): lambda result: True,
     ("prediction", "roc_curve"): lambda result: _binary_probabilities(result) is not None,
     ("prediction", "calibration_curve"): lambda result: (
         f"calibration::{_main_model(result)}" in result.tables
@@ -930,6 +950,10 @@ def source_figure(project, analysis_id: str, figure_name: str):
             saved.result,
             project.configurations.get("structure_topic_annotations", {}).get(reference, {}),
         )
+    if (saved.analysis_type, figure_name) == ("representation_comparison", "neighbour_overlap"):
+        from nlpsych_web.service.language_story import neighbour_overlap_figure
+
+        return neighbour_overlap_figure(project, saved)
     if (saved.analysis_type, figure_name) == ("representation_comparison", "aligned_projection"):
         figure = saved.result.figures.get(figure_name)
         if figure is not None and len(figure.data) == 2:

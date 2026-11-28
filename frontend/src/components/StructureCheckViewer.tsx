@@ -1,5 +1,6 @@
 // Item structure (factor assessment or exploratory factor analysis), answer first: how many
 // things do these items measure, and which items go with which factor?
+import type { MeasuresDraft } from "../workspace/types";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
 import type { ObjectDetailResponse, StructureCheckStory } from "../types/contracts";
@@ -31,11 +32,13 @@ function cell(value: number) {
 export function StructureCheckViewer({
   detail,
   onOpenObject,
+  onStartScale,
   onAddToReport,
 }: {
   detail: ObjectDetailResponse;
   onOpenObject?: (id: string) => void;
   onAddToReport?: (id: string) => void;
+  onStartScale?: (seed: Partial<MeasuresDraft>) => void;
 }) {
   const story = detail.view.story as StructureCheckStory;
   const tables = Object.entries(detail.view.tables).filter(([, table]) => table.rows > 0);
@@ -208,6 +211,43 @@ export function StructureCheckViewer({
                   </tbody>
                 </table>
               </div>
+              {onStartScale && (
+                <div className="button-row">
+                  {story.loadings.factors.map((factor, index) => {
+                    const rows = story.loadings!.rows.filter((row) => {
+                      const strongest = row.values.reduce(
+                        (best, value, i) =>
+                          Math.abs(value) > Math.abs(row.values[best]) ? i : best,
+                        0,
+                      );
+                      return (
+                        strongest === index && Math.abs(row.values[index]) >= story.loadings!.cutoff
+                      );
+                    });
+                    if (rows.length < 2) return null;
+                    return (
+                      <button
+                        key={factor}
+                        className="button small"
+                        onClick={() =>
+                          onStartScale({
+                            mode: "score",
+                            scaleName: `${factor}_scale`,
+                            selected: rows.map((row) => row.item),
+                            reverse: rows
+                              .filter((row) => row.values[index] < 0)
+                              .map((row) => row.item),
+                            subscales: [],
+                          })
+                        }
+                      >
+                        Make a scale from {factor.replace("factor_", "Factor ")} ({rows.length}{" "}
+                        items)
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {detail.view.figures?.loadings && (
                 <FigureLink analysisId={detail.object.id} figure="loadings" onOpen={onOpenObject} />
               )}

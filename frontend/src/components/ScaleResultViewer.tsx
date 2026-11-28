@@ -1,6 +1,7 @@
 // A questionnaire scale, answer first: does everyone have a score, do the items hang together,
 // do they measure one thing? Then the score distribution, each item, the one-factor check,
 // subscales, and scoring code that reproduces the app's scores (view.story, built on the server).
+import type { MeasuresDraft } from "../workspace/types";
 import { useMemo, useState, type ReactNode } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
@@ -476,10 +477,12 @@ export function ScaleResultViewer({
   detail,
   onOpenObject,
   onAddToReport,
+  onStartScale,
 }: {
   detail: ObjectDetailResponse;
   onOpenObject?: (id: string) => void;
   onAddToReport?: (id: string) => void;
+  onStartScale?: (seed: Partial<MeasuresDraft>) => void;
 }) {
   const story = detail.view.story as ScaleStory | null | undefined;
   const settings = detail.settings as Record<string, unknown>;
@@ -499,6 +502,28 @@ export function ScaleResultViewer({
           )}
         </div>
         <div className="model-header-actions">
+          {onStartScale && Array.isArray(settings.items) && (
+            <button
+              className="button"
+              onClick={() => {
+                const subscales = (settings.subscales ?? {}) as Record<string, string[]>;
+                onStartScale({
+                  mode: "score",
+                  scaleName: `${String(settings.name ?? detail.object.name)}_revised`,
+                  selected: settings.items as string[],
+                  reverse: (settings.reverse_items as string[] | undefined) ?? [],
+                  ...(typeof settings.minimum === "number" ? { minimum: settings.minimum } : {}),
+                  ...(typeof settings.maximum === "number" ? { maximum: settings.maximum } : {}),
+                  ...(settings.scoring === "sum" || settings.scoring === "mean"
+                    ? { scoring: settings.scoring }
+                    : {}),
+                  subscales: Object.entries(subscales).map(([name, items]) => ({ name, items })),
+                });
+              }}
+            >
+              Edit scale
+            </button>
+          )}
           {onAddToReport && (
             <button className="button" onClick={() => onAddToReport(detail.object.id)}>
               Add to report

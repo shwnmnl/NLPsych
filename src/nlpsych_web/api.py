@@ -450,7 +450,11 @@ def create_app(
 
     @app.post("/api/v1/reports/get", response_model=ReportResponse)
     def get_report(request: ReportGetRequest) -> ReportResponse:
-        return service.report(request.report_id)
+        return service.report(request.report_id, supplement=False)
+
+    @app.post("/api/v1/reports/supplement")
+    def report_supplement(request: ReportGetRequest) -> dict[str, str]:
+        return service.report_supplement(request.report_id)
 
     @app.post("/api/v1/reports/revisions", response_model=ReportResponse)
     def revise_report(request: ReportRevisionRequest) -> ReportResponse:

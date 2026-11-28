@@ -249,7 +249,10 @@ def test_modeling_results_lead_with_a_plain_language_story():
     assert set(single["fold_scores"]["models"]) == {"Text"}
     assert "4-fold cross-validation, repeated 3 times" in single["methods_text"]
     experiment = stories["Does text predict anxiety and reflection?"]
-    assert experiment["headline"] == "2 of 2 outcomes were predicted reliably."
+    assert (
+        experiment["headline"]
+        == "Text predicted GAD_Total and reflection_score better than chance."
+    )
     assert [item["outcome"] for item in experiment["outcomes"]] == ["GAD_Total", "reflection_score"]
 
 

@@ -59,6 +59,7 @@ export function ReportWorkspace({
   );
   const [selected, setSelected] = useState<string[]>(portableDraft?.selected ?? []);
   const [report, setReport] = useState<ReportResponse | null>(null);
+  const [supplementHtml, setSupplementHtml] = useState("");
   const [blocks, setBlocks] = useState<ReportBlock[]>(portableDraft?.blocks ?? []);
   const [note, setNote] = useState(portableDraft?.note ?? "");
   const [name, setName] = useState(portableDraft?.name ?? "Research report");
@@ -490,11 +491,30 @@ export function ReportWorkspace({
                 />
               )}
               <div className="report-builder-grid">
-                <details className="card report-preview">
+                <details
+                  className="card report-preview"
+                  onToggle={(event) => {
+                    if (!(event.currentTarget as HTMLDetailsElement).open) return;
+                    if (report.html || supplementHtml) return;
+                    void source
+                      .loadReportSupplement(report.report_id)
+                      .then((html) => setSupplementHtml(html ?? ""))
+                      .catch((reason) =>
+                        setStatus(reason instanceof Error ? reason.message : String(reason)),
+                      );
+                  }}
+                >
                   <summary className="section-title">
                     <h3>Supplement: every result's full record</h3>
                   </summary>
-                  <iframe title="Research report preview" srcDoc={report.html} />
+                  {report.html || supplementHtml ? (
+                    <iframe
+                      title="Research report preview"
+                      srcDoc={report.html || supplementHtml}
+                    />
+                  ) : (
+                    <p className="muted small">Loading every result's full record…</p>
+                  )}
                 </details>
                 <details className="card report-outline">
                   <summary className="section-title">

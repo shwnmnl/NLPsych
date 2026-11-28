@@ -181,6 +181,7 @@ export interface DataSource {
     expectedRevision: number,
   ): Promise<ReportResponse | null>;
   loadReport(reportId: string): Promise<ReportResponse | null>;
+  loadReportSupplement(reportId: string): Promise<string | null>;
   editReportParagraph(
     reportId: string,
     paragraphId: string,
@@ -866,6 +867,16 @@ export class ApiDataSource implements DataSource {
       }),
     );
   }
+  async loadReportSupplement(reportId: string): Promise<string> {
+    const body = await responseJson<{ html: string }>(
+      await fetch("/api/v1/reports/supplement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ report_id: reportId }),
+      }),
+    );
+    return body.html;
+  }
   async loadReport(reportId: string): Promise<ReportResponse> {
     return responseJson(
       await fetch("/api/v1/reports/get", {
@@ -1278,6 +1289,9 @@ export class StaticFixtureDataSource implements DataSource {
   }
   async editReportParagraph(): Promise<null> {
     return null;
+  }
+  async loadReportSupplement(reportId: string): Promise<string | null> {
+    return this.reports[reportId]?.html ?? null;
   }
   async reviseReport(): Promise<null> {
     return null;

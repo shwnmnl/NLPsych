@@ -163,7 +163,13 @@ def exploration_figure(
             marker_line_width=appearance.get("marker_border_width", 0),
         )
         pairs = frame[[x, y]].apply(pd.to_numeric, errors="coerce").dropna()
-        if appearance.get("fit_line", True) and len(pairs) > 2 and pairs[x].nunique() > 1:
+        # Grouped scatters already draw a line per group; one overall line only when ungrouped.
+        if (
+            not group
+            and appearance.get("fit_line", True)
+            and len(pairs) > 2
+            and pairs[x].nunique() > 1
+        ):
             slope, intercept = np.polyfit(pairs[x], pairs[y], 1)
             r = float(np.corrcoef(pairs[x], pairs[y])[0, 1])
             span = np.array([pairs[x].min(), pairs[x].max()])

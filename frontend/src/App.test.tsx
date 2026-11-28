@@ -128,6 +128,7 @@ function fixtureSource(mode: "local" | "static" = "local"): DataSource {
     createReport: async () => null,
     loadReport: async () => null,
     editReportParagraph: async () => null,
+    loadReportSupplement: async () => null,
     reviseReport: async () => null,
     previewReport: async () => null,
     exportReport: async () => null,
@@ -491,7 +492,7 @@ describe("object workspace", () => {
     render(<App dataSource={source} />);
     await screen.findByRole("heading", { name: "Explore the data" });
     expect(
-      screen.queryByRole("heading", { name: /Measures, reliability/ }),
+      screen.queryByRole("heading", { name: "Score a scale" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: /Language representations/ }),
@@ -517,7 +518,7 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Explore the data" });
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Topic discovery" }));
-    await screen.findByRole("heading", { name: "Topic discovery & structure" });
+    await screen.findByRole("heading", { name: "Find topics" });
     expect(
       screen.queryByRole("heading", { name: "New analysis", level: 1 }),
     ).not.toBeInTheDocument();
@@ -814,8 +815,8 @@ describe("object workspace", () => {
     await screen.findByRole("heading", { name: "Explore the data" });
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
-    await screen.findByRole("heading", { name: /Measures, reliability/ });
-    fireEvent.change(screen.getByLabelText("Output name"), {
+    await screen.findByRole("heading", { name: "Score a scale" });
+    fireEvent.change(await screen.findByLabelText("Scale name"), {
       target: { value: "project_a_private_draft" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Switch project" }));
@@ -825,8 +826,8 @@ describe("object workspace", () => {
     expect(screen.queryByRole("button", { name: /Measures · modified/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
-    await screen.findByRole("heading", { name: /Measures, reliability/ });
-    expect(screen.getByLabelText("Output name")).toHaveValue("questionnaire_score");
+    await screen.findByRole("heading", { name: "Score a scale" });
+    expect(screen.getByLabelText("Scale name")).not.toHaveValue("project_a_private_draft");
   });
 
   it("builds and revises a source-pinned report without changing generated facts in the browser", async () => {
@@ -1709,7 +1710,7 @@ describe("object workspace", () => {
     fireEvent.change(screen.getByLabelText("Text field"), {
       target: { value: "scene_description" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Hide context inspector" }));
+    // Selecting a point no longer opens the inspector; it opens on request.
     expect(screen.getByRole("button", { name: "Show context inspector" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Show context inspector" }));
     expect(screen.getByRole("button", { name: "Hide context inspector" })).toHaveAttribute(

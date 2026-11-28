@@ -115,7 +115,7 @@ class ModelingMixin:
                         x=[lower, upper],
                         y=[lower, upper],
                         mode="lines",
-                        name="Identity",
+                        name="Perfect prediction (predicted = observed)",
                         line={"dash": "dash", "color": "#94a3b8"},
                         hoverinfo="skip",
                     ),

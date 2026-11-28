@@ -35,6 +35,7 @@ import { DraftProvider, useDraftStore } from "./workspace/DraftStore";
 import {
   emptyWorkingDataScope,
   type ActivityId,
+  type MeasuresDraft,
   type AreaStacksState,
   type ResearchArea,
   type StackArea,
@@ -1115,6 +1116,10 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     sessionStorage.setItem(`nlpsych-language-compare-seed:${projectInstanceId}`, id);
     openActivity("language");
   }
+  function startScale(seed: Partial<MeasuresDraft>) {
+    sessionStorage.setItem(`nlpsych-measures-seed:${projectInstanceId}`, JSON.stringify(seed));
+    openActivity("measures");
+  }
   function predictFrom(id: string) {
     sessionStorage.setItem(`nlpsych-modeling-seed:${projectInstanceId}`, id);
     openActivity("modeling");
@@ -1336,6 +1341,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
           onSelectContext={selectContextObject}
           onCompareRepresentation={compareRepresentation}
           onPredictFrom={predictFrom}
+          onStartScale={startScale}
           onOpenStructure={openStructureFrom}
           onAddToReport={addToReport}
         />

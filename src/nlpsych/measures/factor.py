@@ -484,6 +484,17 @@ def assess_factor_structure(
         name=f"Permutation {parallel_percentile:.0%}",
     )
     scree_figure.add_hline(y=1, line_dash="dot", annotation_text="Eigenvalue 1")
+    above = (parallel["observed_eigenvalue"] > parallel["null_percentile"]).to_numpy()
+    suggested = int(np.argmin(above)) if not above.all() else len(above)
+    if suggested:
+        # Parallel analysis keeps the leading components that beat random data.
+        scree_figure.add_vline(
+            x=float(parallel["component"].iloc[suggested - 1]),
+            line_color="#1f7a61",
+            line_width=2,
+            annotation_text=f"Suggested: {suggested} factor{'s' if suggested > 1 else ''}",
+            annotation_position="top right",
+        )
     scree_figure.update_layout(
         title={"text": "Scree and parallel-analysis evidence", "x": 0.02},
         template="plotly_white",
@@ -808,17 +819,31 @@ def exploratory_factor_analysis(
         yaxis_title="Item",
         margin={"l": 100, "r": 30, "t": 62, "b": 48},
     )
+    residual_values = np.asarray(residual, dtype=float)
     residual_figure = go.Figure(
         go.Heatmap(
-            z=residual,
+            z=residual_values,
             x=list(items),
             y=list(items),
             zmid=0,
             colorscale="RdBu",
             reversescale=True,
+            text=np.round(residual_values, 2),
+            texttemplate="%{text:.2f}",
             colorbar={"title": "Residual"},
         )
     )
+    # Outline residual correlations above |.10|: local misfit the factors leave unexplained.
+    for row, column in zip(*np.nonzero(np.abs(residual_values) > 0.10)):
+        if row != column:
+            residual_figure.add_shape(
+                type="rect",
+                x0=column - 0.5,
+                x1=column + 0.5,
+                y0=row - 0.5,
+                y1=row + 0.5,
+                line={"color": "#1c1f33", "width": 2},
+            )
     residual_figure.update_layout(
         title={"text": "Residual correlation matrix", "x": 0.02},
         template="plotly_white",

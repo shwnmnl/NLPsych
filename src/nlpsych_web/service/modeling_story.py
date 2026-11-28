@@ -797,11 +797,14 @@ def experiment_story(project, experiment) -> dict[str, Any]:
                 "headline": story["headline"],
             }
         )
-    supported = sum(1 for item in outcomes if item["verdict"] == "supported")
-    tested = sum(1 for item in outcomes if item["verdict"] != "untested")
-    headline = (
-        f"{supported} of {len(outcomes)} outcomes were predicted reliably."
-        if tested and len(outcomes) > 1
-        else (outcomes[0]["headline"] if outcomes else "No outcome results were saved.")
-    )
+    headline = outcomes[0]["headline"] if outcomes else "No outcome results were saved."
+    if len(outcomes) > 1:
+        # One sentence across outcomes, by the same rules the report uses.
+        from .report_draft import _question
+
+        try:
+            headline = _question(project, [experiment])["summary"]
+        except (KeyError, IndexError, TypeError, ValueError):
+            supported = sum(1 for item in outcomes if item["verdict"] == "supported")
+            headline = f"{supported} of {len(outcomes)} outcomes were predicted reliably."
     return {"headline": headline, "outcomes": outcomes}

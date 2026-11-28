@@ -1,6 +1,7 @@
 // Measures: score a questionnaire (the main job) or check how items group (factor analysis).
 // Scoring is one short form with a live preview; saving opens the scale's own page, where
 // reliability, the one-factor check and reusable scoring code are already worked out.
+import type { MeasuresDraft } from "../workspace/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import createPlotlyComponent from "react-plotly.js/factory";
 import Plotly from "../plotlyScientific";
@@ -201,6 +202,19 @@ export function MeasuresWorkspace({
 }) {
   const [review, setReview] = useState<DatasetReview | null>();
   const draft = useActivityDraft(projectInstanceId, "measures", draftDefaults.measures);
+  // "Edit scale" and "Make a scale from these items" open Measures with a filled-in form.
+  useEffect(() => {
+    const key = `nlpsych-measures-seed:${projectInstanceId}`;
+    const seed = sessionStorage.getItem(key);
+    if (!seed) return;
+    sessionStorage.removeItem(key);
+    try {
+      draft.update(JSON.parse(seed) as Partial<MeasuresDraft>);
+    } catch {
+      // A malformed seed is ignored; the form keeps its current values.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectInstanceId]);
   const values = { ...draftDefaults.measures, ...draft.values };
   const mode = values.mode === "factor" ? "factor" : "score";
   const [preview, setPreview] = useState<AnalysisRunResponse>();

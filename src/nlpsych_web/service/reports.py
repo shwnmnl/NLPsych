@@ -28,7 +28,9 @@ class ReportsMixin:
             )
         return saved
 
-    def _report_response(self, saved) -> ReportResponse:
+    def _report_response(self, saved, *, supplement: bool = True) -> ReportResponse:
+        """The report; without `supplement`, the full-record HTML and Markdown are left empty
+        (they re-render every figure) and fetched separately when opened."""
         from nlpsych.reporting import (
             block_statuses,
             eligible_analyses,
@@ -49,8 +51,8 @@ class ReportsMixin:
             analysis_ids=list(result.settings.get("selected_analysis_ids", [])),
             blocks=block_statuses(project, result.settings.get("blocks", [])),
             researcher_note=str(result.settings.get("researcher_note", "")),
-            html=render_composed_html(project, result),
-            markdown=render_composed_markdown(project, result),
+            html=render_composed_html(project, result) if supplement else "",
+            markdown=render_composed_markdown(project, result) if supplement else "",
             disclosure=export_disclosure(project, result),
             draft=report_draft(
                 self,
@@ -114,10 +116,16 @@ class ReportsMixin:
         project.revision += 1
         with self._lock:
             self._dirty = True
-        return self._report_response(saved)
+        return self._report_response(saved, supplement=False)
 
-    def report(self, report_id: str) -> ReportResponse:
-        return self._report_response(self._resolve_report(report_id))
+    def report(self, report_id: str, *, supplement: bool = True) -> ReportResponse:
+        return self._report_response(self._resolve_report(report_id), supplement=supplement)
+
+    def report_supplement(self, report_id: str) -> dict[str, str]:
+        from nlpsych.reporting import render_composed_html
+
+        saved = self._resolve_report(report_id)
+        return {"html": render_composed_html(self._require_project(), saved.result)}
 
     def revise_report(self, request: ReportRevisionRequest) -> ReportResponse:
         from nlpsych.reporting import make_report_result
