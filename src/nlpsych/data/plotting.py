@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from copy import deepcopy
 
+import numpy as np
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -40,6 +42,8 @@ def exploration_figure(
         hover_data=hover_data or None,
     )
     if kind == "Correlation":
+        # Lower triangle only: the upper half repeats it.
+        correlation = correlation.where(np.tril(np.ones(correlation.shape, dtype=bool)))
         fig = px.imshow(
             correlation,
             color_continuous_scale="RdBu_r",
@@ -158,6 +162,31 @@ def exploration_figure(
             marker_symbol=appearance.get("marker_symbol", "circle"),
             marker_line_width=appearance.get("marker_border_width", 0),
         )
+        pairs = frame[[x, y]].apply(pd.to_numeric, errors="coerce").dropna()
+        if appearance.get("fit_line", True) and len(pairs) > 2 and pairs[x].nunique() > 1:
+            slope, intercept = np.polyfit(pairs[x], pairs[y], 1)
+            r = float(np.corrcoef(pairs[x], pairs[y])[0, 1])
+            span = np.array([pairs[x].min(), pairs[x].max()])
+            fig.add_scatter(
+                x=span,
+                y=intercept + slope * span,
+                mode="lines",
+                name="Fit",
+                line={"color": "#d55e00", "width": 2.5},
+                hoverinfo="skip",
+                showlegend=False,
+            )
+            fig.add_annotation(
+                xref="x domain",
+                yref="y domain",
+                x=0.02,
+                y=0.98,
+                xanchor="left",
+                yanchor="top",
+                showarrow=False,
+                text=f"r = {r:.2f}, n = {len(pairs):,}",
+                bgcolor="rgba(255,255,255,0.8)",
+            )
     fig.update_xaxes(
         showgrid=appearance.get("show_grid", True),
         gridcolor=appearance.get("grid_color", "#E5E7EB"),

@@ -781,17 +781,26 @@ def exploratory_factor_analysis(
     )
     import plotly.graph_objects as go
 
+    # Items sorted by the factor they load on most, then by loading size, values in the cells.
+    matrix = np.asarray(loading, dtype=float)
+    main = np.abs(matrix).argmax(axis=1)
+    order = sorted(range(len(items)), key=lambda i: (main[i], -abs(matrix[i, main[i]])))
     loading_figure = go.Figure(
         go.Heatmap(
-            z=loading,
+            z=matrix[order],
             x=names,
-            y=list(items),
+            y=[list(items)[i] for i in order],
             zmid=0,
+            zmin=-1,
+            zmax=1,
             colorscale="RdBu",
             reversescale=True,
+            text=np.round(matrix[order], 2),
+            texttemplate="%{text:.2f}",
             colorbar={"title": "Loading"},
         )
     )
+    loading_figure.update_yaxes(autorange="reversed")
     loading_figure.update_layout(
         title={"text": "Exploratory factor pattern loadings", "x": 0.02},
         template="plotly_white",

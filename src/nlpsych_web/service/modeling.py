@@ -148,16 +148,29 @@ class ModelingMixin:
             )
         else:
             matrix = result.tables[f"confusion::{model}"]
+            counts = matrix.to_numpy()
+            totals = counts.sum(axis=1, keepdims=True)
+            # Row percentages: of each true class, how much was predicted as each class.
+            share = np.divide(
+                counts, totals, out=np.zeros_like(counts, dtype=float), where=totals > 0
+            )
             figure = go.Figure(
                 go.Heatmap(
-                    z=matrix.to_numpy(),
+                    z=100 * share,
                     x=matrix.columns.map(str),
                     y=matrix.index.map(str),
                     colorscale="Blues",
-                    text=matrix.to_numpy(),
+                    zmin=0,
+                    zmax=100,
+                    text=[
+                        [f"{100 * p:.0f}%<br>({c})" for p, c in zip(rp, rc)]
+                        for rp, rc in zip(share, counts)
+                    ],
                     texttemplate="%{text}",
+                    colorbar={"title": "% of true class"},
                 )
             )
+            figure.update_yaxes(autorange="reversed")
             figure.update_layout(xaxis_title="Predicted class", yaxis_title="Observed class")
         figure.update_layout(
             title={"text": f"{outcome} · {model}", "x": 0.02},
@@ -216,7 +229,7 @@ class ModelingMixin:
             barmode="overlay",
             template="plotly_white",
             height=410,
-            title={"text": f"{outcome} · saved permutation null", "x": 0.02},
+            title={"text": f"{outcome} · chance test ({iterations} permutations)", "x": 0.02},
             xaxis_title=metric,
             yaxis_title="Null count",
             annotations=[

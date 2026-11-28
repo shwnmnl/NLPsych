@@ -163,5 +163,6 @@ def test_figure_board_replays_inserted_saved_data_figure_as_dependency():
     }
     replayed = replay_analysis(project, configuration)
     assert replayed.figures["exploration"].layout.title.text == "Board"
-    assert len(replayed.figures["exploration"].data) == 2
+    # Histogram, scatter points and the scatter's fit line.
+    assert len(replayed.figures["exploration"].data) == 3
     assert replayed.provenance["analysis_dependencies"] == [parent.id]

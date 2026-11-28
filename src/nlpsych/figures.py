@@ -329,6 +329,26 @@ def _score_distribution(result) -> go.Figure:
         )
     )
     figure.update_layout(bargap=0.06, showlegend=False)
+    settings = result.settings
+    low, high = settings.get("minimum"), settings.get("maximum")
+    if low is not None and high is not None:
+        # The scale's possible range, so a squeezed distribution looks squeezed.
+        items = len(settings.get("items") or []) or 1
+        factor = items if settings.get("scoring") == "sum" else 1
+        pad = (float(high) - float(low)) * factor * 0.03
+        figure.update_xaxes(range=[float(low) * factor - pad, float(high) * factor + pad])
+    if len(values):
+        mean, sd = float(values.mean()), float(values.std())
+        figure.add_vline(x=mean, line_color="#1c1f33", line_width=2)
+        figure.add_vrect(x0=mean - sd, x1=mean + sd, fillcolor=ACCENT, opacity=0.08, line_width=0)
+        figure.add_annotation(
+            x=mean,
+            yref="paper",
+            y=1,
+            yanchor="bottom",
+            showarrow=False,
+            text=f"M = {mean:.2f}, SD = {sd:.2f}, n = {len(values):,}",
+        )
     return _base_layout(figure, f"{name} scores", f"{name} score", "People")
 
 
@@ -371,6 +391,7 @@ def _fold_scores(result) -> go.Figure:
             pointpos=0,
             marker={"color": color},
             line={"color": color},
+            boxmean=True,
         )
     figure.update_layout(showlegend=False)
     return _base_layout(figure, "Score in each fold", "", metric.replace("_", " "))

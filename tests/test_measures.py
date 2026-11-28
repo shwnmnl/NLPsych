@@ -305,8 +305,10 @@ def test_efa_persists_authentic_loading_and_residual_figures(two_factors):
         two_factors, tuple(two_factors), n_factors=2, parallel_iterations=0
     )
     assert set(result.figures) == {"loadings", "residual_correlations"}
+    # Rows are sorted by main factor for reading; the values are the saved loadings, item by item.
+    heatmap = result.figures["loadings"].data[0]
     np.testing.assert_allclose(
-        np.asarray(result.figures["loadings"].data[0].z), result.tables["loadings"]
+        np.asarray(heatmap.z), result.tables["loadings"].loc[list(heatmap.y)].to_numpy()
     )
     np.testing.assert_allclose(
         np.asarray(result.figures["residual_correlations"].data[0].z),
