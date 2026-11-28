@@ -287,6 +287,8 @@ KEY_FIGURES: dict[str, list[tuple[str, str]]] = {
     "prediction": [
         ("observed_vs_predicted", "How close the predictions were"),
         ("confusion_matrix", "Which classes were confused"),
+        ("incremental_gain", "What the added predictors add"),
+        ("paired_difference", "Difference between predictor sets"),
         ("permutation_null", "Could this happen by chance?"),
     ],
     "scale_scoring": [("score_distribution", "Score distribution")],
@@ -374,10 +376,148 @@ def _fold_scores(result) -> go.Figure:
     return _base_layout(figure, "Score in each fold", "", metric.replace("_", " "))
 
 
+def topic_sizes_figure(result, names: dict | None = None) -> go.Figure:
+    """Topics as sorted bars, named by the researcher (top words otherwise), unassigned last."""
+    names = names or {}
+    topics = result.tables.get("topics")
+    if topics is None or topics.empty:
+        raise ValueError("This topic solution has no topic table.")
+    total = int(result.tables["assignments"].shape[0]) if "assignments" in result.tables else None
+    rows = topics.loc[topics["topic_id"].astype(int) >= 0].sort_values("count", ascending=True)
+    total = total or int(topics["count"].sum())
+    unassigned = total - int(rows["count"].sum())
+
+    def label(row) -> str:
+        given = (names.get(str(int(row.topic_id))) or {}).get("label")
+        if given:
+            return given
+        words = [w.strip() for w in str(row.top_terms).split(",")[:3] if w.strip()]
+        return f"Topic {int(row.topic_id)}: " + ", ".join(words)
+
+    labels = [label(row) for row in rows.itertuples()]
+    counts = rows["count"].astype(int).tolist()
+    colors = [ACCENT] * len(counts)
+    if unassigned > 0:
+        labels, counts, colors = ["Unassigned"] + labels, [unassigned] + counts, [MUTED] + colors
+    figure = go.Figure(
+        go.Bar(
+            x=counts,
+            y=labels,
+            orientation="h",
+            marker={"color": colors},
+            text=[f"{c:,} ({100 * c / total:.0f}%)" for c in counts],
+            textposition="outside",
+            cliponaxis=False,
+            hovertemplate="%{y}: %{x} responses<extra></extra>",
+        )
+    )
+    figure.update_layout(height=max(260, 70 + 42 * len(counts)), showlegend=False)
+    figure = _base_layout(figure, "Responses in each topic", "Responses", "")
+    figure.update_layout(margin={"l": 20, "r": 70, "t": 60, "b": 50})
+    figure.update_yaxes(automargin=True)
+    return figure
+
+
+def _incremental_row(result):
+    inference = result.tables.get("inference")
+    if inference is None or "scheme" not in inference:
+        return None
+    rows = inference.loc[inference["scheme"].astype(str).str.startswith("freedman_lane")]
+    return rows.iloc[0] if len(rows) else None
+
+
+def _incremental_gain(result) -> go.Figure:
+    """The observed gain of the candidate over the reference against its Freedman–Lane null."""
+    row = _incremental_row(result)
+    null = result.tables.get("incremental_permutation_scores")
+    if row is None or null is None or null.empty:
+        raise ValueError("This result has no test of what the added predictors contribute.")
+    metric = str(row["metric"]).replace("_", " ")
+    p_value = row.get("p_adjusted_family", row["p_value"])
+    figure = go.Figure(
+        go.Histogram(
+            x=null["gain"].tolist(),
+            nbinsx=30,
+            name="Permuted",
+            marker={"color": MUTED},
+            hovertemplate="%{y} permutations<extra></extra>",
+        )
+    )
+    figure.add_vline(x=float(row["observed"]), line_color="#1f7a61", line_width=3)
+    figure.add_annotation(
+        x=float(row["observed"]),
+        yref="paper",
+        y=1,
+        text=f"Observed gain {float(row['observed']):.3f}<br>p = {float(p_value):.3g}, "
+        f"{int(row['permutations'])} permutations",
+        showarrow=False,
+        xanchor="right",
+        yanchor="top",
+        xshift=-6,
+        align="right",
+        font={"color": "#1f7a61"},
+    )
+    figure.update_layout(showlegend=False)
+    return _base_layout(
+        figure,
+        f"What {row['comparison']} adds to {row['reference']}",
+        f"Gain in {metric}",
+        "Permutations",
+    )
+
+
+def _corrected_row(result):
+    table = result.tables.get("corrected_cv_comparisons")
+    if table is None or table.empty or not bool(table["supported"].iloc[0]):
+        return None
+    return table.iloc[0]
+
+
+def _paired_difference(result) -> go.Figure:
+    """The candidate's advantage over the reference with its corrected 95% interval."""
+    row = _corrected_row(result)
+    if row is None:
+        raise ValueError("This result has no corrected comparison of two predictor sets.")
+    difference, lower, upper = (float(row[k]) for k in ("mean_difference", "lower", "upper"))
+    label = f"{row['comparison']} vs {row['reference']}"
+    figure = go.Figure(
+        go.Scatter(
+            x=[difference],
+            y=[label],
+            mode="markers",
+            marker={"size": 13, "color": ACCENT},
+            error_x={
+                "type": "data",
+                "symmetric": False,
+                "array": [upper - difference],
+                "arrayminus": [difference - lower],
+                "color": ACCENT,
+                "thickness": 2,
+            },
+            hovertemplate=f"{difference:.3f} [{lower:.3f}, {upper:.3f}]<extra></extra>",
+        )
+    )
+    figure.add_vline(x=0, line_dash="dash", line_color=MUTED)
+    figure.update_layout(height=260, showlegend=False)
+    return _base_layout(
+        figure,
+        "Difference between predictor sets (95% interval)",
+        f"Difference in {str(row['metric']).replace('_', ' ')}",
+        "",
+    )
+
+
 DERIVED_FIGURES = {
     ("scale_scoring", "score_distribution"): _score_distribution,
     ("scale_scoring", "item_answers"): _item_answers,
     ("prediction", "fold_scores"): _fold_scores,
+    ("prediction", "incremental_gain"): _incremental_gain,
+    ("prediction", "paired_difference"): _paired_difference,
+}
+# Derived figures that exist only when the result holds what they draw.
+DERIVED_AVAILABLE = {
+    ("prediction", "incremental_gain"): lambda result: _incremental_row(result) is not None,
+    ("prediction", "paired_difference"): lambda result: _corrected_row(result) is not None,
 }
 
 
@@ -387,7 +527,10 @@ def has_figure(saved, figure_name: str) -> bool:
         return saved.analysis_type == "projection"
     if figure_name in saved.result.figures:
         return True
-    return (saved.analysis_type, figure_name) in DERIVED_FIGURES
+    key = (saved.analysis_type, figure_name)
+    if key not in DERIVED_FIGURES:
+        return False
+    return DERIVED_AVAILABLE.get(key, lambda result: True)(saved.result)
 
 
 def source_figure(project, analysis_id: str, figure_name: str):
@@ -399,6 +542,13 @@ def source_figure(project, analysis_id: str, figure_name: str):
         from nlpsych_web.figures import build_projection_figure
 
         return build_projection_figure(projection_source_from_project(project, analysis_id))
+    if (saved.analysis_type, figure_name) == ("structure", "topic_sizes"):
+        # Always drawn from the topic table, so researcher topic names show as soon as given.
+        names = project.configurations.get("structure_topic_annotations", {}).get(analysis_id, {})
+        try:
+            return topic_sizes_figure(saved.result, names)
+        except (KeyError, ValueError):
+            pass
     figure = saved.result.figures.get(figure_name)
     if figure is None and (saved.analysis_type, figure_name) in DERIVED_FIGURES:
         try:

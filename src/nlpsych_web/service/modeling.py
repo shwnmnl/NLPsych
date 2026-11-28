@@ -85,31 +85,67 @@ class ModelingMixin:
         holdout = "test_metrics" in result.tables
         prediction_label = "Test-set prediction" if holdout else "Mean out-of-fold prediction"
         if result.settings["task"] == "regression":
-            lower = float(np.nanmin(np.r_[values["observed"], values["prediction"]]))
-            upper = float(np.nanmax(np.r_[values["observed"], values["prediction"]]))
+            observed = values["observed"].to_numpy(dtype=float)
+            predicted = values["prediction"].to_numpy(dtype=float)
+            finite = np.isfinite(observed) & np.isfinite(predicted)
+            observed, predicted, row_ids = observed[finite], predicted[finite], row_ids[finite]
+            lower = float(np.min(np.r_[observed, predicted]))
+            upper = float(np.max(np.r_[observed, predicted]))
+            n = len(observed)
+            # Calibration convention: prediction on x, observed on y. The fitted line of observed
+            # on predicted has slope 1 when predictions are well spread; below 1 they are too
+            # spread out, above 1 they are shrunk toward the mean (as ridge predictions often are).
+            slope, intercept = np.polyfit(predicted, observed, 1) if n > 2 else (np.nan, np.nan)
+            r = float(np.corrcoef(predicted, observed)[0, 1]) if n > 2 else float("nan")
+            span = np.array([predicted.min(), predicted.max()]) if n else np.array([lower, upper])
             figure = go.Figure(
                 [
                     go.Scatter(
-                        x=values["observed"],
-                        y=values["prediction"],
+                        x=predicted,
+                        y=observed,
                         customdata=row_ids,
                         mode="markers",
                         name=model,
-                        hovertemplate="Row %{customdata}<br>Observed %{x:.3g}<br>"
+                        marker={"size": 6 if n > 500 else 8, "opacity": 0.35 if n > 500 else 0.75},
+                        hovertemplate="Row %{customdata}<br>"
                         + ("Test prediction" if holdout else "Out-of-fold prediction")
-                        + " %{y:.3g}<extra></extra>",
+                        + " %{x:.3g}<br>Observed %{y:.3g}<extra></extra>",
                     ),
                     go.Scatter(
                         x=[lower, upper],
                         y=[lower, upper],
                         mode="lines",
                         name="Identity",
-                        line={"dash": "dash", "color": "#64748b"},
+                        line={"dash": "dash", "color": "#94a3b8"},
+                        hoverinfo="skip",
+                    ),
+                    go.Scatter(
+                        x=span,
+                        y=intercept + slope * span,
+                        mode="lines",
+                        name="Fit",
+                        line={"color": "#d55e00", "width": 2.5},
                         hoverinfo="skip",
                     ),
                 ]
             )
-            figure.update_layout(xaxis_title=f"Observed {outcome}", yaxis_title=prediction_label)
+            figure.add_annotation(
+                xref="x domain",
+                yref="y domain",
+                x=0.02,
+                y=0.98,
+                xanchor="left",
+                yanchor="top",
+                showarrow=False,
+                align="left",
+                text=f"r = {r:.2f}<br>slope = {slope:.2f}, intercept = {intercept:.2f}<br>n = {n:,}",
+                bgcolor="rgba(255,255,255,0.8)",
+            )
+            figure.update_layout(
+                xaxis_title=prediction_label,
+                yaxis_title=f"Observed {outcome}",
+                legend={"orientation": "h", "y": -0.18},
+            )
         else:
             matrix = result.tables[f"confusion::{model}"]
             figure = go.Figure(

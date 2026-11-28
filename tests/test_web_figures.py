@@ -388,7 +388,9 @@ def test_panel_letters_sit_at_panel_corners_and_notes_go_on_their_panel():
     panels = [go.Figure(go.Scatter(x=[1, 2], y=[2, 1])) for _ in range(2)]
     appearance = {
         "show_panel_letters": True,
-        "notes": [{"text": "n = 48", "x": 0.1, "y": 0.9, "size": 11, "color": "#112233", "panel": 2}],
+        "notes": [
+            {"text": "n = 48", "x": 0.1, "y": 0.9, "size": 11, "color": "#112233", "panel": 2}
+        ],
     }
     composed = compose_figures(panels, ["First", "Second"], appearance=appearance)
     texts = {a.text: a for a in composed.layout.annotations}
@@ -398,3 +400,21 @@ def test_panel_letters_sit_at_panel_corners_and_notes_go_on_their_panel():
     hidden = apply_appearance(composed, {"show_panel_letters": False, "notes": []})
     assert not any(a.text.startswith("<b>") for a in hidden.layout.annotations)
     assert not any(a.text == "n = 48" for a in hidden.layout.annotations)
+
+
+def test_topic_sizes_use_researcher_names_and_derived_figures_only_when_drawable():
+    from pathlib import Path
+
+    from nlpsych.figures import has_figure, source_figure
+    from nlpsych.project_io import load_project_archive
+
+    archive = Path(__file__).parents[1] / "src/nlpsych_web/fixtures/demo_project.nlpsych"
+    project = load_project_archive(archive.read_bytes())
+    structure = next(a for a in project.analyses.values() if a.analysis_type == "structure")
+    names = project.configurations["structure_topic_annotations"][structure.id]
+    bars = source_figure(project, structure.id, "topic_sizes").data[0]
+    assert {v["label"] for v in names.values()} <= set(bars.y) and bars.y[0] == "Unassigned"
+    assert list(bars.x[1:]) == sorted(bars.x[1:])
+    prediction = next(a for a in project.analyses.values() if a.analysis_type == "prediction")
+    assert has_figure(prediction, "fold_scores")
+    assert not has_figure(prediction, "incremental_gain")
