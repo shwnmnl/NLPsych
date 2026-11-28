@@ -12,7 +12,44 @@ export const PALETTES: Record<string, string[]> = {
   plotly: ["#636efa", "#ef553b", "#00cc96", "#ab63fa", "#ffa15a", "#19d3f3", "#ff6692"],
   safe: ["#88ccee", "#cc6677", "#ddcc77", "#117733", "#332288", "#aa4499", "#44aa99"],
   pastel: ["#a8dadc", "#bdb2ff", "#ffd6a5", "#ffadad", "#caffbf", "#9bf6ff", "#ffc6ff"],
+  okabe_ito: ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7"],
+  tableau: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1"],
+  viridis: ["#440154", "#443983", "#31688e", "#21918c", "#35b779", "#90d743", "#fde725"],
+  greys: ["#111111", "#555555", "#888888", "#aaaaaa", "#333333", "#777777", "#bbbbbb"],
+  dark: ["#1b4f72", "#7b241c", "#196f3d", "#6c3483", "#9a7d0a", "#1f618d", "#5d6d7e"],
 };
+
+export const PALETTE_LABELS: Array<[keyof typeof PALETTES, string]> = [
+  ["okabe_ito", "Okabe–Ito (colour-blind safe)"],
+  ["safe", "Tol (colour-blind safe)"],
+  ["brand", "NLPsych"],
+  ["tableau", "Tableau"],
+  ["plotly", "Bright"],
+  ["dark", "Dark"],
+  ["pastel", "Pastel"],
+  ["viridis", "Viridis steps"],
+  ["greys", "Greys (print)"],
+];
+
+/** How many panels a figure has: one per x axis (xaxis, xaxis2, …). */
+export function panelCount(figure: Figure | undefined): number {
+  if (!figure) return 1;
+  return Math.max(
+    1,
+    Object.keys(figure.layout as Record<string, unknown>).filter((key) => /^xaxis\d*$/.test(key))
+      .length,
+  );
+}
+
+/** Whether any trace colours by a gradient (a numeric colour variable or a heatmap). */
+export function usesGradient(figure: Figure | undefined): boolean {
+  return Boolean(
+    figure?.data.some((trace) => {
+      const t = trace as Trace;
+      return t.type === "heatmap" || Boolean(t.marker?.colorscale) || Boolean(t.marker?.showscale);
+    }),
+  );
+}
 
 /** Journal and slide sizes, in Plotly pixels; PNG export doubles them (≈300 dpi for print). */
 export const SIZE_PRESETS = [
@@ -97,7 +134,44 @@ export function applyAppearance(figure: Figure, appearance: SavedFigureAppearanc
   // Templates are resolved server-side; in the browser, grid and background carry the look.
   axis("xaxis", appearance.x_label, appearance.x_range);
   axis("yaxis", appearance.y_label, appearance.y_range);
-  const palette = PALETTES[appearance.categorical_palette ?? "brand"] ?? PALETTES.brand;
+  const palette = appearance.custom_colors?.length
+    ? appearance.custom_colors
+    : (PALETTES[appearance.categorical_palette ?? "brand"] ?? PALETTES.brand);
+  // Notes are redrawn from the settings; panel letters are dropped when switched off.
+  const hidden = new Set([
+    "nlpsych_user_annotation",
+    ...(appearance.show_panel_letters === false ? ["nlpsych_panel_letter"] : []),
+  ]);
+  const kept = ((layout.annotations as Array<Record<string, unknown>>) ?? []).filter(
+    (item) => !hidden.has(String(item.name ?? "")),
+  );
+  const legacy = appearance.annotation_text?.trim();
+  const notes = (
+    appearance.notes?.length
+      ? appearance.notes
+      : legacy
+        ? [{ text: legacy, x: 1, y: 0, size: 12, color: "#333333", panel: 1 }]
+        : []
+  ).filter((note) => note.text.trim());
+  layout.annotations = [
+    ...kept,
+    ...notes.map((note) => {
+      const suffix = note.panel > 1 ? String(note.panel) : "";
+      return {
+        name: "nlpsych_user_annotation",
+        text: note.text,
+        xref: `x${suffix} domain`,
+        yref: `y${suffix} domain`,
+        x: note.x,
+        y: note.y,
+        xanchor: "auto",
+        yanchor: "auto",
+        showarrow: false,
+        align: "left",
+        font: { size: note.size, color: note.color },
+      };
+    }),
+  ];
   data.forEach((trace, index) => {
     const marker = { ...(trace.marker ?? {}) };
     const listColor = Array.isArray(marker.color);

@@ -7,8 +7,17 @@ import type {
   ProjectResponse,
   SavedFigureAppearance,
   SavedFigureResponse,
+  FigureNote,
 } from "../types/contracts";
-import { PALETTES, SIZE_PRESETS, STYLE_PRESETS, applyAppearance } from "./figureAppearance";
+import {
+  PALETTES,
+  SIZE_PRESETS,
+  STYLE_PRESETS,
+  applyAppearance,
+  PALETTE_LABELS,
+  panelCount,
+  usesGradient,
+} from "./figureAppearance";
 import type { FigureEditorDraft } from "../workspace/types";
 
 const Plot = createPlotlyComponent(Plotly);
@@ -46,6 +55,8 @@ export const appearanceDefaults: ResolvedAppearance = {
   color_by: null,
   show_labels: false,
   annotation_text: "",
+  notes: [],
+  custom_colors: [],
   sanitize_hover: false,
   show_panel_letters: true,
   horizontal_spacing: 0.1,
@@ -311,6 +322,13 @@ export function SavedFigureEditor({
       setBusy("");
     }
   }
+  const panels = panelCount(figure.figure);
+  const seriesCount = Math.min(8, Math.max(1, figure.figure.data.length));
+  const basePalette = PALETTES[draft.categorical_palette ?? "brand"] ?? PALETTES.brand;
+  const seriesColours = Array.from(
+    { length: seriesCount },
+    (_, i) => draft.custom_colors[i] ?? basePalette[i % basePalette.length],
+  );
   const sourceLine = `From ${humanize(String(figure.provenance.analysis_type ?? "figure")).toLowerCase()}`;
   return (
     <section className="saved-figure-editor figure-studio" aria-labelledby="saved-figure-title">
@@ -471,22 +489,20 @@ export function SavedFigureEditor({
               </button>
             ))}
           </fieldset>
-          <fieldset className="figure-presets">
-            <legend>Colours</legend>
-            {(
-              [
-                ["safe", "Colour-blind safe"],
-                ["brand", "NLPsych"],
-                ["plotly", "Bright"],
-                ["pastel", "Pastel"],
-              ] as const
-            ).map(([key, label]) => (
+          <fieldset className="figure-presets figure-colours">
+            <legend>Colours for groups</legend>
+            {PALETTE_LABELS.map(([key, label]) => (
               <button
                 type="button"
                 key={key}
-                className={`palette-toggle ${draft.categorical_palette === key ? "on" : ""}`}
-                aria-pressed={draft.categorical_palette === key}
-                onClick={() => update("categorical_palette", key)}
+                className={`palette-toggle ${!draft.custom_colors.length && draft.categorical_palette === key ? "on" : ""}`}
+                aria-pressed={!draft.custom_colors.length && draft.categorical_palette === key}
+                onClick={() =>
+                  updateMany({
+                    categorical_palette: key as ResolvedAppearance["categorical_palette"],
+                    custom_colors: [],
+                  })
+                }
                 title={label}
               >
                 <span aria-hidden="true">
@@ -497,6 +513,161 @@ export function SavedFigureEditor({
                 {label}
               </button>
             ))}
+            <div className="custom-colours">
+              <span>Or pick each colour</span>
+              {seriesColours.map((color, index) => (
+                <input
+                  key={index}
+                  type="color"
+                  aria-label={`Colour ${index + 1}`}
+                  value={color}
+                  onChange={(event) => {
+                    const next = [...seriesColours];
+                    next[index] = event.target.value;
+                    update("custom_colors", next);
+                  }}
+                />
+              ))}
+              {draft.custom_colors.length > 0 && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => update("custom_colors", [])}
+                >
+                  Back to palette
+                </button>
+              )}
+            </div>
+          </fieldset>
+          {usesGradient(figure.figure) && (
+            <label>
+              Colours for a numeric scale
+              <select
+                value={draft.continuous_scale}
+                onChange={(event) =>
+                  update(
+                    "continuous_scale",
+                    event.target.value as ResolvedAppearance["continuous_scale"],
+                  )
+                }
+              >
+                {[
+                  "Viridis",
+                  "Cividis",
+                  "Plasma",
+                  "Magma",
+                  "Inferno",
+                  "Turbo",
+                  "RdBu",
+                  "RdYlBu",
+                  "Spectral",
+                  "Blues",
+                  "Greys",
+                ].map((scale) => (
+                  <option key={scale}>{scale}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <fieldset className="figure-notes">
+            <legend>Notes on the figure</legend>
+            {draft.notes.map((note, index) => {
+              const change = (values: Partial<FigureNote>) =>
+                update(
+                  "notes",
+                  draft.notes.map((item, i) => (i === index ? { ...item, ...values } : item)),
+                );
+              return (
+                <div key={index} className="figure-note">
+                  <textarea
+                    aria-label={`Note ${index + 1} text`}
+                    value={note.text}
+                    onChange={(event) => change({ text: event.target.value })}
+                  />
+                  <div className="figure-note-fields">
+                    <label>
+                      Across {Math.round(note.x * 100)}%
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={note.x}
+                        onChange={(event) => change({ x: Number(event.target.value) })}
+                      />
+                    </label>
+                    <label>
+                      Up {Math.round(note.y * 100)}%
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={note.y}
+                        onChange={(event) => change({ y: Number(event.target.value) })}
+                      />
+                    </label>
+                    <label>
+                      Size
+                      <input
+                        type="number"
+                        min="6"
+                        max="40"
+                        value={note.size}
+                        onChange={(event) => change({ size: Number(event.target.value) })}
+                      />
+                    </label>
+                    <label>
+                      Colour
+                      <input
+                        type="color"
+                        value={note.color}
+                        onChange={(event) => change({ color: event.target.value })}
+                      />
+                    </label>
+                    {panels > 1 && (
+                      <label>
+                        Panel
+                        <select
+                          value={note.panel}
+                          onChange={(event) => change({ panel: Number(event.target.value) })}
+                        >
+                          {Array.from({ length: panels }, (_, i) => (
+                            <option key={i} value={i + 1}>
+                              {String.fromCharCode(65 + i)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() =>
+                        update(
+                          "notes",
+                          draft.notes.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              className="button small"
+              onClick={() =>
+                update("notes", [
+                  ...draft.notes,
+                  { text: "Note", x: 0.95, y: 0.95, size: 12, color: "#333333", panel: 1 },
+                ])
+              }
+            >
+              ＋ Add a note
+            </button>
           </fieldset>
           {colorOptions.length > 0 && (
             <label>
@@ -653,24 +824,6 @@ export function SavedFigureEditor({
                   <option value="triangle-up">Triangle</option>
                 </select>
               </label>
-              <label>
-                Continuous colours
-                <select
-                  value={draft.continuous_scale}
-                  onChange={(event) =>
-                    update(
-                      "continuous_scale",
-                      event.target.value as ResolvedAppearance["continuous_scale"],
-                    )
-                  }
-                >
-                  <option>Viridis</option>
-                  <option>Cividis</option>
-                  <option>Plasma</option>
-                  <option>RdBu</option>
-                  <option>Blues</option>
-                </select>
-              </label>
             </div>
             <RangeControl
               label="X-axis range"
@@ -698,13 +851,7 @@ export function SavedFigureEditor({
                 />
               </label>
             </div>
-            <label>
-              Note on the figure
-              <textarea
-                value={draft.annotation_text}
-                onChange={(event) => update("annotation_text", event.target.value)}
-              />
-            </label>
+
             {colorOptions.length > 0 && (
               <label className="check">
                 <input

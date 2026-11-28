@@ -16,7 +16,41 @@ PALETTES = {
     "plotly": ["#636efa", "#ef553b", "#00cc96", "#ab63fa", "#ffa15a", "#19d3f3", "#ff6692"],
     "safe": ["#88ccee", "#cc6677", "#ddcc77", "#117733", "#332288", "#aa4499", "#44aa99"],
     "pastel": ["#a8dadc", "#bdb2ff", "#ffd6a5", "#ffadad", "#caffbf", "#9bf6ff", "#ffc6ff"],
+    "okabe_ito": ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00", "#cc79a7"],
+    "tableau": ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1"],
+    "viridis": ["#440154", "#443983", "#31688e", "#21918c", "#35b779", "#90d743", "#fde725"],
+    "greys": ["#111111", "#555555", "#888888", "#aaaaaa", "#333333", "#777777", "#bbbbbb"],
+    "dark": ["#1b4f72", "#7b241c", "#196f3d", "#6c3483", "#9a7d0a", "#1f618d", "#5d6d7e"],
 }
+LETTER = "nlpsych_panel_letter"
+NOTE = "nlpsych_user_annotation"
+
+
+def note_annotations(appearance) -> list[dict]:
+    """The researcher's notes, each placed on its panel's plotting area (0–1 across and up)."""
+    notes = list(appearance.get("notes") or [])
+    if appearance.get("annotation_text") and not notes:
+        notes = [{"text": appearance["annotation_text"], "x": 1, "y": 0}]
+    placed = []
+    for note in notes:
+        panel = int(note.get("panel", 1) or 1)
+        suffix = "" if panel == 1 else str(panel)
+        placed.append(
+            {
+                "name": NOTE,
+                "text": note["text"],
+                "xref": f"x{suffix} domain",
+                "yref": f"y{suffix} domain",
+                "x": float(note.get("x", 0.98)),
+                "y": float(note.get("y", 0.02)),
+                "xanchor": "auto",
+                "yanchor": "auto",
+                "showarrow": False,
+                "align": "left",
+                "font": {"size": int(note.get("size", 12)), "color": note.get("color", "#333333")},
+            }
+        )
+    return placed
 
 
 def trace_hash(figure) -> str:
@@ -78,7 +112,11 @@ def apply_appearance(figure, appearance: dict) -> go.Figure:
         showgrid=bool(appearance.get("show_grid", True)),
     )
     palette_name = appearance.get("categorical_palette")
-    palette = PALETTES.get(palette_name, PALETTES["brand"])
+    palette = list(appearance.get("custom_colors") or []) or PALETTES.get(
+        palette_name, PALETTES["brand"]
+    )
+    if appearance.get("custom_colors"):
+        palette_name = palette_name or "custom"
     for index, trace in enumerate(output.data):
         if trace.type in {"scatter", "scattergl"}:
             if appearance.get("marker_size") is not None:
@@ -111,26 +149,13 @@ def apply_appearance(figure, appearance: dict) -> go.Figure:
             trace.hovertext = None
             trace.hovertemplate = None
             trace.customdata = None
+    hidden = {NOTE} | (set() if appearance.get("show_panel_letters", True) else {LETTER})
     annotations = [
         item
         for item in list(output.layout.annotations or ())
-        if getattr(item, "name", None) != "nlpsych_user_annotation"
+        if getattr(item, "name", None) not in hidden
     ]
-    if appearance.get("annotation_text"):
-        annotations.append(
-            go.layout.Annotation(
-                name="nlpsych_user_annotation",
-                text=appearance["annotation_text"],
-                xref="paper",
-                yref="paper",
-                x=1,
-                y=0,
-                xanchor="right",
-                yanchor="bottom",
-                showarrow=False,
-                font={"size": max(8, int(appearance.get("font_size", 14)) - 2)},
-            )
-        )
+    annotations += [go.layout.Annotation(**note) for note in note_annotations(appearance)]
     output.update_layout(annotations=annotations)
     return output
 
@@ -189,8 +214,6 @@ def compose_figures(figures, labels, *, columns=2, appearance=None) -> go.Figure
     columns = min(int(columns), len(figures))
     rows = math.ceil(len(figures) / columns)
     appearance = appearance or {}
-    if appearance.get("show_panel_letters", True):
-        labels = [f"{chr(65 + index)} · {label}" for index, label in enumerate(labels)]
     output = make_subplots(
         rows=rows,
         cols=columns,
@@ -218,6 +241,27 @@ def compose_figures(figures, labels, *, columns=2, appearance=None) -> go.Figure
         output.update_yaxes(
             title_text=getattr(getattr(yaxis, "title", None), "text", None), row=row, col=column
         )
+    if appearance.get("show_panel_letters", True):
+        # Letters sit at each panel's top-left corner, outside the plotting area, never in titles.
+        for index in range(len(figures)):
+            suffix = "" if index == 0 else str(index + 1)
+            annotations.append(
+                {
+                    "name": LETTER,
+                    "text": f"<b>{chr(65 + index)}</b>",
+                    "xref": f"x{suffix} domain",
+                    "yref": f"y{suffix} domain",
+                    "x": 0,
+                    "y": 1,
+                    "xanchor": "right",
+                    "yanchor": "bottom",
+                    "xshift": -12,
+                    "yshift": 6,
+                    "showarrow": False,
+                    "font": {"size": int(appearance.get("font_size", 13)) + 5},
+                }
+            )
+    annotations += note_annotations(appearance)
     output.update_layout(annotations=annotations, shapes=shapes)
     output.update_layout(
         title={"text": appearance.get("title") or None, "x": 0.02, "xanchor": "left"},

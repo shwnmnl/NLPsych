@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -720,6 +720,17 @@ class ModelingRunRequest(ContractModel):
         return self
 
 
+class FigureNote(ContractModel):
+    """Text placed on a figure: x and y run from 0 (left, bottom) to 1 (right, top) of a panel."""
+
+    text: str = Field(min_length=1, max_length=300)
+    x: float = Field(default=0.98, ge=-0.2, le=1.2)
+    y: float = Field(default=0.02, ge=-0.2, le=1.2)
+    size: int = Field(default=12, ge=6, le=40)
+    color: str = Field(default="#333333", pattern=r"^#[0-9a-fA-F]{6}$")
+    panel: int = Field(default=1, ge=1, le=12)
+
+
 class SavedFigureAppearance(ContractModel):
     title: str = Field(default="", max_length=160)
     subtitle: str = Field(default="", max_length=240)
@@ -748,11 +759,35 @@ class SavedFigureAppearance(ContractModel):
     marker_opacity: float | None = Field(default=None, ge=0.05, le=1)
     marker_symbol: Literal["circle", "square", "diamond", "cross", "triangle-up"] | None = None
     line_width: float | None = Field(default=None, ge=0, le=12)
-    categorical_palette: Literal["brand", "plotly", "safe", "pastel"] | None = None
-    continuous_scale: Literal["Viridis", "Cividis", "Plasma", "RdBu", "Blues"] | None = None
+    categorical_palette: (
+        Literal[
+            "brand", "plotly", "safe", "pastel", "okabe_ito", "tableau", "viridis", "greys", "dark"
+        ]
+        | None
+    ) = None
+    custom_colors: list[Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]] = Field(
+        default_factory=list, max_length=12
+    )
+    continuous_scale: (
+        Literal[
+            "Viridis",
+            "Cividis",
+            "Plasma",
+            "Magma",
+            "Inferno",
+            "Turbo",
+            "RdBu",
+            "RdYlBu",
+            "Spectral",
+            "Blues",
+            "Greys",
+        ]
+        | None
+    ) = None
     color_by: str | None = Field(default=None, max_length=120)
     show_labels: bool = False
     annotation_text: str = Field(default="", max_length=300)
+    notes: list[FigureNote] = Field(default_factory=list, max_length=12)
     sanitize_hover: bool = False
     show_panel_letters: bool = True
     horizontal_spacing: float = Field(default=0.10, ge=0.02, le=0.3)

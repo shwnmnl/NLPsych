@@ -378,3 +378,23 @@ def test_key_charts_save_as_versions_and_compose_with_their_markers():
     # Each chart's observed-value line and its label land on that panel's own axes.
     assert {shape.xref for shape in combined.layout.shapes} == {"x", "x2"}
     assert len(combined.layout.annotations) > 2
+
+
+def test_panel_letters_sit_at_panel_corners_and_notes_go_on_their_panel():
+    import plotly.graph_objects as go
+
+    from nlpsych.figures import apply_appearance, compose_figures
+
+    panels = [go.Figure(go.Scatter(x=[1, 2], y=[2, 1])) for _ in range(2)]
+    appearance = {
+        "show_panel_letters": True,
+        "notes": [{"text": "n = 48", "x": 0.1, "y": 0.9, "size": 11, "color": "#112233", "panel": 2}],
+    }
+    composed = compose_figures(panels, ["First", "Second"], appearance=appearance)
+    texts = {a.text: a for a in composed.layout.annotations}
+    assert "First" in texts and "Second" in texts  # titles stay clean
+    assert texts["<b>A</b>"].xref == "x domain" and texts["<b>B</b>"].xref == "x2 domain"
+    assert texts["n = 48"].xref == "x2 domain" and texts["n = 48"].font.color == "#112233"
+    hidden = apply_appearance(composed, {"show_panel_letters": False, "notes": []})
+    assert not any(a.text.startswith("<b>") for a in hidden.layout.annotations)
+    assert not any(a.text == "n = 48" for a in hidden.layout.annotations)

@@ -559,3 +559,77 @@
 .multipanel-slot .figure-thumb {
   background: transparent;
 }
+
+/* Keep the plot in view: the preview stays put and the controls scroll in their own column. */
+@media (min-width: 1100px) {
+  .figure-editor-layout {
+    flex-wrap: nowrap;
+  }
+  .figure-editor-preview {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+  }
+  .figure-controls-simple {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    position: sticky;
+    top: 12px;
+    overscroll-behavior: contain;
+  }
+}
+.figure-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.custom-colours {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  margin-top: 4px;
+}
+.custom-colours input[type="color"],
+.figure-note input[type="color"] {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: none;
+}
+.figure-notes {
+  display: grid;
+  gap: 10px;
+}
+.figure-note {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.figure-note textarea {
+  min-height: 44px;
+}
+.figure-note-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  font-size: 0.8rem;
+}
+.figure-note-fields label {
+  display: grid;
+  gap: 2px;
+}
+.figure-note-fields input[type="range"] {
+  width: 110px;
+}
+.figure-note-fields input[type="number"] {
+  width: 56px;
+}

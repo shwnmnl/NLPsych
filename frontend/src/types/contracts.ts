@@ -573,6 +573,16 @@ export interface ModelingRunSpec {
   comparison_candidate: string | null;
   expected_revision: number;
 }
+/** Text placed on a figure; x and y run from 0 (left, bottom) to 1 (right, top) of a panel. */
+export interface FigureNote {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  color: string;
+  panel: number;
+}
+
 export interface SavedFigureAppearance {
   title: string;
   subtitle?: string;
@@ -601,8 +611,22 @@ export interface SavedFigureAppearance {
   marker_opacity?: number;
   marker_symbol?: "circle" | "square" | "diamond" | "cross" | "triangle-up";
   line_width?: number;
-  categorical_palette?: "brand" | "plotly" | "safe" | "pastel";
-  continuous_scale?: "Viridis" | "Cividis" | "Plasma" | "RdBu" | "Blues";
+  categorical_palette?:
+    "brand" | "plotly" | "safe" | "pastel" | "okabe_ito" | "tableau" | "viridis" | "greys" | "dark";
+  custom_colors?: string[];
+  continuous_scale?:
+    | "Viridis"
+    | "Cividis"
+    | "Plasma"
+    | "Magma"
+    | "Inferno"
+    | "Turbo"
+    | "RdBu"
+    | "RdYlBu"
+    | "Spectral"
+    | "Blues"
+    | "Greys";
+  notes?: FigureNote[];
   color_by?: string | null;
   show_labels?: boolean;
   annotation_text?: string;
