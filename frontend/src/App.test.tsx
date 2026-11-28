@@ -127,6 +127,7 @@ function fixtureSource(mode: "local" | "static" = "local"): DataSource {
     savedFigureHtml: async () => null,
     createReport: async () => null,
     loadReport: async () => null,
+    editReportParagraph: async () => null,
     reviseReport: async () => null,
     previewReport: async () => null,
     exportReport: async () => null,
