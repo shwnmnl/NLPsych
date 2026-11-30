@@ -76,9 +76,13 @@ nlpsych-replay = "nlpsych.reporting.verify:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = [
   "-ra",
   "--strict-markers",
+]
+markers = [
+  "slow: end-to-end reproducibility checks (over a minute each); skip with -m 'not slow'",
 ]
 
 [tool.coverage.run]

@@ -142,14 +142,6 @@ def test_data_hash_distinguishes_object_strings_from_numeric_scalars():
     assert dataframe_hash(first) != dataframe_hash(second)
 
 
-def test_invalid_unicode_upload_fails_before_mutating_project():
-    p = project()
-    original = p.data_hash
-    with pytest.raises(ValueError, match="Unicode"):
-        p.load_dataset(pd.DataFrame({"response": ["malformed " + chr(0xD800) + " text"]}))
-    assert p.data_hash == original
-
-
 def test_confirmed_item_families_languages_and_reviews_are_typed_project_state():
     p = project()
     assert p.roles["item_1"].role != "questionnaire_item"
@@ -179,8 +171,15 @@ def test_role_change_invalidates_review_for_that_variable():
 
 @pytest.mark.parametrize("case", sorted(invalid_input_frames()))
 def test_invalid_uploads_are_rejected_without_mutating_project(case):
-    project = ProjectState("Unchanged")
+    empty = ProjectState("Unchanged")
     with pytest.raises(ValueError):
-        project.load_dataset(invalid_input_frames()[case], f"{case}.csv")
-    assert project.dataset is None
-    assert project.revision == 0
+        empty.load_dataset(invalid_input_frames()[case], f"{case}.csv")
+    assert empty.dataset is None
+    assert empty.revision == 0
+    # A project that already holds data keeps it unchanged.
+    loaded = project()
+    before, revision, data_hash = loaded.frame.copy(deep=True), loaded.revision, loaded.data_hash
+    with pytest.raises(ValueError):
+        loaded.load_dataset(invalid_input_frames()[case], f"{case}.csv")
+    pd.testing.assert_frame_equal(loaded.frame, before)
+    assert (loaded.revision, loaded.data_hash) == (revision, data_hash)

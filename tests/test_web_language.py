@@ -8,61 +8,42 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient
 
-from nlpsych.project import TextLanguage
+from nlpsych.project import ProjectState, TextLanguage
 from nlpsych.project_io import load_project_archive
 from nlpsych.shared import AnalysisResult
 from nlpsych_web.adapters import canonical_observation_id
 from nlpsych_web.api import create_app
 from nlpsych_web.contracts import LanguagePreviewRequest
 from nlpsych_web.demo import FIGURE_ID
-from nlpsych_web.service import WebProjectService
+from nlpsych_web.service import WebProjectService, WebServiceError
 from tests.fixtures.synthetic_study import make_study_project
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 def test_automatic_preview_maps_more_than_500_documents(monkeypatch):
-    project = make_study_project()
+    """The provisional map once stopped at 500 texts; every eligible text must be drawn."""
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
     rows = 501
-    texts = [f"Synthetic response {index}" for index in range(rows)]
-    metadata = pd.DataFrame({"source_column": "narrative_primary", "index": range(rows)})
-    preview = SimpleNamespace(
-        table=pd.DataFrame({"content_tokens": np.full(rows, 4)}),
-        texts=texts,
-        inputs=("narrative_primary",),
-        excluded_rows=0,
-        maximum_length=256,
-        content_limit=254,
-        exceeding_fraction=0.0,
-        provenance={},
-        input_hash="large-preview",
+    project = ProjectState("Large preview")
+    topics = ["sleep and worry", "work deadlines", "time with friends"]
+    project.load_dataset(
+        pd.DataFrame({"response": [f"Response {i} about {topics[i % 3]}." for i in range(rows)]}),
+        "large.csv",
+        derive_text=False,  # text descriptives are not part of this check and cost seconds
     )
-    representation = AnalysisResult(
-        "representation",
-        inputs=("narrative_primary",),
-        results={"embeddings": np.ones((rows, 3)), "metadata": metadata, "texts": texts},
-        provenance={"input_hash": "large-preview"},
-    )
-    projection = AnalysisResult(
-        "projection", results={"coordinates": np.column_stack((np.arange(rows), np.zeros(rows)))}
-    )
-    monkeypatch.setattr(
-        "nlpsych.language.load_representation_model", lambda *args, **kwargs: (object(), {})
-    )
-    monkeypatch.setattr("nlpsych.language.preview_tokens", lambda *args, **kwargs: preview)
-    monkeypatch.setattr("nlpsych.language.find_cached_representation", lambda *args, **kwargs: None)
-    monkeypatch.setattr(
-        "nlpsych.language.generate_representation", lambda *args, **kwargs: representation
-    )
-    monkeypatch.setattr("nlpsych.language.fit_projection", lambda *args, **kwargs: projection)
-
-    response = WebProjectService(project=project, dirty=False).preview_language(
-        LanguagePreviewRequest(
-            text_fields=["narrative_primary"],
-            model_id=MODEL_ID,
-            include_provisional_map=True,
+    project.set_role("response", "text")
+    try:
+        response = WebProjectService(project=project, dirty=False).preview_language(
+            LanguagePreviewRequest(
+                text_fields=["response"], model_id=MODEL_ID, include_provisional_map=True
+            )
         )
-    )
+    except WebServiceError as error:
+        if error.code == "local_model_unavailable":
+            pytest.skip("The acceptance encoder is not available in this machine's local cache.")
+        raise
     assert response.provisional_status == "ready"
     assert len(response.provisional_figure["data"][0]["customdata"]) == rows
     assert "all 501 eligible texts" in response.provisional_message

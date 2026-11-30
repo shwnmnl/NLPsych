@@ -58,19 +58,6 @@ export function addPanel(
   };
 }
 
-export function movePanelToIndex(
-  state: WorkspaceComposition,
-  id: string,
-  target: number,
-): WorkspaceComposition {
-  const index = state.panels.findIndex((panel) => panel.id === id);
-  if (index < 0 || target < 0 || target >= state.panels.length || index === target) return state;
-  const panels = [...state.panels];
-  const [panel] = panels.splice(index, 1);
-  panels.splice(target, 0, panel);
-  return { ...state, panels, activePanelId: id };
-}
-
 export function removePanel(state: WorkspaceComposition, id: string): WorkspaceComposition {
   const index = state.panels.findIndex((panel) => panel.id === id);
   const panels = state.panels.filter((panel) => panel.id !== id);
@@ -79,54 +66,6 @@ export function removePanel(state: WorkspaceComposition, id: string): WorkspaceC
     ...state,
     panels,
     activePanelId: state.activePanelId === id ? (next?.id ?? null) : state.activePanelId,
-  };
-}
-
-export function movePanel(
-  state: WorkspaceComposition,
-  id: string,
-  direction: -1 | 1,
-): WorkspaceComposition {
-  const index = state.panels.findIndex((panel) => panel.id === id);
-  const target = index + direction;
-  if (index < 0 || target < 0 || target >= state.panels.length) return state;
-  const panels = [...state.panels];
-  [panels[index], panels[target]] = [panels[target], panels[index]];
-  return { ...state, panels };
-}
-
-export function togglePanel(state: WorkspaceComposition, id: string): WorkspaceComposition {
-  return {
-    ...state,
-    panels: state.panels.map((panel) =>
-      panel.id === id ? { ...panel, collapsed: !panel.collapsed } : panel,
-    ),
-  };
-}
-
-export function togglePanelEnlarged(state: WorkspaceComposition, id: string): WorkspaceComposition {
-  return {
-    ...state,
-    activePanelId: id,
-    panels: state.panels.map((panel) =>
-      panel.id === id
-        ? { ...panel, collapsed: false, enlarged: !panel.enlarged }
-        : { ...panel, enlarged: false },
-    ),
-  };
-}
-
-export function renamePanel(
-  state: WorkspaceComposition,
-  id: string,
-  displayTitle: string,
-): WorkspaceComposition {
-  const title = displayTitle.trim();
-  return {
-    ...state,
-    panels: state.panels.map((panel) =>
-      panel.id === id ? { ...panel, displayTitle: title || undefined } : panel,
-    ),
   };
 }
 

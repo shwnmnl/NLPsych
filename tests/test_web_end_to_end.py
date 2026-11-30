@@ -69,6 +69,7 @@ class Session:
         return self.call("patch", path, json={**payload, "expected_revision": self.revision})
 
 
+@pytest.mark.slow
 def test_long_session_exports_a_project_file_whose_every_computation_reproduces(monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")

@@ -5,6 +5,7 @@ import pytest
 
 import nlpsych.structure.topic_model as topic_modeling
 from nlpsych.structure.topic_model import (
+    _document_probabilities,
     build_topic_assignments,
     build_topic_plot,
     fit_topic_model,
@@ -54,6 +55,14 @@ class FakeTopicModel:
 class FakeReducer:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
+
+
+class FakeUMAP(FakeReducer):
+    pass
+
+
+class FakePCA(FakeReducer):
+    pass
 
 
 class FakeCTFIDF:
@@ -142,6 +151,27 @@ class FakeScatterglTopicModel:
         return fig
 
 
+class FakeProbabilityTopicModel:
+    def get_document_info(self, docs):
+        raise RuntimeError("doc info unavailable")
+
+    def get_topic_info(self):
+        return pd.DataFrame({"Topic": [0, 1, -1]})
+
+
+class FakeRepresentativeDocsTopicModel:
+    def get_topic_info(self):
+        return pd.DataFrame({"Topic": [0, -1], "Count": [2, 1]})
+
+    def get_topic(self, topic_id: int):
+        if int(topic_id) == 0:
+            return [("therapy", 0.4), ("mood", 0.3)]
+        return []
+
+    def get_representative_docs(self):
+        return {0: "A single representative document string."}
+
+
 FakePlotTopicModel.visualize_topics.__module__ = "bertopic.plotting._topics"
 
 
@@ -225,158 +255,161 @@ def test_summarize_topics_returns_expected_columns_and_includes_noise():
         .startswith("Therapy session")
     )
 
+    # A model that returns one string per topic is read as one document, not as characters.
+    single = summarize_topics(
+        FakeRepresentativeDocsTopicModel(),
+        pd.DataFrame(
+            {
+                "topic_id": [0, 0, -1],
+                "topic_label": ["Topic 0", "Topic 0", "Outlier / noise"],
+                "text": ["doc one", "doc two", "noise doc"],
+            }
+        ),
+        representative_docs=1,
+    )
+    row = single.loc[single["topic_id"].eq(0)].iloc[0]
+    assert row["top_terms"] == "therapy, mood"
+    assert row["representative_docs"] == "A single representative document string."
 
-def test_fit_topic_model_uses_configured_umap_reducer(monkeypatch):
+
+def test_summarize_topics_handles_empty_frames_and_missing_required_columns():
+    empty = pd.DataFrame(columns=["topic_id", "topic_label", "text"])
+    summary = summarize_topics(FakeRepresentativeDocsTopicModel(), empty)
+    assert summary.empty
+    assert summary.columns.tolist() == [
+        "topic_id",
+        "topic_label",
+        "count",
+        "share",
+        "top_terms",
+        "representative_docs",
+    ]
+    with pytest.raises(ValueError, match="missing required columns"):
+        summarize_topics(FakeRepresentativeDocsTopicModel(), pd.DataFrame({"topic_id": [0]}))
+
+
+@pytest.fixture
+def fake_bertopic(monkeypatch):
+    """Swap BERTopic and its parts for recorders; returns a switch for the UMAP dependency."""
     monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
     monkeypatch.setattr(topic_modeling, "HAS_HDBSCAN", True)
-    monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", True)
     monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
     monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
-    monkeypatch.setattr(topic_modeling, "umap", type("FakeUMAPModule", (), {"UMAP": FakeReducer}))
+    monkeypatch.setattr(topic_modeling, "PCA", FakePCA)
+    monkeypatch.setattr(topic_modeling, "umap", type("FakeUMAPModule", (), {"UMAP": FakeUMAP}))
     monkeypatch.setattr(
         topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
     )
 
+    def with_umap(available: bool) -> None:
+        monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", available)
+
+    return with_umap
+
+
+def _docs_and_embeddings(n_docs: int, n_features: int):
+    rng = np.random.default_rng(0)
+    return [f"doc {i}" for i in range(n_docs)], rng.normal(size=(n_docs, n_features))
+
+
+@pytest.mark.parametrize(
+    ("umap_available", "n_docs", "n_features", "settings", "expected_type", "expected"),
+    [
+        pytest.param(
+            True,
+            5,
+            2,
+            {
+                "cluster_reduce_method": "umap",
+                "cluster_reduce_n_components": 3,
+                "umap_n_neighbors": 7,
+                "umap_min_dist": 0.2,
+                "umap_metric": "manhattan",
+                "random_state": 11,
+            },
+            FakeUMAP,
+            {
+                "n_neighbors": 4,  # capped below the number of documents
+                "n_components": 3,
+                "min_dist": 0.2,
+                "metric": "manhattan",
+                "init": "random",
+                "low_memory": True,
+                "n_jobs": 1,
+                "random_state": 11,
+            },
+            id="umap_settings_passed_through",
+        ),
+        pytest.param(
+            True,
+            3,
+            8,
+            {"cluster_reduce_method": "umap", "cluster_reduce_n_components": 4, "random_state": 9},
+            FakePCA,
+            {"n_components": 3, "random_state": 9},
+            id="umap_falls_back_to_pca_for_too_few_documents",
+        ),
+        pytest.param(
+            False,
+            4,
+            4,
+            {"cluster_reduce_method": "pca", "cluster_reduce_n_components": 3, "random_state": 13},
+            FakePCA,
+            {"n_components": 3, "random_state": 13},
+            id="pca_without_umap_installed",
+        ),
+        pytest.param(
+            False,
+            6,
+            6,
+            {
+                "cluster_reduce_method": "pca",
+                "cluster_reduce_n_components": None,
+                "umap_n_components": 6,
+                "random_state": 42,
+            },
+            FakePCA,
+            {"n_components": 6, "random_state": 42},
+            id="umap_n_components_used_when_unset",
+        ),
+    ],
+)
+def test_fit_topic_model_builds_the_requested_reducer(
+    fake_bertopic, umap_available, n_docs, n_features, settings, expected_type, expected
+):
+    fake_bertopic(umap_available)
+    texts, embeddings = _docs_and_embeddings(n_docs, n_features)
     topic_model, topics, probs = fit_topic_model(
-        ["doc one", "doc two", "doc three", "doc four", "doc five"],
-        np.array(
-            [
-                [1.0, 0.0],
-                [0.9, 0.1],
-                [0.8, 0.2],
-                [0.7, 0.3],
-                [0.6, 0.4],
-            ],
-            dtype=float,
-        ),
-        cluster_reduce_method="umap",
-        cluster_reduce_n_components=3,
-        umap_n_neighbors=7,
-        umap_min_dist=0.2,
-        umap_metric="manhattan",
-        hdbscan_min_cluster_size=2,
-        hdbscan_min_samples=1,
-        top_n_words=5,
-        ngram_range=(1, 1),
-        random_state=11,
+        texts, embeddings, hdbscan_min_cluster_size=2, hdbscan_min_samples=1, **settings
     )
-
     reducer = topic_model.kwargs["umap_model"]
-    assert isinstance(reducer, FakeReducer)
-    assert reducer.kwargs == {
-        "n_neighbors": 4,
-        "n_components": 3,
-        "min_dist": 0.2,
-        "metric": "manhattan",
-        "init": "random",
-        "low_memory": True,
-        "n_jobs": 1,
-        "random_state": 11,
-    }
-    assert len(topics) == 5
-    assert probs.shape == (5,)
+    assert type(reducer) is expected_type
+    assert reducer.kwargs == expected
+    assert len(topics) == n_docs
+    assert probs.shape == (n_docs,)
 
 
-def test_fit_topic_model_uses_pca_reducer_without_umap_dependency(monkeypatch):
-    monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
-    monkeypatch.setattr(topic_modeling, "HAS_HDBSCAN", True)
-    monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", False)
-    monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
-    monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
-    monkeypatch.setattr(topic_modeling, "PCA", FakeReducer)
-    monkeypatch.setattr(
-        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
-    )
-
-    topic_model, topics, _probs = fit_topic_model(
-        ["doc one", "doc two", "doc three", "doc four"],
-        np.array(
-            [
-                [1.0, 0.0, 0.0, 0.0],
-                [0.9, 0.1, 0.0, 0.0],
-                [0.8, 0.2, 0.0, 0.0],
-                [0.7, 0.3, 0.0, 0.0],
-            ],
-            dtype=float,
-        ),
-        cluster_reduce_method="pca",
-        cluster_reduce_n_components=3,
-        hdbscan_min_cluster_size=2,
-        hdbscan_min_samples=1,
-        top_n_words=5,
-        ngram_range=(1, 1),
-        random_state=13,
-    )
-
-    reducer = topic_model.kwargs["umap_model"]
-    assert isinstance(reducer, FakeReducer)
-    assert reducer.kwargs == {
-        "n_components": 3,
-        "random_state": 13,
-    }
-    assert len(topics) == 4
-
-
-def test_fit_topic_model_rejects_invalid_pca_n_components(monkeypatch):
-    monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
-    monkeypatch.setattr(topic_modeling, "HAS_HDBSCAN", True)
-    monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", False)
-    monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
-    monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
-    monkeypatch.setattr(topic_modeling, "PCA", FakeReducer)
-    monkeypatch.setattr(
-        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
-    )
-
+def test_fit_topic_model_rejects_more_pca_components_than_the_data_allow(fake_bertopic):
+    fake_bertopic(False)
+    texts, embeddings = _docs_and_embeddings(2, 2)
     with pytest.raises(ValueError, match="min\\(n_samples, n_features\\)"):
         fit_topic_model(
-            ["doc one", "doc two"],
-            np.array([[1.0, 0.0], [0.9, 0.1]], dtype=float),
-            cluster_reduce_method="pca",
-            cluster_reduce_n_components=3,
-            hdbscan_min_cluster_size=2,
-            hdbscan_min_samples=1,
-            top_n_words=5,
-            ngram_range=(1, 1),
-            random_state=13,
+            texts, embeddings, cluster_reduce_method="pca", cluster_reduce_n_components=3
         )
 
 
-def test_fit_topic_model_falls_back_to_umap_n_components_alias(monkeypatch):
-    monkeypatch.setattr(topic_modeling, "HAS_BERTOPIC", True)
-    monkeypatch.setattr(topic_modeling, "HAS_HDBSCAN", True)
-    monkeypatch.setattr(topic_modeling, "HAS_TOPIC_UMAP", False)
-    monkeypatch.setattr(topic_modeling, "BERTopic", FakeBERTopicModel)
-    monkeypatch.setattr(topic_modeling, "ClassTfidfTransformer", FakeCTFIDF)
-    monkeypatch.setattr(topic_modeling, "PCA", FakeReducer)
-    monkeypatch.setattr(
-        topic_modeling, "hdbscan", type("FakeHDBSCANModule", (), {"HDBSCAN": FakeReducer})
-    )
-
-    topic_model, _topics, _probs = fit_topic_model(
-        ["doc one", "doc two", "doc three", "doc four", "doc five", "doc six"],
-        np.array(
-            [
-                [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-                [0.9, 0.1, 0.0, 0.0, 0.0, 0.0],
-                [0.8, 0.2, 0.0, 0.0, 0.0, 0.0],
-                [0.7, 0.3, 0.0, 0.0, 0.0, 0.0],
-                [0.6, 0.4, 0.0, 0.0, 0.0, 0.0],
-                [0.5, 0.5, 0.0, 0.0, 0.0, 0.0],
-            ],
-            dtype=float,
-        ),
-        cluster_reduce_method="pca",
-        cluster_reduce_n_components=None,
-        umap_n_components=6,
-        hdbscan_min_cluster_size=2,
-        hdbscan_min_samples=1,
-        top_n_words=5,
-        ngram_range=(1, 1),
-    )
-
-    reducer = topic_model.kwargs["umap_model"]
-    assert reducer.kwargs["n_components"] == 6
+def test_document_probabilities_fall_back_to_the_matrix_and_check_alignment():
+    model = FakeProbabilityTopicModel()
+    texts = ["doc a", "doc b", "doc c"]
+    matrix = np.array([[0.8, 0.2], [0.1, 0.9], [0.6, 0.4]])
+    # Known topic: its column; unknown topic: the row maximum; noise: missing.
+    values = _document_probabilities(model, texts, np.array([0, 9, -1]), matrix)
+    assert values[0] == pytest.approx(0.8)
+    assert values[1] == pytest.approx(0.9)
+    assert np.isnan(values[2])
+    for misaligned in (np.array([0.5, 0.2]), matrix[:2]):
+        with pytest.raises(ValueError, match="align with topics"):
+            _document_probabilities(model, texts, np.array([0, 1, 0]), misaligned)
 
 
 @pytest.mark.parametrize(
@@ -419,63 +452,64 @@ def test_build_topic_plot_dispatches_to_expected_method(plot_type, kwargs, expec
             assert actual == expected
 
 
-def test_build_topic_plot_uses_small_topic_fallback_for_intertopic_map():
+@pytest.mark.parametrize(
+    ("plot_type", "kwargs"),
+    [
+        ("term_rank", {"log_scale": True}),
+        (
+            "documents",
+            {"docs": ["a", "b", "c"], "embeddings": np.array([[1.0, 0.0], [0.8, 0.2], [0.2, 0.8]])},
+        ),
+    ],
+)
+def test_build_topic_plot_turns_top_n_topics_into_the_largest_topic_ids(plot_type, kwargs):
     model = FakePlotTopicModel()
+    build_topic_plot(model, plot_type, top_n_topics=2, **kwargs)
+    passed = model.calls[-1][1]
+    assert passed["topics"] == [0, 1]
+    assert "top_n_topics" not in passed
 
-    fig = build_topic_plot(
-        model,
-        "intertopic_map",
-        topics=[0, 1, 2],
-        use_ctfidf=False,
-        width=640,
-    )
 
+def test_build_topic_plot_returns_plain_scatter_figures():
+    # Few topics: the intertopic map is drawn here instead of by BERTopic.
+    model = FakePlotTopicModel()
+    fig = build_topic_plot(model, "intertopic_map", topics=[0, 1, 2], use_ctfidf=False, width=640)
     assert isinstance(fig, go.Figure)
-    assert len(model.calls) == 0
-    assert len(fig.data) == 1
-    assert fig.data[0].type == "scatter"
-
-
-def test_build_topic_plot_resolves_top_n_topics_for_document_plots():
-    model = FakePlotTopicModel()
-
+    assert model.calls == []
+    assert [trace.type for trace in fig.data] == ["scatter"]
+    # WebGL document maps are converted so they export and archive like other figures.
     fig = build_topic_plot(
-        model,
-        "documents",
-        docs=["a", "b", "c"],
-        top_n_topics=2,
-        embeddings=np.array([[1.0, 0.0], [0.8, 0.2], [0.2, 0.8]]),
-    )
-
-    assert fig["plot_name"] == "visualize_documents"
-    assert model.calls[-1][1]["topics"] == [0, 1]
-
-
-def test_build_topic_plot_converts_document_scattergl_to_scatter():
-    model = FakeScatterglTopicModel()
-
-    fig = build_topic_plot(
-        model,
+        FakeScatterglTopicModel(),
         "documents",
         docs=["a", "b"],
         embeddings=np.array([[1.0, 0.0], [0.0, 1.0]]),
     )
-
-    assert isinstance(fig, go.Figure)
-    assert fig.data[0].type == "scatter"
+    assert [trace.type for trace in fig.data] == ["scatter"]
 
 
-def test_build_topic_plot_rejects_invalid_arg_combinations():
-    model = FakePlotTopicModel()
-
-    with pytest.raises(ValueError, match="either topics or top_n_topics"):
-        build_topic_plot(model, "intertopic_map", topics=[0], top_n_topics=2)
-
-    with pytest.raises(ValueError, match="not supported"):
-        build_topic_plot(model, "term_rank", n_words=5)
-
-    with pytest.raises(ValueError, match="docs are required"):
-        build_topic_plot(model, "documents", topics=[0])
+@pytest.mark.parametrize(
+    ("plot_type", "kwargs", "message"),
+    [
+        ("intertopic_map", {"topics": [0], "top_n_topics": 2}, "either topics or top_n_topics"),
+        ("term_rank", {"n_words": 5}, "not supported"),
+        ("documents", {"topics": [0]}, "docs are required"),
+        ("documents", {"docs": ["a", "b"], "sample": 0.0}, "sample must be between 0 and 1"),
+        (
+            "documents",
+            {"docs": ["a", "b"], "reduced_embeddings": np.ones((2, 3))},
+            "reduced_embeddings must be a 2D array with exactly 2 columns",
+        ),
+        (
+            "documents",
+            {"docs": ["a", "b"], "embeddings": np.array([[0.1, 0.2]])},
+            "embeddings must align with docs",
+        ),
+        ("hierarchy", {"orientation": "right"}, "orientation must be either 'left' or 'bottom'"),
+    ],
+)
+def test_build_topic_plot_rejects_invalid_arguments(plot_type, kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        build_topic_plot(FakePlotTopicModel(), plot_type, **kwargs)
 
 
 def test_fit_topic_model_returns_topics_aligned_to_input_length():

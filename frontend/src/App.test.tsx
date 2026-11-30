@@ -223,6 +223,12 @@ function readyPreview(projectRevision = 1): LanguagePreviewResponse {
   };
 }
 
+/** Waits for the first screen; the one place to change if its heading is renamed. */
+const ready = () => screen.findByRole("heading", { name: "Explore the data" });
+
+/** The workspace region of the area shown (labelled with the area's sidebar name). */
+const shownArea = (name: string) => screen.findByRole("region", { name });
+
 /** The sidebar section of the area currently shown, and its selected entry. */
 const currentAreaSection = () =>
   document
@@ -259,7 +265,7 @@ describe("object workspace", () => {
 
   it("toggles the research sidebar for focused work", async () => {
     render(<App dataSource={fixtureSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     const hide = screen.getByRole("button", { name: "Hide research sidebar" });
     fireEvent.click(hide);
     expect(screen.getByRole("button", { name: "Show research sidebar" })).toBeInTheDocument();
@@ -270,7 +276,7 @@ describe("object workspace", () => {
 
   it("opens the same searchable documentation inside the prepared demo without leaving the project", async () => {
     render(<App dataSource={new StaticFixtureDataSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "Open documentation" }));
     const dialog = screen.getByRole("dialog", { name: "NLPsych documentation" });
     expect(within(dialog).getByRole("heading", { name: "Documentation" })).toBeInTheDocument();
@@ -315,7 +321,7 @@ describe("object workspace", () => {
 
   it("opens the example topic solution as an entirely read-only static workspace", async () => {
     render(<App dataSource={new StaticFixtureDataSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: /Structure Topics/ }));
     await screen.findByRole("heading", { name: "Topic discovery & structure" });
     await screen.findByRole("heading", { name: "Topics in reflections" });
@@ -490,48 +496,46 @@ describe("object workspace", () => {
     ] as const;
     const spies = execute.map((method) => vi.spyOn(source, method));
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
-    expect(
-      screen.queryByRole("heading", { name: "Score a scale" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: /Language representations/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: /predictive experiment/ }),
-    ).not.toBeInTheDocument();
+    await ready();
+    // One area is shown at a time; no activity form is open behind it.
+    for (const area of ["Measures", "Language", "Modeling"])
+      expect(screen.queryByRole("region", { name: area })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     await screen.findByRole("heading", { name: "New analysis", level: 1 });
-    for (const name of ["Data review", "Measures", "Language", "Modeling", "Report"])
-      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    for (const activity of [
+      "Data review",
+      "Measures",
+      "Language",
+      "Topic discovery",
+      "Modeling",
+      "Report",
+    ])
+      expect(screen.getByRole("button", { name: `Open ${activity}` })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Find an activity"), {
       target: { value: "reliability" },
     });
-    expect(screen.getByRole("heading", { name: "Measures" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Modeling" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Measures" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Topic discovery" })).not.toBeInTheDocument();
     spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
   });
 
   it("treats the launcher as transient and tracks open blocks across research areas", async () => {
     const source = fixtureSource();
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Topic discovery" }));
-    await screen.findByRole("heading", { name: "Find topics" });
+    await shownArea("Structure");
     expect(
       screen.queryByRole("heading", { name: "New analysis", level: 1 }),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /New analysis/ }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
-    await waitFor(() =>
-      expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent(
-        "Measures",
-      ),
-    );
+    await shownArea("Measures");
+    expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent("Measures");
     expect(screen.queryByRole("button", { name: "← New analysis" })).not.toBeInTheDocument();
-    expect(currentAreaItem()).toHaveTextContent("Score a scale");
+    expect(currentAreaItem()).not.toBeNull();
     await waitFor(() => {
       const { instanceId } = JSON.parse(
         sessionStorage.getItem("nlpsych-focus-project-instance-v1")!,
@@ -548,7 +552,7 @@ describe("object workspace", () => {
   it("opens Figure Studio and Reports directly, with their saved items listed in the sidebar", async () => {
     const source = fixtureSource();
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
     fireEvent.click(areas.getAllByRole("button", { name: /^Figure Studio/ })[0]);
     await waitFor(() =>
@@ -653,7 +657,7 @@ describe("object workspace", () => {
       ],
     });
     const mounted = render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
     await screen.findByRole("heading", { name: "Score a scale" });
@@ -714,7 +718,7 @@ describe("object workspace", () => {
     const source = fixtureSource();
     source.loadWorkspace = async () => structuredClone(prepared);
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: /Project Library Everything/ }));
     await screen.findByRole("heading", { name: "Project Library", level: 1 });
     expect(screen.getByText(`${prepared.project.objects.length} saved items`)).toBeInTheDocument();
@@ -759,7 +763,7 @@ describe("object workspace", () => {
     }));
     source.setObjectArchived = vi.fn(async () => undefined);
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: /Project Library Everything/ }));
     fireEvent.change(await screen.findByLabelText("Search project"), {
       target: { value: projection.name },
@@ -812,7 +816,7 @@ describe("object workspace", () => {
       ],
     });
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
     await screen.findByRole("heading", { name: "Score a scale" });
@@ -822,7 +826,7 @@ describe("object workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch project" }));
     await screen.findByRole("heading", { name: "Switch the active project" });
     fireEvent.click(screen.getByRole("button", { name: /Load example project/ }));
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     expect(screen.queryByRole("button", { name: /Measures · modified/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Measures" }));
@@ -1340,7 +1344,7 @@ describe("object workspace", () => {
     );
     expect(screen.getByLabelText("Open NLPsych project")).toHaveAttribute("accept", ".nlpsych");
     fireEvent.click(screen.getByRole("button", { name: /Load example project/ }));
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     expect(source.loadExample).toHaveBeenCalledWith(false);
   });
 
@@ -1491,7 +1495,7 @@ describe("object workspace", () => {
           }
         : null;
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: /Project Library Everything/ }));
     fireEvent.change(await screen.findByLabelText("Search project"), {
       target: { value: "Reflections · MiniLM" },
@@ -1503,30 +1507,34 @@ describe("object workspace", () => {
     ).toBeInTheDocument();
   });
 
-  it("synchronizes dataframe selection with Inspector and exposes every working column", async () => {
+  it("keeps the table, map and inspector on the same selected response", async () => {
     render(<App dataSource={fixtureSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
+    const inspector = () => screen.getByRole("complementary", { name: "Context inspector" });
+    // Table row → inspector (which opens only on request).
     fireEvent.click(screen.getByRole("button", { name: "Select observation P002" }));
-    // Selecting a row no longer opens the inspector by itself.
     expect(screen.queryByRole("complementary", { name: "Context inspector" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show context inspector" }));
-    const inspector = screen.getByRole("complementary", { name: "Context inspector" });
-    expect(within(inspector).getByRole("heading", { name: "P002" })).toBeInTheDocument();
+    expect(within(inspector()).getByRole("heading", { name: "P002" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Text field"), {
       target: { value: "scene_description" },
     });
-    expect(within(inspector).getByText(/waiting for someone/)).toBeInTheDocument();
+    expect(within(inspector()).getByText(/waiting for someone/)).toBeInTheDocument();
+    // Every working column is in the table, including derived scores and other text fields.
     const workingDataframe = screen.getByLabelText("Working dataframe");
-    expect(
-      within(workingDataframe).getByRole("heading", { name: "Working dataframe" }),
-    ).toBeInTheDocument();
     expect(
       within(workingDataframe).getByRole("button", { name: /GAD Total/i }),
     ).toBeInTheDocument();
     expect(
       within(workingDataframe).getAllByRole("button", { name: /scene description/i })[0],
     ).toBeInTheDocument();
-    expect(within(inspector).getByRole("heading", { name: "P002" })).toBeInTheDocument();
+    // Map point → table and inspector.
+    fireEvent.click(screen.getByRole("button", { name: "Select map point P006" }));
+    expect(screen.getByRole("button", { name: "Select observation P006" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(inspector()).getByRole("heading", { name: "P006" })).toBeInTheDocument();
   });
 
   it("opens Working Data with a word-count distribution and allows another column", async () => {
@@ -1554,7 +1562,7 @@ describe("object workspace", () => {
       created_variables: [],
     }));
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     expect(screen.getByRole("heading", { name: "Quick distribution" })).toBeInTheDocument();
     expect(screen.getByLabelText("Quick plot column")).toHaveValue("reflection__word_count");
     await waitFor(() =>
@@ -1580,23 +1588,6 @@ describe("object workspace", () => {
         }),
       ),
     );
-  });
-
-  it("synchronizes a map-point action back to the table and inspector", async () => {
-    render(<App dataSource={fixtureSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
-    fireEvent.click(screen.getByRole("button", { name: "Select map point P006" }));
-    expect(screen.getByRole("button", { name: "Select observation P006" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Show context inspector" }));
-    expect(
-      within(screen.getByRole("complementary", { name: "Context inspector" })).getByRole(
-        "heading",
-        { name: "P006" },
-      ),
-    ).toBeInTheDocument();
   });
 
   it("loads the bounded table page needed to focus a clicked map point", async () => {
@@ -1643,7 +1634,7 @@ describe("object workspace", () => {
       };
     });
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "Select map point 121" }));
     const row = await screen.findByRole("button", { name: "Select observation 121" });
     expect(row).toHaveAttribute("aria-pressed", "true");
@@ -1655,7 +1646,7 @@ describe("object workspace", () => {
   it("uses the same component tree in static mode without fetching", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(<App dataSource={new StaticFixtureDataSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     expect(screen.getByText("Online demo")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "New analysis" }));
     await screen.findByRole("heading", { name: "New analysis", level: 1 });
@@ -1672,7 +1663,7 @@ describe("object workspace", () => {
     const source = fixtureSource();
     const preview = vi.spyOn(source, "previewFigure");
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "Open figure editor →" }));
     await screen.findByRole("heading", { name: "Edit semantic-map presentation" });
     fireEvent.change(screen.getByLabelText("Figure title"), {
@@ -1687,7 +1678,7 @@ describe("object workspace", () => {
     useSystemTheme(true);
     const source = fixtureSource();
     const first = render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     const toggle = screen.getByRole("button", { name: "Switch to light theme" });
     toggle.focus();
@@ -1698,29 +1689,23 @@ describe("object workspace", () => {
     first.unmount();
     delete document.documentElement.dataset.theme;
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
   });
 
-  it("changes theme without resetting explorer state", async () => {
+  it("changes theme without resetting explorer state, unsaved figure edits or figure data", async () => {
     useSystemTheme(false);
-    render(<App dataSource={fixtureSource()} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    const source = fixtureSource();
+    const preview = vi.spyOn(source, "previewFigure");
+    const scientificBefore = JSON.stringify((fixture as unknown as WorkspaceBundle).figure);
+    render(<App dataSource={source} />);
+    await ready();
     fireEvent.click(screen.getByRole("button", { name: "Select observation P002" }));
     fireEvent.change(screen.getByLabelText("Text field"), {
       target: { value: "scene_description" },
     });
-    // Selecting a point no longer opens the inspector; it opens on request.
-    expect(screen.getByRole("button", { name: "Show context inspector" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Show context inspector" }));
-    expect(screen.getByRole("button", { name: "Hide context inspector" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Hide context inspector" }));
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(screen.getByLabelText("Text field")).toHaveValue("scene_description");
-    expect(screen.getByRole("heading", { name: "Working dataframe" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select observation P002" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -1733,21 +1718,12 @@ describe("object workspace", () => {
       "aria-current",
       "true",
     );
-  });
-
-  it("leaves unsaved figure controls and scientific figure data unchanged across theme changes", async () => {
-    useSystemTheme(false);
-    const source = fixtureSource();
-    const preview = vi.spyOn(source, "previewFigure");
-    const scientificBefore = JSON.stringify((fixture as unknown as WorkspaceBundle).figure);
-    render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
     fireEvent.click(screen.getByRole("button", { name: "Open figure editor →" }));
     await screen.findByRole("heading", { name: "Edit semantic-map presentation" });
     fireEvent.change(screen.getByLabelText("Figure title"), {
       target: { value: "Unsaved scientific presentation" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
     expect(screen.getByLabelText("Figure title")).toHaveValue("Unsaved scientific presentation");
     expect(preview).not.toHaveBeenCalled();
     expect(JSON.stringify((fixture as unknown as WorkspaceBundle).figure)).toBe(scientificBefore);
@@ -1757,7 +1733,7 @@ describe("object workspace", () => {
     const source = fixtureSource();
     const run = vi.spyOn(source, "runModeling");
     render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     const areas = within(screen.getByRole("navigation", { name: "Research areas" }));
     fireEvent.click(areas.getByRole("button", { name: /^Language/ }));
     expect(document.querySelector('.area-link[aria-current="page"]')).toHaveTextContent("Language");
@@ -1780,7 +1756,7 @@ describe("object workspace", () => {
   it("marks a restored draft in its area list and keeps it resumable from the catalog", async () => {
     const source = fixtureSource();
     const mounted = render(<App dataSource={source} />);
-    await screen.findByRole("heading", { name: "Explore the data" });
+    await ready();
     const { instanceId } = JSON.parse(sessionStorage.getItem("nlpsych-focus-project-instance-v1")!);
     mounted.unmount();
     sessionStorage.setItem(

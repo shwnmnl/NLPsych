@@ -147,15 +147,6 @@ def test_ambiguous_scoring_names_leave_current_project_intact():
         ScaleSpec("score", ("a", "b"), subscales={"score": ("a",)})
 
 
-def test_malformed_unicode_input_is_rejected_without_mutating_project():
-    project = ProjectState()
-    project.load_dataset(pd.DataFrame({"response": ["A valid report."]}))
-    before = project.frame.copy(deep=True)
-    with pytest.raises(ValueError):
-        project.load_dataset(pd.DataFrame({"response": ["malformed " + chr(0xD800) + " text"]}))
-    pd.testing.assert_frame_equal(project.frame, before)
-
-
 def test_projection_pairwise_diagnostics_use_declared_bounded_support():
     rng = np.random.default_rng(199)
     embeddings = rng.normal(size=(6000, 5))

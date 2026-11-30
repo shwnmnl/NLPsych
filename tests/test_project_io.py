@@ -11,7 +11,6 @@ from nlpsych.project import ProjectState, TextLanguage
 from nlpsych.project_io import PROJECT_FORMAT, build_project_archive, load_project_archive
 from nlpsych.shared import AnalysisResult
 from tests.fixtures.synthetic_study import (
-    make_checksum_mismatch_archive,
     make_missing_projection_parent_archive,
     make_study_project,
     make_valid_project_archive,
@@ -93,28 +92,37 @@ def test_runtime_models_are_omitted_with_explicit_metadata():
     assert any("model" in item for item in result.provenance["project_archive_runtime_omissions"])
 
 
-def test_project_archive_rejects_tampering_and_unsafe_paths_atomically():
-    payload = build_project_archive(example_project())
-    source = ZipFile(BytesIO(payload))
+def _tampered_archive() -> bytes:
+    source = ZipFile(BytesIO(build_project_archive(example_project())))
     members = {name: source.read(name) for name in source.namelist()}
     members["project.json"] += b" "
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for name, value in members.items():
             archive.writestr(name, value)
-    with pytest.raises(ValueError, match="checksum"):
-        load_project_archive(output.getvalue())
+    return output.getvalue()
 
+
+def _unsafe_path_archive() -> bytes:
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         archive.writestr("../outside", b"bad")
-    with pytest.raises(ValueError, match="unsafe"):
-        load_project_archive(output.getvalue())
+    return output.getvalue()
 
 
-def test_invalid_input_is_not_a_project_archive():
-    with pytest.raises(ValueError, match="valid NLPsych"):
-        load_project_archive(b"not a zip")
+@pytest.mark.parametrize(
+    ("make_archive", "message"),
+    [
+        (lambda: b"not a zip", "valid NLPsych"),
+        (_tampered_archive, "checksum"),
+        (_unsafe_path_archive, "unsafe"),
+        (make_missing_projection_parent_archive, "dependency is missing"),
+    ],
+    ids=["not_a_zip", "checksum_mismatch", "unsafe_path", "missing_parent"],
+)
+def test_bad_archives_are_rejected(make_archive, message):
+    with pytest.raises(ValueError, match=message):
+        load_project_archive(make_archive())
 
 
 def test_older_archive_without_new_data_state_loads_with_empty_defaults():
@@ -163,13 +171,6 @@ def test_study_project_archive_round_trip_preserves_roles_and_item_families():
     assert restored.data_hash == original.data_hash
     assert restored.roles == original.roles
     assert restored.confirmed_item_families == original.confirmed_item_families
-
-
-def test_archives_with_bad_checksum_or_missing_parent_are_rejected():
-    with pytest.raises(ValueError, match="checksum"):
-        load_project_archive(make_checksum_mismatch_archive())
-    with pytest.raises(ValueError, match="dependency is missing"):
-        load_project_archive(make_missing_projection_parent_archive())
 
 
 def test_project_with_a_tuned_model_can_be_saved_and_reopened():

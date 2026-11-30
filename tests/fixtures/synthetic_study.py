@@ -118,9 +118,12 @@ def invalid_input_frames() -> dict[str, pd.DataFrame]:
     duplicate_index.index = pd.Index(["same", "same", "other-1", "other-2"])
     nonscalar = valid.copy()
     nonscalar["narrative_primary"] = [["not", "rectangular"]] * len(nonscalar)
+    malformed_unicode = valid.copy()
+    malformed_unicode["narrative_primary"] = "malformed " + chr(0xD800) + " text"
     return {
         "blank_column": blank_column,
         "duplicate_index": duplicate_index,
+        "malformed_unicode": malformed_unicode,
         "nonscalar_cell": nonscalar,
     }
 
@@ -136,18 +139,6 @@ def _rewrite_archive(payload: bytes, mutate) -> bytes:
     manifest = json.loads(members["manifest.json"])
     manifest["checksums"]["project.json"] = sha256(members["project.json"]).hexdigest()
     members["manifest.json"] = json.dumps(manifest, sort_keys=True).encode("utf-8")
-    output = BytesIO()
-    with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        for name, value in members.items():
-            archive.writestr(name, value)
-    return output.getvalue()
-
-
-def make_checksum_mismatch_archive() -> bytes:
-    payload = make_valid_project_archive()
-    with ZipFile(BytesIO(payload), "r") as source:
-        members = {name: source.read(name) for name in source.namelist()}
-    members["project.json"] += b" "
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for name, value in members.items():

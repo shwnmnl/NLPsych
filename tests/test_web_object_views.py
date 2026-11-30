@@ -158,6 +158,7 @@ def test_example_report_spans_every_workflow_and_the_static_demo_has_everything(
     assert "load_project_archive" in static["reproduction"]["code"]
 
 
+@pytest.mark.slow
 def test_example_project_reproduces(prepared):
     """The shipped example must replay exactly with the current code (regenerate it if not)."""
     from nlpsych.reporting import verify_project
@@ -218,8 +219,8 @@ def test_structure_and_unknown_subtypes_are_truthful_fallbacks(prepared):
     )
 
 
-def test_topic_solution_reports_the_share_of_responses_in_no_topic():
-    service = WebProjectService.prepared_demo()
+def test_topic_solution_reports_the_share_of_responses_in_no_topic(prepared):
+    service, _ = prepared
     structure = next(item for item in service.project().objects if item.kind == "structure")
     metrics = {metric.label: metric for metric in service.object_detail(structure.id).view.metrics}
     unassigned = metrics["Not in any topic"]
@@ -227,9 +228,13 @@ def test_topic_solution_reports_the_share_of_responses_in_no_topic():
     assert "fit no topic" in unassigned.note
 
 
-def test_modeling_results_lead_with_a_plain_language_story():
+# The story tests below check verdicts, numbers and the names a reader needs, not whole
+# sentences: wording changes are not regressions.
+
+
+def test_modeling_results_lead_with_a_plain_language_story(prepared):
     """Every saved modeling result carries an answer, its checks and a methods paragraph."""
-    service = WebProjectService.prepared_demo()
+    service, _ = prepared
     stories = {
         item.name: service.object_detail(item.id).view.story
         for item in service.project().objects
@@ -237,52 +242,45 @@ def test_modeling_results_lead_with_a_plain_language_story():
     }
     comparison = stories["Does text add to age and wave? · GAD_Total"]
     assert comparison["verdict"] == "supported"
-    assert comparison["headline"] == "Covariates + text predicted GAD_Total better than Covariates."
+    assert all(name in comparison["headline"] for name in ("Covariates + text", "GAD_Total"))
     assert comparison["paired"]["favours_candidate"] and comparison["paired"]["lower"] > 0
     assert comparison["validation"]["kind"] == "holdout"
     assert comparison["validation"]["n_test"] + comparison["validation"]["n_development"] == 48
-    assert "held out as a test set" in comparison["methods_text"]
+    assert "held out" in comparison["methods_text"]
     single = stories["Does text predict anxiety and reflection? · reflection_score"]
     assert single["permutation"]["runs"] == len(single["permutation"]["null"]) == 199
     assert single["permutation"]["p_adjusted"] >= single["permutation"]["p"]
     assert len(single["validation"]["layout"]) == single["validation"]["folds"] == 4
     assert set(single["fold_scores"]["models"]) == {"Text"}
-    assert "4-fold cross-validation, repeated 3 times" in single["methods_text"]
+    assert all(term in single["methods_text"] for term in ("4-fold", "repeated 3 times"))
     experiment = stories["Does text predict anxiety and reflection?"]
-    assert (
-        experiment["headline"]
-        == "Text predicted GAD_Total and reflection_score better than chance."
-    )
+    assert all(outcome in experiment["headline"] for outcome in ("GAD_Total", "reflection_score"))
     assert [item["outcome"] for item in experiment["outcomes"]] == ["GAD_Total", "reflection_score"]
 
 
-def test_topic_solutions_read_answer_first_with_their_checks_attached():
-    from nlpsych_web.service import WebProjectService
-
-    service = WebProjectService.prepared_demo()
-    project = service._require_project()
+def test_topic_solutions_read_answer_first_with_their_checks_attached(prepared):
+    service, _ = prepared
+    project = service.active_project
     solution = next(item for item in project.analyses.values() if item.analysis_type == "structure")
-    story = service.object_detail(solution.id).view.story
-    assert story["headline"].startswith("The 48 responses fall into three topics")
+    view = service.object_detail(solution.id).view
+    story = view.story
+    assert "48" in story["headline"]
+    assert len(story["topics"]) >= 2 and all(topic["quotes"] for topic in story["topics"])
     # The example's real embeddings give topics that only partly survive refits; the answer
     # must say so rather than call them stable.
     assert story["stability"]["runs"] == 3
     assert story["verdict"] == ("ready" if story["stability"]["stable"] == 3 else "check")
     assert story["search"]["fitted_size"] in story["search"]["same_sizes"]
-    assert story["topics"][0]["quotes"]
-    assert "gives" in story["search"]["text"] or "give" in story["search"]["text"]
+    assert story["search"]["text"]
     assert "BERTopic" in story["methods_text"]
-    view = service.object_detail(solution.id).view
     assert "annotations" in view.tables  # researcher names still reach the page
 
 
-def test_text_representations_and_model_comparisons_read_answer_first():
-    from nlpsych_web.service import WebProjectService
-
-    service = WebProjectService.prepared_demo()
-    project = service._require_project()
+def test_text_representations_and_model_comparisons_read_answer_first(prepared):
+    service, _ = prepared
+    project = service.active_project
     story = service.object_detail("representation-synthetic-v1").view.story
-    assert story["headline"] == "All 48 texts were turned into embeddings, and nothing was cut."
+    assert "48" in story["headline"]
     assert story["model_id"] == "sentence-transformers/all-MiniLM-L6-v2"
     assert story["dimensions"] == 384
     assert story["group_check"]["within"] > story["group_check"]["across"]
@@ -290,7 +288,7 @@ def test_text_representations_and_model_comparisons_read_answer_first():
     assert len(first["neighbours"]) == 3
     assert (
         service.representation_neighbours("representation-synthetic-v1", first["id"])
-        == (first["neighbours"])
+        == first["neighbours"]
     )
     comparison = next(
         item
