@@ -1032,7 +1032,7 @@ function WorkspaceApp({ dataSource }: { dataSource: DataSource }) {
     if (!target && id.startsWith("figure:")) return openFigure(id);
     if (!target) return;
     if (target.status === "archived") {
-      setStatus("Restore this archived object in Project Library before opening it in a Stack.");
+      setStatus("Restore this archived result in Project Library before opening it.");
       return;
     }
     if (

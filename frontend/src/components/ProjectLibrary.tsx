@@ -105,7 +105,7 @@ export function ProjectLibrary({
           disabled={object.status === "archived"}
           title={
             object.status === "archived"
-              ? "Restore this object before opening it in a Stack."
+              ? "Restore this result before opening it."
               : undefined
           }
           onClick={() => onOpen(object.id)}

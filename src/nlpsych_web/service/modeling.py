@@ -363,7 +363,7 @@ class ModelingMixin:
             raise WebServiceError(
                 "modeling_inference_invalid",
                 "Rows that share a group are not exchangeable one by one. Use group-level "
-                "permutation (when the outcome is constant within each group) or no permutation test.",
+                "permutation, which moves each group's outcomes together, or no permutation test.",
             )
         if request.evaluation_mode == "all_data_cv" and request.interval_iterations:
             raise WebServiceError(
