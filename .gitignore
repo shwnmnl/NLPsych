@@ -210,8 +210,5 @@ demo stuff/
 # Built local web bundle (regenerate with: cd frontend && npm run build:local)
 src/nlpsych_web/web_assets/
 
-# Paper demo datasets: third-party data, never committed
-demo_data/Buechel_EmpathyDistress_2018.csv
-demo_data/hippocorpus-u20220112/
-demo_data/*.nlpsych
-demo_data/*.json
+# Local research datasets and demo projects: third-party or private data, never committed
+demo_data/
