@@ -60,6 +60,8 @@ nlpsych-web
 
 This starts the server on <http://127.0.0.1:8766> and opens it in your browser.
 Use `--port` to choose another port and `--no-browser` to skip opening a tab.
+`--open FILE` starts with a `.nlpsych` project already open, or with a new project made from a
+CSV, TSV or XLSX dataset.
 Keep the terminal open while you work; press Ctrl+C to stop.
 
 The start screen lets you open your own CSV/TSV/Excel file, reopen a `.nlpsych` project,
