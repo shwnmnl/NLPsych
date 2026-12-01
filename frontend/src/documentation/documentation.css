@@ -813,3 +813,91 @@
     flex-direction: column;
   }
 }
+
+/* Method notes bundled from docs/*.md */
+.documentation-nav-notes > summary {
+  padding: 0 9px 5px;
+  color: var(--docs-subtle-text);
+  cursor: pointer;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.documentation-nav-notes > summary:hover {
+  color: var(--docs-text);
+}
+.documentation-markdown {
+  max-width: 800px;
+}
+.documentation-markdown > :first-child {
+  margin-top: 0;
+}
+.documentation-markdown h3,
+.documentation-markdown h4 {
+  margin: 22px 0 8px;
+  color: var(--docs-strong);
+  font-size: 0.92rem;
+}
+.documentation-markdown ul,
+.documentation-markdown ol {
+  padding-left: 1.3rem;
+}
+.documentation-markdown li + li {
+  margin-top: 5px;
+}
+.documentation-markdown a {
+  color: var(--docs-accent);
+}
+.documentation-markdown :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--docs-selected);
+  color: var(--docs-strong);
+  font-size: 0.86em;
+}
+.documentation-markdown table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.documentation-markdown th,
+.documentation-markdown td {
+  padding: 7px 10px;
+  border: 1px solid var(--docs-border);
+  text-align: left;
+  vertical-align: top;
+}
+.documentation-markdown th {
+  background: var(--docs-subtle);
+  color: var(--docs-strong);
+}
+.documentation-note-section {
+  margin-top: 12px;
+}
+.documentation-note-section > summary {
+  font-weight: 700;
+}
+.documentation-expand,
+.documentation-note-link {
+  padding: 6px 11px;
+  border: 1px solid var(--docs-border);
+  border-radius: 8px;
+  background: var(--docs-surface);
+  color: var(--docs-accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+.documentation-expand {
+  margin-top: 18px;
+  font-size: 0.78rem;
+}
+.documentation-expand:hover,
+.documentation-note-link:hover {
+  border-color: var(--docs-selected-border);
+  background: var(--docs-selected);
+}

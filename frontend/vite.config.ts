@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 
@@ -30,6 +30,10 @@ export default defineConfig(({ mode }) => {
       host: "127.0.0.1",
       port: 5173,
       proxy: { "/api": "http://127.0.0.1:8766" },
+      // The guide bundles ../docs/*.md; let the dev server read that folder (and nothing else outside).
+      fs: {
+        allow: [searchForWorkspaceRoot(process.cwd()), resolve(import.meta.dirname, "../docs")],
+      },
     },
     test: {
       environment: "jsdom",

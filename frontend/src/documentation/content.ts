@@ -20,10 +20,9 @@ export type DocumentationPage = {
   minutes: string;
   tutorial?: { title: string; scenario: string; steps: string[]; result: string };
   sections: DocumentationSection[];
-  references?: Array<{ label: string; href: string }>;
+  /** External reading (`href`) or a method note bundled from docs/ (`note`, its file name). */
+  references?: Array<{ label: string; href?: string; note?: string }>;
 };
-
-const repository = "https://github.com/shwnmnl/nlpsych/blob/main/docs";
 
 export const documentationPages: DocumentationPage[] = [
   {
@@ -133,7 +132,7 @@ export const documentationPages: DocumentationPage[] = [
         },
       },
     ],
-    references: [{ label: "Core concepts", href: `${repository}/concepts.md` }],
+    references: [{ label: "Core concepts", note: "concepts" }],
   },
   {
     id: "foundations",
@@ -262,7 +261,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Core concepts", href: `${repository}/concepts.md` },
+      { label: "Core concepts", note: "concepts" },
       { label: "SentenceTransformers documentation", href: "https://www.sbert.net/docs/" },
     ],
   },
@@ -572,7 +571,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Language methods and diagnostics", href: `${repository}/language.md` },
+      { label: "Language methods and diagnostics", note: "language" },
       {
         label: "SentenceTransformers model and embedding documentation",
         href: "https://www.sbert.net/docs/",
@@ -676,7 +675,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Structure discovery and validation", href: `${repository}/structure.md` },
+      { label: "Structure discovery and validation", note: "structure" },
       {
         label: "Lau, Newman, & Baldwin (2014): topic coherence",
         href: "https://aclanthology.org/E14-1056/",
@@ -761,7 +760,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Measures guide and methods", href: `${repository}/measures.md` },
+      { label: "Measures guide and methods", note: "measures" },
       {
         label: "Flora (2020): coefficient alpha and omega",
         href: "https://doi.org/10.1177/2515245920951747",
@@ -923,7 +922,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Modeling methods and validation", href: `${repository}/modeling_v2.md` },
+      { label: "Modeling methods and validation", note: "modeling_v2" },
       {
         label: "Poldrack, Huckins, & Varoquaux (2020): evidence for prediction",
         href: "https://doi.org/10.1001/jamapsychiatry.2019.3671",
@@ -1082,7 +1081,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Reporting and reproducibility", href: `${repository}/reporting.md` },
+      { label: "Reporting and reproducibility", note: "reporting" },
       {
         label: "REFORMS reporting recommendations",
         href: "https://doi.org/10.1126/sciadv.adk3452",
@@ -1142,8 +1141,8 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Concepts", href: `${repository}/concepts.md` },
-      { label: "Methods reference", href: `${repository}/methods_reference.md` },
+      { label: "Concepts", note: "concepts" },
+      { label: "Methods reference", note: "methods_reference" },
       {
         label: "Poldrack, Huckins, & Varoquaux (2020): prediction evidence",
         href: "https://doi.org/10.1001/jamapsychiatry.2019.3671",
@@ -1189,8 +1188,8 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Development setup, tests and builds", href: `${repository}/development.md` },
-      { label: "Architecture", href: `${repository}/architecture.md` },
+      { label: "Development setup, tests and builds", note: "development" },
+      { label: "Architecture", note: "architecture" },
     ],
   },
 ];
