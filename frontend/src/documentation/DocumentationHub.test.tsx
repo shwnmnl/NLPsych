@@ -66,13 +66,18 @@ describe("the guide opens method notes in place", () => {
     render(<DocumentationHub />);
     fireEvent.click(screen.getByRole("button", { name: "Interpret results safely" }));
     fireEvent.click(screen.getByRole("button", { name: /Method details: Methods reference/ }));
-    let article = document.getElementById("documentation-article")!;
-    fireEvent.click(within(article).getByRole("link", { name: "definitions below" }));
+    const article = () => document.getElementById("documentation-article")!;
+    const heading = () => within(article()).getByRole("heading", { level: 2 }).textContent;
+    expect(heading()).toBe("Methods reference");
+    // Another note, opened at a section: data.md#dataset-audit.
+    fireEvent.click(within(article()).getAllByRole("link", { name: "Data methods" })[0]);
+    expect(heading()).toBe("Data methods");
     const audit = document.getElementById("note-section-dataset-audit") as HTMLDetailsElement;
     expect(audit.open).toBe(true);
-    fireEvent.click(within(article).getByRole("link", { name: "Measures methods" }));
-    article = document.getElementById("documentation-article")!;
-    expect(within(article).getByRole("heading", { level: 2 }).textContent).toMatch(/Measures/);
+    // Back to the overview from the sidebar, then a plain link to another note.
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    fireEvent.click(within(article()).getByRole("link", { name: "Measures methods" }));
+    expect(heading()).toBe("Measures methods");
   });
 
   it("finds method notes through search", () => {

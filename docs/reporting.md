@@ -1,16 +1,30 @@
 # Reporting and reproducibility
 
-## User guide
+## What Reports produces
 
-The Report workspace composes a report from saved analyses and figures you select. Each
-block is pinned to the exact saved version it came from; if a source changes later, the report
-shows that instead of silently updating. The report describes each analysis's method from its
-saved configuration, followed by numerical results, tables, diagnostics and provenance. It does
-not generate psychological interpretations or apply universal qualitative thresholds.
+Reports turns the saved results you select into two documents:
 
-There are two ways to share it:
+- **A paper draft:** summary, methods, results and robustness, written by fixed templates from
+  each result's plain-language reading (the same text that leads its result page). No language
+  model is involved and nothing is tuned to a particular dataset. Prediction runs that ask the
+  same question (same outcomes, same predictor comparison) under different validation are
+  grouped: the first selected run is the main result and the others are reported as robustness
+  checks. Other selected results contribute their one-line answer and methods sentence. Any
+  paragraph can be edited in place; the edit replaces the generated text and is saved in the
+  project.
+- **A supplement:** blocks for the selected analyses and figures, each pinned to the exact saved
+  version it came from; if a source changes later, the supplement shows that instead of
+  silently updating. It describes each analysis's method from its saved configuration, followed
+  by numerical results, tables, diagnostics and provenance.
 
-- **The report on its own** (HTML or Markdown). It contains no dataset, but tables, labels,
+Neither generates psychological interpretations or applies universal qualitative thresholds;
+what a result means is left to the researcher. The ideas behind replay and provenance are in
+[Concepts](concepts.md).
+
+There are two ways to share them:
+
+- **The reports on their own:** the paper draft as Markdown or as HTML to print to PDF, the
+  supplement as HTML or Markdown. They contain no dataset, but tables, labels,
   hover data or narrative text may still contain participant-level information; the disclosure
   panel flags artifacts that look row-level. Interactive figures are embedded, with the Plotly
   library included once so the HTML works offline.

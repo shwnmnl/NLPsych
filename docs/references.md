@@ -38,6 +38,9 @@ verify it the same way and add it here.
 - Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: A practical
   and powerful approach to multiple testing. *Journal of the Royal Statistical Society:
   Series B, 57*(1), 289–300. https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
+- Freedman, D., & Lane, D. (1983). A nonstochastic interpretation of reported significance
+  levels. *Journal of Business & Economic Statistics, 1*(4), 292–298.
+  https://doi.org/10.1080/07350015.1983.10509354
 - Ojala, M., & Garriga, G. C. (2010). Permutation tests for studying classifier performance.
   *Journal of Machine Learning Research, 11*, 1833–1863.
   https://www.jmlr.org/papers/v11/ojala10a.html

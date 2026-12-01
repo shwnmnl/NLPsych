@@ -922,7 +922,7 @@ export const documentationPages: DocumentationPage[] = [
       },
     ],
     references: [
-      { label: "Modeling methods and validation", note: "modeling_v2" },
+      { label: "Modeling methods and validation", note: "modeling" },
       {
         label: "Poldrack, Huckins, & Varoquaux (2020): evidence for prediction",
         href: "https://doi.org/10.1001/jamapsychiatry.2019.3671",
@@ -1142,7 +1142,7 @@ export const documentationPages: DocumentationPage[] = [
     ],
     references: [
       { label: "Concepts", note: "concepts" },
-      { label: "Methods reference", note: "methods_reference" },
+      { label: "Methods reference", note: "README" },
       {
         label: "Poldrack, Huckins, & Varoquaux (2020): prediction evidence",
         href: "https://doi.org/10.1001/jamapsychiatry.2019.3671",

@@ -29,12 +29,13 @@ export type MethodNote = {
 
 /** Where each note sits in the guide's sidebar. A note not listed here joins the method reference. */
 const placement: Record<string, { label: string; group: MethodNoteGroup }> = {
-  methods_reference: { label: "Overview", group: "Method reference" },
+  README: { label: "Overview", group: "Method reference" },
   concepts: { label: "Concepts", group: "Method reference" },
+  data: { label: "Data", group: "Method reference" },
   measures: { label: "Measures", group: "Method reference" },
   language: { label: "Language", group: "Method reference" },
   structure: { label: "Topics", group: "Method reference" },
-  modeling_v2: { label: "Modeling", group: "Method reference" },
+  modeling: { label: "Modeling", group: "Method reference" },
   reporting: { label: "Reports and replay", group: "Method reference" },
   references: { label: "References", group: "Method reference" },
   "for-reviewers": { label: "For reviewers", group: "Project and code" },

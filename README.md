@@ -69,8 +69,8 @@ or load a prepared example project.
 
 ## Documentation
 
-The full guide (concepts, step-by-step tutorials and method explanations) is built into the
-application: open **Docs** in the top bar. Repository documentation:
+Everything is readable inside the application: open **Docs** in the top bar for the step-by-step
+guide, with the method notes below one click away. The same notes in the repository:
 
 - [docs/development.md](docs/development.md): setting up a development environment, tests,
   formatting and builds.
@@ -79,8 +79,8 @@ application: open **Docs** in the top bar. Repository documentation:
 - [docs/for-reviewers.md](docs/for-reviewers.md): what a `.nlpsych` project file is and how
   to check one with `nlpsych-replay`, for reviewers and readers of studies that used NLPsych.
 - [docs/references.md](docs/references.md): the literature cited in the documentation.
-- `docs/*.md` method notes (measures, language, structure, modeling, reporting): detailed
-  method references, being consolidated into the in-app guide.
+- [docs/README.md](docs/README.md): the methods reference, with one note per area (data,
+  measures, language, topics, modeling, reports) and the concepts behind them.
 
 ## License
 

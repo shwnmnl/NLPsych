@@ -87,6 +87,13 @@ pipelines refit them inside each training fold instead of reusing a full-sample 
 `modeling`, `figures`, `reports`. Each contributes methods to `WebProjectService`; they
 share state through `core.ServiceCore`.
 
+**Result stories.** Every result page leads with a plain-language reading of the saved result:
+the answer, the evidence for it, how it was tested, and a methods paragraph. These are written
+server-side by `service/language_story.py`, `measures_story.py`, `structure_story.py` and
+`modeling_story.py`, and sent as `view.story`; they only read numbers the analysis already
+saved, never refit anything, and use fixed templates rather than a language model.
+`service/report_draft.py` composes the Report's paper draft from the same stories.
+
 The service holds exactly one active project in memory, guarded by a lock. Mutating
 operations are meant to be atomic: larger ones (modeling, scale scoring, archive loading)
 build the new state on a copy and swap it in only on success, and the tests check that
@@ -106,7 +113,7 @@ origin. Model downloads happen only through an explicit download endpoint.
 | `services/dataSource.ts` | `DataSource` interface with `ApiDataSource` (local server) and `StaticFixtureDataSource` (read-only demo) |
 | `types/contracts.ts` | TypeScript mirror of `nlpsych_web/contracts.py`; keep the two in sync by hand |
 | `workspace/` | Areas, activity registry, draft storage and the portable workspace layout |
-| `documentation/` | In-app guide (`content.ts`), shared by the workspace and the public site |
+| `documentation/` | In-app guide (`content.ts`) and the `docs/*.md` method notes, bundled at build time (`methodNotes.ts`); shared by the workspace and the public site |
 | `public/` | Public landing site |
 | `styles/` | `tokens.css` (design tokens, light/dark) and `app.css` |
 

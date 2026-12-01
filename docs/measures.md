@@ -1,113 +1,9 @@
-# Measures: user guide, concepts and methods
+# Measures methods
 
-## User guide
-
-The Measures workspace supports scale scoring, internal consistency, and exploratory
-factor analysis. It is construct agnostic: item names and response coding come from
-the researcher, and no instrument-specific interpretation is imposed.
-
-### Build and reuse questionnaire scores
-
-1. Choose a detected item family or select numeric items manually.
-2. Give the scale an output variable name. Declare each item's response minimum,
-   maximum, and reversal status in the item editor.
-3. Choose sum or mean scoring. Under Advanced, specify allowable missingness,
-   sum prorating, optional subscales, and an optional final multiplier and offset.
-   Subscales are a JSON mapping, for example `{"first_part": ["q1", "q2"]}`.
-4. Preview scores in Results. Inspect individual scores and their distributions.
-5. Apply the preview to register the scale and subscales as ordinary project
-   variables. The preview must match both the current configuration and inputs.
-
-Select an existing specification to edit it. Applying with the same name updates
-its variables and marks dependent analyses stale. Changing the name creates another
-scored variable from the same items. A scale cannot overwrite uploaded variables or
-outputs belonging to a different scale. Subscales removed during an edit are removed
-from the project when they belong to that specification.
-
-Export the scoring JSON, scores, or dataset with scores from Results. Session state
-retains specifications independently of saved analyses. Save the scoring result to
-include its tables and actual settings in project history and reports.
-
-```python
-from nlpsych.measures import ScaleSpec, score_scale, apply_scale
-from nlpsych.project import ProjectState
-
-spec = ScaleSpec(
-    name="questionnaire_total",
-    items=("q1", "q2", "q3", "q4"),
-    minimum=1, maximum=5,
-    reverse_items=("q2",),
-    scoring="sum", max_missing_fraction=0.25, prorate=True,
-    subscales={"first_part": ("q1", "q2")},
-)
-preview = score_scale(frame, spec)  # No project required
-scores = preview.tables["scores"]
-project = ProjectState()
-project.load_dataset(frame)
-apply_scale(project, spec)
-```
-
-### Internal consistency
-
-Choose raw items, a saved scale, or one of its subscales. Saved specifications apply
-range validation and reverse coding to the item responses before analysis; aggregation
-and prorating do not impute item responses. Results include raw alpha, corrected
-item-total correlations, alpha after deleting each item, item correlations,
-response distributions, and missingness. One-factor omega is optional; refitting it
-after each deletion is available under Advanced.
-
-Inspect the Diagnostics tab and the residual correlation matrix of the one-factor
-omega model. A numerical omega does not demonstrate that a single factor describes
-the items. No universal acceptable/good/poor labels are assigned.
-
-```python
-from nlpsych.measures import reliability
-result = reliability(frame, spec=spec, omega=True, omega_if_deleted=False)
-print(result.results["alpha"], result.results["omega_one_factor"])
-```
-
-### Exploratory factors
-
-Select items and their coding, factor count, correlation, extraction, and rotation.
-Principal axis and oblimin are defaults because common variance and possibly
-correlated factors are common research objectives. The user can explicitly choose
-Gaussian maximum likelihood, orthogonal rotations, or no rotation. The application
-does not select the factor count automatically.
-
-Inspect the scree/parallel-analysis plot and MAP before settling on candidate factor
-counts. Save alternative configurations independently. Their summary table retains
-items, complete sample size, extraction, rotation, factor count, and residual RMS.
-Compare solutions on the same items and observations, with attention to factor sign
-and order indeterminacy. The comparison is descriptive; it is not a likelihood-ratio
-test or a guarantee that the solution with the smallest residual is scientifically
-preferable.
-
-Regression and Bartlett factor scores are optional. They can be exported or added
-to the project with a new prefix. Missing input rows retain missing factor scores.
-Scores are estimated from the full measurement-analysis sample; using them for
-predictive cross-validation requires refitting the factor analysis inside every
-training fold. Scales with fixed, researcher-defined scoring rules do not have this
-estimation requirement.
-
-For predictive pipelines, `nlpsych.prediction.factor_features.FactorFeatures` refits
-the selected Pearson EFA extraction, rotation, and score rule on each training fold.
-It transforms held-out rows using the fitted training means, standard deviations,
-and score coefficients. Missing rows yield missing features for a subsequent
-training-fitted imputer. Spearman factor predictors are explicitly rejected pending
-validation of an out-of-sample training-rank mapping. Factor signs/order can vary
-across folds; selecting a numbered subset does not identify the same named factor
-across folds. Using all fitted factors avoids that subset-correspondence claim.
-
-```python
-from nlpsych.measures import exploratory_factor_analysis, prepare_items
-items = prepare_items(frame, spec)
-solution = exploratory_factor_analysis(
-    items, tuple(items), n_factors=1,
-    correlation="pearson", extraction="pa", rotation="oblimin",
-    score_method="regression", parallel_iterations=200, seed=42,
-)
-project.save_analysis(solution, "One-factor candidate")
-```
+Measures covers scale scoring, internal consistency and exploratory factor analysis. It is
+construct agnostic: item names and response coding come from the researcher, and no
+instrument-specific interpretation is imposed. The ideas behind it are in
+[Concepts](concepts.md); the steps are in the in-app guide.
 
 ## Concepts
 
@@ -132,6 +28,40 @@ different tables. A loading display cutoff merely identifies items loading on mo
 than one factor under the selected rule; it is not an item-deletion recommendation.
 
 ## Methods reference
+
+### Workflow choices
+
+- **Scales as variables.** Applying a scoring specification registers the scale and its
+  subscales as ordinary project variables; the applied preview must match both the current
+  configuration and inputs. Applying again under the same name updates those variables and marks
+  dependent analyses stale; a new name creates another scored variable from the same items. A
+  scale cannot overwrite uploaded variables or outputs belonging to a different scale, and
+  subscales removed during an edit are removed from the project when they belong to that
+  specification.
+- **Reliability inputs.** Internal consistency takes raw items, a saved scale, or one of its
+  subscales. Saved specifications apply range validation and reverse coding before analysis;
+  aggregation and prorating do not impute item responses. Results include raw alpha, corrected
+  item-total correlations, alpha after deleting each item, item correlations, response
+  distributions and missingness, with optional one-factor omega (refitted after each deletion on
+  request) and its residual correlation matrix. A numerical omega does not demonstrate that a
+  single factor describes the items.
+- **EFA defaults.** Principal axis extraction and oblimin rotation are the defaults, because
+  common variance and possibly correlated factors are common research objectives; Gaussian
+  maximum likelihood, orthogonal rotations or no rotation are explicit choices. The number of
+  factors is never chosen automatically: the scree/parallel-analysis plot and MAP are aids for
+  choosing candidate counts. Alternative solutions can be saved and compared on the same items
+  and observations; the comparison (items, complete sample size, extraction, rotation, factor
+  count, residual RMS) is descriptive, not a likelihood-ratio test.
+- **Factor scores in prediction.** Regression and Bartlett factor scores are estimated from the
+  full measurement-analysis sample, so they are never passed to cross-validated prediction as
+  fixed columns. `nlpsych.prediction.factor_features.FactorFeatures` refits the selected Pearson
+  EFA extraction, rotation and score rule on each training fold and transforms held-out rows with
+  the training means, standard deviations and score coefficients. Missing rows yield missing
+  features for a subsequent training-fitted imputer. Spearman factor predictors are rejected
+  pending a validated out-of-sample rank mapping. Factor signs/order can vary across folds, so
+  selecting a numbered subset does not identify the same named factor across folds; using all
+  fitted factors avoids that claim. Scales with fixed, researcher-defined scoring rules have no
+  such estimation requirement.
 
 ### Scoring rules
 
@@ -281,3 +211,41 @@ alpha and item-deletion formulas, congeneric population omega, PA/ML reference
 agreement, orthogonal/oblique reconstruction, regression/Bartlett scoring,
 Spearman midranks, seeded retention, duplicate row identities, singular matrices,
 constant items, nonconvergence, and atomic project propagation.
+
+## Python use
+
+```python
+from nlpsych.measures import ScaleSpec, score_scale, apply_scale
+from nlpsych.project import ProjectState
+
+spec = ScaleSpec(
+    name="questionnaire_total",
+    items=("q1", "q2", "q3", "q4"),
+    minimum=1, maximum=5,
+    reverse_items=("q2",),
+    scoring="sum", max_missing_fraction=0.25, prorate=True,
+    subscales={"first_part": ("q1", "q2")},
+)
+preview = score_scale(frame, spec)  # No project required
+scores = preview.tables["scores"]
+project = ProjectState()
+project.load_dataset(frame)
+apply_scale(project, spec)
+```
+
+```python
+from nlpsych.measures import reliability
+result = reliability(frame, spec=spec, omega=True, omega_if_deleted=False)
+print(result.results["alpha"], result.results["omega_one_factor"])
+```
+
+```python
+from nlpsych.measures import exploratory_factor_analysis, prepare_items
+items = prepare_items(frame, spec)
+solution = exploratory_factor_analysis(
+    items, tuple(items), n_factors=1,
+    correlation="pearson", extraction="pa", rotation="oblimin",
+    score_method="regression", parallel_iterations=200, seed=42,
+)
+project.save_analysis(solution, "One-factor candidate")
+```

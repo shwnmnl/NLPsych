@@ -1,19 +1,17 @@
 # Language representations and diagnostics
 
-The Language workspace saves named document representations that Structure
-and Modeling can reuse. The scientific functions live in `nlpsych.language`; the web
-workspace configures, saves and renders their results.
+Language saves named document representations that Topics and Modeling can reuse; the ideas
+behind them are in [Concepts](concepts.md). The scientific functions live in `nlpsych.language`;
+the web workspace configures, saves and renders their results.
 
 ## Represent documents
 
-1. Select text variables and an exact model identifier or local directory.
-2. Load the model and preview token lengths. This action may download model files;
-   **Use local cached model files only** prevents downloads. No embeddings are
-   generated during the preview.
-3. Inspect documents over the model limit, the distribution of token counts and
-   the estimated fraction of content tokens that truncation would remove.
-4. Select a long-document strategy, review any truncation acknowledgement, then
-   explicitly generate and save the representation.
+A representation is made in two steps. First, a token preview loads the model and counts
+token lengths without generating any embeddings: documents over the model limit, the
+distribution of token counts and the estimated fraction of content tokens that truncation would
+remove. Then, once a long-document strategy is chosen and any truncation acknowledged, the
+embeddings are generated and saved. Models load from the local Hugging Face cache; a model that is
+not cached is downloaded only through an explicit, confirmed download.
 
 The preview excludes missing/blank text cells and preserves the exact pair
 `(source_column, index)` for each represented document. It counts tokenizer
@@ -123,7 +121,7 @@ loading interpretations. See
 
 UMAP exposes neighbors, minimum distance, metric and seed. t-SNE exposes
 perplexity, iterations, metric and seed. Invalid configurations fail clearly;
-there is no silent switch to another reducer in the new API.
+there is no silent switch to another reducer.
 
 For a selected high-dimensional cosine or Euclidean geometry and low-dimensional
 Euclidean geometry, the diagnostics report:
@@ -158,7 +156,7 @@ neighbor overlap, distance association and Procrustes disparity. This measures
 seed/parameter sensitivity, not population sampling uncertainty. Failed runs are
 listed; an all-failed analysis raises an error. Saved projections from different
 models, methods, dimensions and seeds can be displayed together with shared
-coloring. Cross-figure linked selection is not currently implemented.
+coloring. Selecting a response on a map also selects it in the data table and inspector.
 
 ## Compare representation spaces
 
@@ -186,7 +184,7 @@ matched held-out observations and validation designs.
 
 ## Verification
 
-`tests/test_language_v2.py` uses fake tokenizers/encoders and fixed arrays to check
+`tests/test_language.py` uses fake tokenizers/encoders and fixed arrays to check
 the no-encoding preview contract, truncation gate, mean versus weighted pooling,
 post-pooling normalization, cache matching, source/row alignment, coverage,
 PCA variance, bounded sampling, sklearn-equivalent rank scores, orthogonal

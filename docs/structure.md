@@ -1,23 +1,24 @@
 # Structure: discovery and validation
 
-Structure uses a named saved Language representation: its embedding matrix,
-text cells, and original (source_column, index) identities. Discovery is
-exploratory. Its configuration and upstream representation are saved; the
-original BERTopic tools remain available separately.
+Topics (the Structure area) uses a named saved Language representation: its embedding
+matrix, text cells, and original (source_column, index) identities. Discovery is
+exploratory; its configuration and upstream representation are saved. The ideas behind it
+are in [Concepts](concepts.md).
 
 ## Discovery and geometry
 
-The existing **nlpsych.topic_modeling.fit_topic_model** still fits a declared
-UMAP or PCA reducer, HDBSCAN, and BERTopic's c-TF-IDF term representation.
-The V2 workflow adds structured results without changing that existing API.
-No text is re-encoded during Structure analysis.
+`nlpsych.structure.topic_model.fit_topic_model` fits a declared UMAP (the default)
+or PCA reducer, HDBSCAN, and BERTopic's c-TF-IDF term representation;
+`fit_structure` wraps it and adds the structured results below. No text is
+re-encoded during topic analysis.
 
 Saved outputs include topic sizes and terms, representative text previews,
 per-document labels and available membership strengths, noise assignments,
 cluster persistence, geometry diagnostics, lexical diagnostics and centroid
-similarities. The UI retains intertopic maps, term bars/ranks, heatmaps,
-hierarchy and document plots. A document figure uses a separate PCA view
-of the saved embeddings; it is not evidence that the density structure
+similarities. The result page shows a document map and topic sizes;
+BERTopic's own views (top terms per topic, topic relationships, a similarity
+heatmap, the topic hierarchy, term ranks and a document view) are one choice
+away. A document figure uses a separate PCA view of the saved embeddings; it is not evidence that the density structure
 exists in two dimensions.
 
 Noise (-1) is excluded from geometric indices. Cosine silhouette uses the
@@ -40,6 +41,32 @@ several raw clusters map to one topic, persistence is weighted by observed
 membership counts. Persistence describes the fitted density hierarchy, not
 resampling stability. Available HDBSCAN outlier scores accompany noise
 observations. See the [HDBSCAN API](https://hdbscan.readthedocs.io/en/latest/api.html).
+
+## Choosing the topic size
+
+HDBSCAN's minimum cluster size (the smallest topic size) is the main decision.
+Smaller values give more, narrower topics; larger values merge them. By default
+it is 2% of the documents, kept between 5 and 50: a starting point, not a
+validated optimum.
+
+The size search (`nlpsych.structure.search.search_solutions`) fits about six
+candidate sizes, from half to three times the default and never above half
+the documents, under several seeds (42, 43 and 44 by default; two to five are
+allowed). For each size it reports criteria that pull in different
+directions: the number of topics found and the share of documents left
+unassigned; cluster validity on the reduced embeddings (HDBSCAN's DBCV
+approximation); NPMI coherence and diversity of the topics' top words; and
+agreement between seeds (adjusted Rand index), which asks whether the
+solution is a property of the data rather than of one random start. Sizes
+that no other size clearly beats (better on one criterion and no worse on
+any, beyond small tie margins) are marked as shortlisted.
+
+**Find it for me** applies a fixed rule to the search: ignore sizes that find
+fewer than two topics or leave more than half the documents unassigned; keep
+the sizes whose seed agreement is within .02 of the best and whose unassigned
+share is within 2 points of the fewest among those; then take the middle one,
+which sits away from the edges where the solution starts to change. The
+choice and its reason are shown; the researcher can pick another size.
 
 ## Topic quality
 
@@ -79,7 +106,8 @@ equivalence.
 
 ## Bounded validation
 
-Each batch contains one to twenty complete reruns (the UI defaults to five).
+Each batch contains one to twenty complete reruns; the app offers 3, 5 or 8
+seed or bootstrap refits (5 by default).
 Every successful rerun is saved as its own named Structure solution. Failed
 fits remain visible in the batch table with declared settings and an error.
 
@@ -89,8 +117,8 @@ The perturbations are separated:
   seed changes.
 - **Bootstrap:** draw n rows with replacement; the original fit seed and
   hyperparameters stay fixed. Sampling and fitting seeds are both recorded.
-- **Parameter sensitivity:** change one reducer or HDBSCAN parameter per run;
-  original observations and the fitting seed stay fixed.
+- **Parameter sensitivity** (Python only): change one reducer or HDBSCAN
+  parameter per run; original observations and the fitting seed stay fixed.
 
 Supported sensitivity parameters are reducer dimensions, UMAP neighbors and
 minimum distance, HDBSCAN minimum cluster size and minimum samples. A

@@ -66,18 +66,21 @@ depends on the generalization question: new reports from known participants and 
 participants are different targets. Baselines make apparent improvements assessable.
 An R squared, accuracy or association coefficient has no universal research value.
 
-Repeating CV measures sensitivity to splits but does not create independent datasets.
-The conditional prediction bootstrap implemented here is narrower than uncertainty
-from refitting an entire learning procedure. See [Modeling](modeling_v2.md) and
-[Bengio and Grandvalet](https://www.jmlr.org/papers/v5/grandvalet04a.html).
+Repeating CV measures sensitivity to splits but does not create independent datasets, and an
+all-data cross-validation estimate has no valid confidence interval. A protected test set
+supports a bootstrap interval with the fitted model held fixed; that interval still excludes
+the uncertainty of refitting the whole learning procedure. See [Modeling](modeling.md),
+[Bengio and Grandvalet](https://www.jmlr.org/papers/v5/grandvalet04a.html) and
+[Bates, Hastie and Tibshirani](https://doi.org/10.1080/01621459.2023.2197686).
 
 ## Permutation and multiple comparisons
 
 A permutation test compares a statistic to rearrangements allowed by a null
 hypothesis and exchangeability assumptions. Grouping for validation alone does not
 determine which rearrangements are valid. Between-group label exchange and within-group
-exchange test different structures. The implemented tests concern total predictive
-signal; they are not automatically conditional tests of incremental features.
+exchange test different structures. A test of whether a predictor set beats chance concerns
+its total predictive signal; whether one set adds to another is a separate question, with its
+own test (Freedman–Lane residual permutation; see [Modeling](modeling.md)).
 
 Multiplicity correction applies to a stated family of hypotheses. Bonferroni and
 Holm control familywise error under their assumptions; Benjamini-Hochberg targets

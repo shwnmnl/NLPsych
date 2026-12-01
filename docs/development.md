@@ -28,7 +28,8 @@ nlpsych-web --no-browser            # http://127.0.0.1:8766
 ```
 
 Rebuild with `npm run build:local` after frontend changes; restart `nlpsych-web` after Python
-changes.
+changes. `nlpsych-web --open FILE` starts with a `.nlpsych` project (or a dataset)
+already loaded, which saves re-uploading after each restart.
 
 **Two servers (live reload for the interface).** Run the Python server on its default port
 and the Vite dev server alongside it; Vite forwards `/api` requests to port 8766:
@@ -45,6 +46,7 @@ export a `.nlpsych` file first if you want to keep your work.
 
 ```bash
 pytest                              # Python: library, web service and API (~4–5 minutes)
+pytest -m "not slow"                # skip the two over-a-minute reproducibility tests
 cd frontend && npm test             # Frontend: Vitest + Testing Library (~30 seconds)
 ```
 
