@@ -197,7 +197,6 @@ cython_debug/
 
 # React/Vite generated output (source and lockfile remain tracked)
 frontend/node_modules/
-frontend/dist-local/
 frontend/dist-static/
 frontend/dist-public/
 frontend/.vite/

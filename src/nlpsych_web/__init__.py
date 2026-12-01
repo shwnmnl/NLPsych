@@ -1,4 +1,4 @@
-"""Experimental React/FastAPI adapter for the bounded NLPsych web spike."""
+"""The local NLPsych workspace: a FastAPI service around `nlpsych` that serves the React interface."""
 
 from .figures import FigureSpec, ProjectionSource, build_projection_figure
 
