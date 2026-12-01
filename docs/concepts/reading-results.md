@@ -48,6 +48,28 @@ analysis history; it does not itself make a procedure confirmatory. Provenance r
 inputs, settings, versions and seeds so results can be inspected and reproduced.
 Scientific interpretation remains the researcher's responsibility.
 
+## Reproducibility and replay
+
+**A report is a record of procedures and results.** Descriptive numerical results,
+exploratory analyses, validation diagnostics, and assumptions remain distinct.
+Methods prose describes what the software did, not whether a construct is valid or
+a model's performance is scientifically useful.
+
+**Reproducibility has dependencies.** Matching the dataset and configuration is
+necessary, but model files, library versions, optimization behavior and hardware can
+also affect output. A recorded seed does not ensure bitwise equality across all
+environments. A model with an unresolved immutable revision remains visibly
+conditional; replay cannot manufacture a missing revision.
+
+**Saved analyses form a dependency graph.** Projections and Structure analyses use
+saved representations. Stability analyses use a saved discovery solution. Prediction
+can use representations, deterministic scores, and factors that are refitted within
+training folds. Replaying a dependent result first reconstructs its required inputs.
+
+**A manifest is data, not an executable notebook.** Replay selects from explicitly
+implemented package adapters. The system never evaluates Python expressions from
+JSON, imports a user-specified callable, or loads pickled estimators.
+
 ## References and further reading
 
 - [Methods overview and limits](../reference/methods-overview.md)

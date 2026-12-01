@@ -19,7 +19,7 @@ Reports turns the saved results you select into two documents:
 
 Neither generates psychological interpretations or applies universal qualitative thresholds;
 what a result means is left to the researcher. The ideas behind replay and provenance are in
-[Concepts](../concepts/reading-results.md).
+[Reading results responsibly](../concepts/reading-results.md#reproducibility-and-replay).
 
 There are two ways to share them:
 
@@ -33,7 +33,7 @@ There are two ways to share them:
   can reopen it in NLPsych or check it with `nlpsych-replay` (see
   [for-reviewers.md](../reference/for-reviewers.md)).
 
-### Check a project file
+## Check a project file
 
 ```bash
 nlpsych-replay study.nlpsych                      # re-run and compare every analysis
@@ -48,7 +48,7 @@ whose sources are checked individually). The command exits with a nonzero status
 differs or fails. Models are loaded from local caches unless downloads are allowed; a missing
 model is reported, never replaced by another estimator.
 
-### Python API
+## Python API
 
 ```python
 from nlpsych.project_io import build_project_archive, load_project_archive
@@ -65,31 +65,7 @@ candidate = replay_analysis(project, saved.configuration())  # a fresh, unsaved 
 upstream results it depends on, without saving anything or overwriting derived variables.
 `verify_project` does this for every saved analysis and compares the tables.
 
-## Concepts
-
-**A report is a record of procedures and results.** Descriptive numerical results,
-exploratory analyses, validation diagnostics, and assumptions remain distinct.
-Methods prose describes what the software did, not whether a construct is valid or
-a model's performance is scientifically useful.
-
-**Reproducibility has dependencies.** Matching the dataset and configuration is
-necessary, but model files, library versions, optimization behavior and hardware can
-also affect output. A recorded seed does not ensure bitwise equality across all
-environments. A model with an unresolved immutable revision remains visibly
-conditional; replay cannot manufacture a missing revision.
-
-**Saved analyses form a dependency graph.** Projections and Structure analyses use
-saved representations. Stability analyses use a saved discovery solution. Prediction
-can use representations, deterministic scores, and factors that are refitted within
-training folds. Replaying a dependent result first reconstructs its required inputs.
-
-**A manifest is data, not an executable notebook.** Replay selects from explicitly
-implemented package adapters. The system never evaluates Python expressions from
-JSON, imports a user-specified callable, or loads pickled estimators.
-
-## Methods and implementation reference
-
-### Manifest contents
+## Manifest contents
 
 The schema identifier is `nlpsych-project-manifest-2.0`. The manifest records:
 
@@ -112,7 +88,7 @@ An uncommitted checkout is marked dirty. Its commit alone therefore does not cla
 to identify every local source modification. Preserve the matching source checkout
 alongside a project file when its dirty flag is true.
 
-### Data and artifact encoding
+## Data and artifact encoding
 
 The project file stores the dataset as `nlpsych-dataframe-v1`: JSON values plus explicit column
 and index dtypes, category levels/order, and a small allowlist of scalar tags for
@@ -127,7 +103,7 @@ dicts or lists; tuning results therefore use one column per parameter). Saved op
 topic/model objects are not exported as executable state; the archive notes their omission
 in provenance, and replay recomputes results from recorded settings.
 
-### Replay adapters
+## Replay adapters
 
 | Analysis | Replayed procedure | Requirements and limits |
 | --- | --- | --- |
@@ -160,7 +136,7 @@ Unknown analysis types and custom derived-variable definitions are explicitly
 unsupported for automatic replay until a tested adapter is added. Their selected
 report tables and figures can still be exported.
 
-### Verification
+## Verification
 
 `verify_project` is tested on a reopened project file containing scoring, reliability,
 EFA and prediction with training-fold factor features: every table must match. The

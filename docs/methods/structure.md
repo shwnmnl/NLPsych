@@ -3,7 +3,7 @@
 Topics (the Structure area) uses a named saved Language representation: its embedding
 matrix, text cells, and original (source_column, index) identities. Discovery is
 exploratory; its configuration and upstream representation are saved. The ideas behind it
-are in [Concepts](../concepts/text-as-data.md).
+are in [How text becomes data](../concepts/text-as-data.md).
 
 ## Discovery and geometry
 

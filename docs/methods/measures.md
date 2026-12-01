@@ -5,31 +5,7 @@ construct agnostic: item names and response coding come from the researcher, and
 instrument-specific interpretation is imposed. The ideas behind it are in
 [Measurement](../concepts/measurement.md); the steps are in the [Measures guide](../guides/measures.md).
 
-## Concepts
-
-**Scoring** defines an observed composite. Reversing an item changes its numerical
-direction; it does not establish that the item measures the same construct as the
-others. Prorating replaces a missing-item contribution with the respondent's mean
-over observed items. This can be inappropriate when missing responses systematically
-differ from observed responses.
-
-**Reliability coefficients** depend on the item set, population, coding, and model.
-Alpha is not evidence of one dimension. Under a one-factor congeneric model, omega
-allows unequal loadings and depends on the fit and error-independence assumptions
-of that model. A high coefficient can coexist with construct redundancy, biased
-measurement, or model misspecification.
-
-**EFA** separates shared item variation from item-specific variation. Principal
-components instead account for total variation. Accordingly, this implementation
-labels parallel analysis and MAP as *component-retention aids*. Their output helps
-inspect the data but does not itself determine the number of common factors.
-Oblique rotation permits correlated factors; its pattern and structure loadings are
-different tables. A loading display cutoff merely identifies items loading on more
-than one factor under the selected rule; it is not an item-deletion recommendation.
-
-## Methods reference
-
-### Workflow choices
+## Workflow choices
 
 - **Scales as variables.** Applying a scoring specification registers the scale and its
   subscales as ordinary project variables; the applied preview must match both the current
@@ -66,7 +42,7 @@ than one factor under the selected rule; it is not an item-deletion recommendati
   fitted factors avoids that claim. Scales with fixed, researcher-defined scoring rules have no
   such estimation requirement.
 
-### Scoring rules
+## Scoring rules
 
 - Items must be numeric, finite when observed, and inside their declared inclusive
   range. Non-numeric categories require explicit recoding. Invalid responses stop
@@ -84,7 +60,7 @@ than one factor under the selected rule; it is not an item-deletion recommendati
   Preview results record the full specification and input hash; application stages
   all derived-variable changes so invalid subscale outputs cannot partially apply.
 
-### Reliability
+## Reliability
 
 All reliability calculations use one listwise-complete cohort, including each
 item-deletion estimate. This preserves the sample when comparing coefficients but
@@ -117,7 +93,7 @@ test unidimensionality. Nonconvergence, boundary solutions, and singular matrice
 withhold omega and produce diagnostics. Item-deletion omega independently checks
 the admissibility of every refitted model. Confidence intervals are not implemented.
 
-### EFA estimators and correlations
+## EFA estimators and correlations
 
 The implementation wraps the existing
 [statsmodels Factor API](https://www.statsmodels.org/stable/generated/statsmodels.multivariate.factor.Factor.html).
@@ -171,7 +147,7 @@ withheld. Off-diagonal RMS residual averages the squared upper-triangle residual
 and takes their square root. This is a descriptive correlation residual statistic;
 it is not RMSEA or a universal model-fit pass/fail criterion.
 
-### Factorability and retention diagnostics
+## Factorability and retention diagnostics
 
 - **KMO:** for ordinary correlations `r_ij` and inverse-matrix partial correlations
   `q_ij`, overall KMO is `sum(r_ij^2)/(sum(r_ij^2)+sum(q_ij^2))`, excluding diagonals.
@@ -200,7 +176,7 @@ it is not RMSEA or a universal model-fit pass/fail criterion.
   squared-correlation MAP rather than the revised fourth-power criterion. See
   [Velicer (1976)](https://doi.org/10.1007/BF02293557).
 
-### Factor scores, saving and provenance
+## Factor scores, saving and provenance
 
 Regression scoring uses `R^-1 L Phi`. Bartlett scoring uses
 `Psi^-1 L (L' Psi^-1 L)^-1`. Both use the documented
@@ -218,7 +194,7 @@ as `settings.scoring_spec`. Saved analyses can coexist and inherit project stale
 tracking. The underlying statsmodels object is not required for reading or exporting
 the result.
 
-### Deliberate limits
+## Deliberate limits
 
 CFA, modification indices, ordinal omega, multilevel factor models, and
 likelihood-based candidate-model tests are not implemented. Polychoric and polyserial
