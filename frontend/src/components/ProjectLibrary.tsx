@@ -104,9 +104,7 @@ export function ProjectLibrary({
           className="button small"
           disabled={object.status === "archived"}
           title={
-            object.status === "archived"
-              ? "Restore this result before opening it."
-              : undefined
+            object.status === "archived" ? "Restore this result before opening it." : undefined
           }
           onClick={() => onOpen(object.id)}
         >
