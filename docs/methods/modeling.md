@@ -8,7 +8,7 @@ were not fitted to. There are two evaluation types:
 - **A protected test set** (`evaluate_prediction_holdout`): a development partition is used for
   every choice, then the frozen model is evaluated once on the test rows.
 
-The ideas behind both are in [Concepts](concepts.md).
+The ideas behind both are in [Concepts](../concepts/prediction.md).
 
 ## Inputs and defaults
 

@@ -307,19 +307,19 @@
 .documentation-tutorial-heading p {
   margin: 0;
 }
-.documentation-tutorial > ol {
+.documentation-tutorial ol {
   margin: 22px 0 0;
   padding: 0;
   list-style: none;
   counter-reset: tutorial-step;
 }
-.documentation-tutorial > ol li {
+.documentation-tutorial ol li {
   position: relative;
   min-height: 34px;
   padding: 0 0 17px 42px;
   counter-increment: tutorial-step;
 }
-.documentation-tutorial > ol li::before {
+.documentation-tutorial ol li::before {
   content: counter(tutorial-step);
   position: absolute;
   left: 0;
@@ -335,7 +335,7 @@
   font-size: 0.72rem;
   font-weight: 800;
 }
-.documentation-tutorial > ol li:not(:last-child)::after {
+.documentation-tutorial ol li:not(:last-child)::after {
   content: "";
   position: absolute;
   left: 13px;
@@ -815,7 +815,7 @@
 }
 
 /* Method notes bundled from docs/*.md */
-.documentation-nav-notes > summary {
+.documentation-nav-folded > summary {
   padding: 0 9px 5px;
   color: var(--docs-subtle-text);
   cursor: pointer;
@@ -824,7 +824,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.documentation-nav-notes > summary:hover {
+.documentation-nav-folded > summary:hover {
   color: var(--docs-text);
 }
 .documentation-markdown {
@@ -900,4 +900,38 @@
 .documentation-note-link:hover {
   border-color: var(--docs-selected-border);
   background: var(--docs-selected);
+}
+.documentation-nav-group button.nested {
+  padding-left: 22px;
+  font-size: 0.78rem;
+  font-weight: 550;
+}
+.documentation-markdown blockquote {
+  margin: 16px 0 0;
+  padding: 12px 15px;
+  border-left: 3px solid var(--docs-accent);
+  border-radius: 6px;
+  background: var(--docs-selected);
+}
+.documentation-markdown blockquote p {
+  margin: 0;
+}
+.documentation-markdown details.install {
+  margin: 10px 0;
+  border: 1px solid var(--docs-border);
+  border-radius: 10px;
+  background: var(--docs-subtle);
+}
+.documentation-markdown details.install > summary {
+  padding: 11px 14px;
+  color: var(--docs-strong);
+  cursor: pointer;
+  font-weight: 700;
+}
+.documentation-markdown details.install > :not(summary) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+.documentation-markdown details.install[open] {
+  padding-bottom: 4px;
 }

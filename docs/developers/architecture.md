@@ -113,7 +113,7 @@ origin. Model downloads happen only through an explicit download endpoint.
 | `services/dataSource.ts` | `DataSource` interface with `ApiDataSource` (local server) and `StaticFixtureDataSource` (read-only demo) |
 | `types/contracts.ts` | TypeScript mirror of `nlpsych_web/contracts.py`; keep the two in sync by hand |
 | `workspace/` | Areas, activity registry, draft storage and the portable workspace layout |
-| `documentation/` | In-app guide (`content.ts`) and the `docs/*.md` method notes, bundled at build time (`methodNotes.ts`); shared by the workspace and the public site |
+| `documentation/` | Renders the `docs/` Markdown as the in-app documentation, with its sidebar read from `docs/README.md` (`docs.ts`); shared by the workspace and the public site |
 | `public/` | Public landing site |
 | `styles/` | `tokens.css` (design tokens, light/dark) and `app.css` |
 
@@ -138,7 +138,7 @@ the same model files) or unsupported. `reporting.verify.verify_project` re-runs 
 analysis and compares the re-run tables with the saved ones (`matches`, `differs`,
 `not replayable`, `failed`, or `not applicable` for containers, figures and reports). The
 `nlpsych-replay PROJECT.nlpsych` command runs it on a file; see
-[for-reviewers.md](for-reviewers.md). `tests/test_web_end_to_end.py` runs a long session
+[for-reviewers.md](../reference/for-reviewers.md). `tests/test_web_end_to_end.py` runs a long session
 through the API and requires every computation in the exported file to reproduce exactly.
 
 A report can also be exported on its own as HTML or Markdown; that export contains no dataset.
@@ -153,4 +153,5 @@ A report can also be exported on its own as HTML or Markdown; that export contai
 4. Add the request/response models to `contracts.py` and `types/contracts.ts`, a service
    method in the matching `service/` module, and a route in `api.py`.
 5. Add the interface (workspace controls and a result view) and frontend tests for the flow.
-6. Document it in the in-app guide (`documentation/content.ts`).
+6. Document it: the area's guide in `docs/guides/`, its method note in `docs/methods/`, and any new
+   page in the table of contents (`docs/README.md`).

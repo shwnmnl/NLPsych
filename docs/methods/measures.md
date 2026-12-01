@@ -3,7 +3,7 @@
 Measures covers scale scoring, internal consistency and exploratory factor analysis. It is
 construct agnostic: item names and response coding come from the researcher, and no
 instrument-specific interpretation is imposed. The ideas behind it are in
-[Concepts](concepts.md); the steps are in the in-app guide.
+[Measurement](../concepts/measurement.md); the steps are in the [Measures guide](../guides/measures.md).
 
 ## Concepts
 

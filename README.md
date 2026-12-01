@@ -69,18 +69,19 @@ or load a prepared example project.
 
 ## Documentation
 
-Everything is readable inside the application: open **Docs** in the top bar for the step-by-step
-guide, with the method notes below one click away. The same notes in the repository:
+The documentation opens inside the application (**Docs** in the top bar) and lives in
+[docs/](docs/README.md) as Markdown:
 
-- [docs/development.md](docs/development.md): setting up a development environment, tests,
-  formatting and builds.
-- [docs/architecture.md](docs/architecture.md): how the Python packages, the web service and
-  the React interface fit together.
-- [docs/for-reviewers.md](docs/for-reviewers.md): what a `.nlpsych` project file is and how
-  to check one with `nlpsych-replay`, for reviewers and readers of studies that used NLPsych.
-- [docs/references.md](docs/references.md): the literature cited in the documentation.
-- [docs/README.md](docs/README.md): the methods reference, with one note per area (data,
-  measures, language, topics, modeling, reports) and the concepts behind them.
+- [Getting started](docs/getting-started.md): what NLPsych does, installation and a first session.
+- Concepts: how text becomes data, how prediction works, measurement, and reading results
+  responsibly.
+- Guides for each area of the app, each with its method notes (computations, defaults,
+  assumptions and limits).
+- Reference: the [methods overview](docs/reference/methods-overview.md),
+  [for reviewers](docs/reference/for-reviewers.md) (checking a `.nlpsych` file with
+  `nlpsych-replay`) and the [references](docs/reference/references.md).
+- For developers: [architecture](docs/developers/architecture.md) and
+  [development](docs/developers/development.md) (environment, tests, formatting and builds).
 
 ## License
 

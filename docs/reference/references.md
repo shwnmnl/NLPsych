@@ -1,6 +1,6 @@
 # References
 
-Works cited in the NLPsych documentation and in-app guide. Every entry was checked against
+Works cited in the NLPsych documentation. Every entry was checked against
 the publisher's metadata (Crossref, JMLR or the ACL Anthology). When adding a citation,
 verify it the same way and add it here.
 

@@ -1,22 +1,42 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import {
-  documentationGroups,
-  documentationPages,
-  documentationSearchText,
-  documentationSequence,
-  type DocumentationSection,
-} from "./content";
 import { DocumentationVisual } from "./DocumentationVisual";
 import {
-  findMethodNote,
-  methodNoteGroups,
-  methodNotes,
-  resolveNoteLink,
-  type MethodNote,
-} from "./methodNotes";
+  docGroups,
+  docPages,
+  findDocPage,
+  resolveDocLink,
+  type DocPage,
+  type DocPart,
+} from "./docs";
 import "./documentation.css";
 
-const notePrefix = "note:";
+const firstPage = "getting-started";
+const kindLabel: Record<string, string> = {
+  "Begin here": "Start",
+  Concepts: "Concept",
+  Guides: "Guide",
+  Reference: "Reference",
+  "For developers": "Developers",
+};
+
+function Parts({ parts }: { parts: DocPart[] }) {
+  return (
+    <>
+      {parts.map((part, index) =>
+        "visual" in part ? (
+          <DocumentationVisual key={index} kind={part.visual} />
+        ) : (
+          // Bundled from the repository's own docs/ at build time; see docs.ts.
+          <div
+            key={index}
+            className="documentation-markdown"
+            dangerouslySetInnerHTML={{ __html: part.html }}
+          />
+        ),
+      )}
+    </>
+  );
+}
 
 export function DocumentationHub({
   dialog = false,
@@ -25,43 +45,31 @@ export function DocumentationHub({
   dialog?: boolean;
   onClose?: () => void;
 }) {
-  const [activeId, setActiveId] = useState("start");
+  const [activeId, setActiveId] = useState(findDocPage(firstPage) ? firstPage : docPages[0]?.id);
   const [query, setQuery] = useState("");
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const normalized = query.trim().toLowerCase();
-  const orderedPages = useMemo(
-    () =>
-      documentationSequence
-        .map((id) => documentationPages.find((page) => page.id === id))
-        .filter((page): page is (typeof documentationPages)[number] => Boolean(page)),
-    [],
-  );
-  const visiblePages = useMemo(
-    () =>
-      normalized
-        ? orderedPages.filter((page) => documentationSearchText(page).includes(normalized))
-        : orderedPages,
-    [normalized, orderedPages],
-  );
-  const visibleNotes = useMemo(
-    () =>
-      normalized ? methodNotes.filter((note) => note.searchText.includes(normalized)) : methodNotes,
-    [normalized],
-  );
-  const activeNote = activeId.startsWith(notePrefix)
-    ? findMethodNote(activeId.slice(notePrefix.length))
-    : undefined;
-  const active = orderedPages.find((page) => page.id === activeId) ?? orderedPages[0];
-  const activeIndex = orderedPages.findIndex((page) => page.id === active.id);
-  // Note sections start folded; a reader opens what they need, or follows a link to one.
+  // Folded sections a reader has opened (or that a link pointed to), per page.
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!pendingAnchor) return;
-    document.getElementById(`note-section-${pendingAnchor}`)?.scrollIntoView?.({ block: "start" });
-    setPendingAnchor(null);
-  }, [pendingAnchor, openSections]);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const normalized = query.trim().toLowerCase();
+  const visible = useMemo(
+    () =>
+      new Set(
+        docPages
+          .filter((page) => !normalized || page.searchText.includes(normalized))
+          .map((page) => page.id),
+      ),
+    [normalized],
+  );
+  const active = findDocPage(activeId) ?? docPages[0];
+  const order = useMemo(
+    () =>
+      docGroups.flatMap((group) =>
+        group.pages.flatMap((id) => [id, ...(findDocPage(id)?.children ?? [])]),
+      ),
+    [],
+  );
+  const index = order.indexOf(active.id);
 
   useEffect(() => {
     if (!dialog) return;
@@ -79,27 +87,24 @@ export function DocumentationHub({
   }, [dialog, onClose]);
 
   useEffect(() => {
-    if (!normalized) return;
-    const visibleIds = [
-      ...visiblePages.map((page) => page.id),
-      ...visibleNotes.map((note) => notePrefix + note.id),
-    ];
-    if (visibleIds.length && !visibleIds.includes(activeId)) setActiveId(visibleIds[0]);
-  }, [activeId, normalized, visiblePages, visibleNotes]);
+    if (normalized && visible.size && !visible.has(activeId))
+      setActiveId(order.find((id) => visible.has(id)) ?? activeId);
+  }, [activeId, normalized, order, visible]);
 
-  function choose(id: string) {
+  useEffect(() => {
+    if (!pendingAnchor) return;
+    document.getElementById(`doc-section-${pendingAnchor}`)?.scrollIntoView?.({ block: "start" });
+    setPendingAnchor(null);
+  }, [pendingAnchor, openSections]);
+
+  function choose(id: string, anchor?: string) {
     setActiveId(id);
-    setOpenSections(new Set());
-    const article = document.getElementById("documentation-article");
-    if (typeof article?.scrollTo === "function") article.scrollTo({ top: 0, behavior: "smooth" });
-    else if (article) article.scrollTop = 0;
-  }
-
-  function openNote(id: string, anchor?: string) {
-    if (activeId !== notePrefix + id) choose(notePrefix + id);
-    if (anchor) {
-      setOpenSections((current) => new Set([...current, anchor]));
-      setPendingAnchor(anchor);
+    setOpenSections(new Set(anchor ? [anchor] : []));
+    if (anchor) setPendingAnchor(anchor);
+    else {
+      const article = document.getElementById("documentation-article");
+      if (typeof article?.scrollTo === "function") article.scrollTo({ top: 0, behavior: "smooth" });
+      else if (article) article.scrollTop = 0;
     }
   }
 
@@ -112,138 +117,39 @@ export function DocumentationHub({
     });
   }
 
-  // Links inside a note: other notes and anchors open in place; outside links open a new tab.
-  function followNoteLink(event: MouseEvent<HTMLElement>) {
+  // Links between pages and to sections stay inside the documentation; others open a new tab.
+  function followLink(event: MouseEvent<HTMLElement>) {
     const link = (event.target as HTMLElement).closest("a");
     const href = link?.getAttribute("href");
     if (!link || !href) return;
-    const target = resolveNoteLink(href);
-    if (target) {
+    const target = resolveDocLink(href, active.id);
+    if (target?.page) {
       event.preventDefault();
-      if (target.note) openNote(target.note, target.anchor);
-      else if (target.anchor) openNote(activeId.slice(notePrefix.length), target.anchor);
+      choose(target.page, target.anchor);
+    } else if (target?.anchor) {
+      event.preventDefault();
+      toggleSection(target.anchor, true);
+      setPendingAnchor(target.anchor);
     } else if (/^https?:/.test(href)) {
       event.preventDefault();
       window.open(href, "_blank", "noopener,noreferrer");
     }
   }
 
-  function noteArticle(note: MethodNote) {
-    const allOpen = note.sections.every((section) => openSections.has(section.id));
-    const index = methodNotes.findIndex((item) => item.id === note.id);
+  function navButton(page: DocPage, nested = false) {
     return (
-      <article
-        id="documentation-article"
-        className="documentation-article documentation-method-note"
-        onClick={followNoteLink}
+      <button
+        key={page.id}
+        className={[page.id === active.id ? "active" : "", nested ? "nested" : ""].join(" ").trim()}
+        aria-current={page.id === active.id ? "page" : undefined}
+        onClick={() => choose(page.id)}
       >
-        <header>
-          <div className="documentation-lesson-meta">
-            <span>Method reference</span>
-            <span>
-              {note.sections.length} {note.sections.length === 1 ? "section" : "sections"}
-            </span>
-          </div>
-          <p className="documentation-eyebrow">{note.group}</p>
-          <h2>{note.title}</h2>
-        </header>
-        {/* Bundled from the repository's own docs/ at build time; see methodNotes.ts. */}
-        <div
-          className="documentation-markdown"
-          dangerouslySetInnerHTML={{ __html: note.introHtml }}
-        />
-        {note.sections.length > 1 && (
-          <button
-            className="documentation-expand"
-            onClick={() =>
-              setOpenSections(
-                allOpen ? new Set() : new Set(note.sections.map((section) => section.id)),
-              )
-            }
-          >
-            {allOpen ? "Fold all sections" : "Open all sections"}
-          </button>
-        )}
-        {note.sections.map((section) => (
-          <details
-            key={section.id}
-            id={`note-section-${section.id}`}
-            className="documentation-advanced documentation-note-section"
-            open={openSections.has(section.id)}
-            onToggle={(event) => toggleSection(section.id, event.currentTarget.open)}
-          >
-            <summary>{section.heading}</summary>
-            <div
-              className="documentation-markdown"
-              dangerouslySetInnerHTML={{ __html: section.html }}
-            />
-          </details>
-        ))}
-        <footer>
-          <nav className="documentation-pager" aria-label="Method notes">
-            {index > 0 ? (
-              <button onClick={() => choose(notePrefix + methodNotes[index - 1].id)}>
-                ← {methodNotes[index - 1].label}
-              </button>
-            ) : (
-              <span />
-            )}
-            {index < methodNotes.length - 1 && (
-              <button onClick={() => choose(notePrefix + methodNotes[index + 1].id)}>
-                {methodNotes[index + 1].label} →
-              </button>
-            )}
-          </nav>
-        </footer>
-      </article>
+        {page.label}
+      </button>
     );
   }
 
-  function sectionContent(section: DocumentationSection) {
-    return (
-      <>
-        {section.paragraphs?.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-        {section.visual && <DocumentationVisual kind={section.visual} />}
-        {section.steps && (
-          <ol>
-            {section.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        )}
-        {section.bullets && (
-          <ul>
-            {section.bullets.map((bullet) => (
-              <li key={bullet}>{bullet}</li>
-            ))}
-          </ul>
-        )}
-        {section.terms && (
-          <dl>
-            {section.terms.map((term) => (
-              <div key={term.term}>
-                <dt>{term.term}</dt>
-                <dd>{term.definition}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {section.code && (
-          <pre>
-            <code>{section.code}</code>
-          </pre>
-        )}
-        {section.note && (
-          <aside className={`documentation-note ${section.note.tone ?? "info"}`}>
-            <strong>{section.note.label}</strong>
-            <p>{section.note.body}</p>
-          </aside>
-        )}
-      </>
-    );
-  }
+  const allOpen = active.sections.every((section) => openSections.has(section.id));
 
   const hub = (
     <section
@@ -254,7 +160,7 @@ export function DocumentationHub({
         <div>
           <p className="documentation-eyebrow">NLPsych guide</p>
           <h1 id="documentation-title">Documentation</h1>
-          <p>How to use each part of NLPsych, with the methods behind it one step away.</p>
+          <p>Start with the basics; concepts, guides and full method detail are a click away.</p>
         </div>
         <div className="documentation-header-actions">
           <span>Local + prepared demo</span>
@@ -281,146 +187,139 @@ export function DocumentationHub({
               placeholder="Search topics and methods"
             />
           </label>
-          {visiblePages.length === 0 && visibleNotes.length === 0 && (
-            <p className="documentation-empty">No guide matches “{query}”.</p>
-          )}
-          {documentationGroups.map((group) => {
-            const pages = visiblePages.filter((page) => page.group === group);
-            return pages.length ? (
-              <div className="documentation-nav-group" key={group}>
-                <strong>{group}</strong>
-                {pages.map((page) => (
-                  <button
-                    key={page.id}
-                    className={page.id === active.id ? "active" : ""}
-                    aria-current={page.id === active.id ? "page" : undefined}
-                    onClick={() => choose(page.id)}
-                  >
-                    {page.label}
-                  </button>
-                ))}
-              </div>
-            ) : null;
-          })}
-          {methodNoteGroups.map((group) => {
-            const notes = visibleNotes.filter((note) => note.group === group);
-            if (!notes.length) return null;
-            const holdsActive = notes.some((note) => notePrefix + note.id === activeId);
-            return (
+          {visible.size === 0 && <p className="documentation-empty">No guide matches “{query}”.</p>}
+          {docGroups.map((group) => {
+            const pages = group.pages
+              .map((id) => findDocPage(id))
+              .filter(
+                (page): page is DocPage =>
+                  Boolean(page) &&
+                  (visible.has(page!.id) || page!.children.some((child) => visible.has(child))),
+              );
+            if (!pages.length) return null;
+            const items = pages.flatMap((page) => {
+              // Nested pages (method notes) show once their guide is open, or when searching.
+              const expanded =
+                Boolean(normalized) || page.id === active.id || page.children.includes(active.id);
+              const children = expanded
+                ? page.children
+                    .filter((child) => visible.has(child))
+                    .map((child) => navButton(findDocPage(child)!, true))
+                : [];
+              return [...(visible.has(page.id) ? [navButton(page)] : []), ...children];
+            });
+            const holdsActive = pages.some(
+              (page) => page.id === active.id || page.children.includes(active.id),
+            );
+            return group.collapsed ? (
               <details
-                className="documentation-nav-group documentation-nav-notes"
-                key={`${group}:${holdsActive || Boolean(normalized)}`}
+                className="documentation-nav-group documentation-nav-folded"
+                key={`${group.title}:${holdsActive || Boolean(normalized)}`}
                 open={holdsActive || Boolean(normalized)}
               >
-                <summary>{group}</summary>
-                {notes.map((note) => (
-                  <button
-                    key={note.id}
-                    className={notePrefix + note.id === activeId ? "active" : ""}
-                    aria-current={notePrefix + note.id === activeId ? "page" : undefined}
-                    onClick={() => choose(notePrefix + note.id)}
-                  >
-                    {note.label}
-                  </button>
-                ))}
+                <summary>{group.title}</summary>
+                {items}
               </details>
+            ) : (
+              <div className="documentation-nav-group" key={group.title}>
+                <strong>{group.title}</strong>
+                {items}
+              </div>
             );
           })}
         </aside>
-        {activeNote ? (
-          noteArticle(activeNote)
-        ) : (
-          <article id="documentation-article" className="documentation-article">
-            <header>
-              <div className="documentation-lesson-meta">
-                <span>Research guide</span>
-                <span>{active.minutes}</span>
-              </div>
-              <p className="documentation-eyebrow">{active.group}</p>
-              <h2>{active.title}</h2>
-              <p className="documentation-summary">{active.summary}</p>
-            </header>
-            {active.tutorial && (active.id === "structure" || active.id === "modeling") && (
-              <section className="documentation-tutorial">
-                <div className="documentation-tutorial-heading">
-                  <span>Guided example</span>
-                  <div>
-                    <h3>{active.tutorial.title}</h3>
-                    <p>{active.tutorial.scenario}</p>
+        <article id="documentation-article" className="documentation-article" onClick={followLink}>
+          <header>
+            <div className="documentation-lesson-meta">
+              <span>
+                {active.folded ? "Method notes" : (kindLabel[active.group] ?? active.group)}
+              </span>
+              <span>{active.minutes} min read</span>
+            </div>
+            <p className="documentation-eyebrow">
+              {active.parent ? findDocPage(active.parent)?.label : active.group}
+            </p>
+            <h2>{active.title}</h2>
+          </header>
+          <Parts parts={active.intro} />
+          {active.folded && active.sections.length > 1 && (
+            <button
+              className="documentation-expand"
+              onClick={() =>
+                setOpenSections(
+                  allOpen ? new Set() : new Set(active.sections.map((section) => section.id)),
+                )
+              }
+            >
+              {allOpen ? "Fold all sections" : "Open all sections"}
+            </button>
+          )}
+          {active.sections.map((section) => {
+            const guided = section.heading.match(/^Guided example:\s*(.+)$/);
+            if (guided)
+              return (
+                <section
+                  key={section.id}
+                  id={`doc-section-${section.id}`}
+                  className="documentation-tutorial"
+                >
+                  <div className="documentation-tutorial-heading">
+                    <span>Guided example</span>
+                    <div>
+                      <h3>{guided[1]}</h3>
+                    </div>
                   </div>
-                </div>
-                <ol>
-                  {active.tutorial.steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-                <div className="documentation-result">
-                  <strong>What this establishes</strong>
-                  <p>{active.tutorial.result}</p>
-                </div>
-              </section>
-            )}
-            {active.sections.map((section) =>
-              section.advanced ? (
-                <details className="documentation-advanced" key={section.title}>
-                  <summary>
-                    <span>Advanced detail</span>
-                    {section.title}
-                  </summary>
-                  <div>{sectionContent(section)}</div>
-                </details>
-              ) : (
-                <section key={section.title}>
-                  <h3>{section.title}</h3>
-                  {sectionContent(section)}
+                  <Parts parts={section.parts} />
                 </section>
-              ),
+              );
+            return active.folded ? (
+              <details
+                key={section.id}
+                id={`doc-section-${section.id}`}
+                className="documentation-advanced documentation-note-section"
+                open={openSections.has(section.id)}
+                onToggle={(event) => toggleSection(section.id, event.currentTarget.open)}
+              >
+                <summary>{section.heading}</summary>
+                <Parts parts={section.parts} />
+              </details>
+            ) : (
+              <section key={section.id} id={`doc-section-${section.id}`}>
+                <h3>{section.heading}</h3>
+                <Parts parts={section.parts} />
+              </section>
+            );
+          })}
+          <footer>
+            {active.children.length > 0 && (
+              <div>
+                {active.children.map((child) => (
+                  <button
+                    key={child}
+                    className="documentation-note-link"
+                    onClick={() => choose(child)}
+                  >
+                    Method details: {findDocPage(child)?.label} →
+                  </button>
+                ))}
+              </div>
             )}
-            <footer>
-              {active.references && (
-                <>
-                  <strong>References and further reading</strong>
-                  <div>
-                    {active.references.map((reference) =>
-                      reference.note ? (
-                        <button
-                          key={reference.note}
-                          className="documentation-note-link"
-                          onClick={() => openNote(reference.note!)}
-                        >
-                          Method details: {reference.label} →
-                        </button>
-                      ) : (
-                        <a
-                          key={reference.href}
-                          href={reference.href}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {reference.label} ↗
-                        </a>
-                      ),
-                    )}
-                  </div>
-                </>
+            <nav className="documentation-pager" aria-label="Documentation pages">
+              {index > 0 ? (
+                <button onClick={() => choose(order[index - 1])}>
+                  ← {findDocPage(order[index - 1])?.label}
+                </button>
+              ) : (
+                <span />
               )}
-              <nav className="documentation-pager" aria-label="Documentation topics">
-                {activeIndex > 0 ? (
-                  <button onClick={() => choose(orderedPages[activeIndex - 1].id)}>
-                    ← {orderedPages[activeIndex - 1].label}
-                  </button>
-                ) : (
-                  <span />
-                )}
-                {activeIndex < orderedPages.length - 1 && (
-                  <button onClick={() => choose(orderedPages[activeIndex + 1].id)}>
-                    {orderedPages[activeIndex + 1].label} →
-                  </button>
-                )}
-              </nav>
-            </footer>
-          </article>
-        )}
+              {index < order.length - 1 && (
+                <button onClick={() => choose(order[index + 1])}>
+                  {findDocPage(order[index + 1])?.label} →
+                </button>
+              )}
+            </nav>
+          </footer>
+        </article>
       </div>
     </section>
   );

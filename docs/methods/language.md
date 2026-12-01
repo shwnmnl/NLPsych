@@ -1,7 +1,7 @@
 # Language representations and diagnostics
 
 Language saves named document representations that Topics and Modeling can reuse; the ideas
-behind them are in [Concepts](concepts.md). The scientific functions live in `nlpsych.language`;
+behind them are in [Concepts](../concepts/text-as-data.md). The scientific functions live in `nlpsych.language`;
 the web workspace configures, saves and renders their results.
 
 ## Represent documents

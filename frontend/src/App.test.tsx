@@ -283,7 +283,7 @@ describe("object workspace", () => {
     fireEvent.change(within(dialog).getByRole("searchbox", { name: "Find guidance" }), {
       target: { value: "nested" },
     });
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Predict outcomes" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Modeling" }));
     expect(
       within(dialog).getByRole("heading", {
         name: "Declare the generalization question before fitting",
@@ -295,19 +295,20 @@ describe("object workspace", () => {
     expect(
       within(dialog).getByText("Where learning is allowed during predictive evaluation"),
     ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("link", { name: "How prediction works" }));
     expect(
       within(dialog).getByText(
         "Performance, null evidence, and uncertainty answer different questions",
       ),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: /Ojala & Garriga/ })).toHaveAttribute(
+    expect(within(dialog).getAllByRole("link", { name: /Ojala & Garriga/ })[0]).toHaveAttribute(
       "href",
       "https://www.jmlr.org/papers/v11/ojala10a.html",
     );
     fireEvent.change(within(dialog).getByRole("searchbox", { name: "Find guidance" }), {
       target: { value: "semantic similarity" },
     });
-    fireEvent.click(await within(dialog).findByRole("button", { name: "How text analysis works" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "How text becomes data" }));
     expect(
       within(dialog).getByText("From language to a model-dependent geometry"),
     ).toBeInTheDocument();

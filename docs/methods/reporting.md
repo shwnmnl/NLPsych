@@ -19,7 +19,7 @@ Reports turns the saved results you select into two documents:
 
 Neither generates psychological interpretations or applies universal qualitative thresholds;
 what a result means is left to the researcher. The ideas behind replay and provenance are in
-[Concepts](concepts.md).
+[Concepts](../concepts/reading-results.md).
 
 There are two ways to share them:
 
@@ -31,7 +31,7 @@ There are two ways to share them:
 - **The project file** (`.nlpsych`). It contains the complete dataset, every saved analysis,
   a rendered copy of each report, a README and a reproducibility manifest. Anyone with the file
   can reopen it in NLPsych or check it with `nlpsych-replay` (see
-  [for-reviewers.md](for-reviewers.md)).
+  [for-reviewers.md](../reference/for-reviewers.md)).
 
 ### Check a project file
 
