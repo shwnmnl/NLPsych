@@ -1,53 +1,18 @@
-"""
-nlpsych: Tools for text analysis, embeddings, and lightweight modeling,
-with an integrated Streamlit app for interactive use.
+"""NLPsych: analyze open-ended text alongside psychometric data.
+
+The interactive workspace lives in the separate ``nlpsych_web`` package
+(launch it with ``nlpsych-web``). The analysis code it calls is organized here:
+
+- ``nlpsych.project``     ProjectState: the dataset, variable roles and saved analyses
+- ``nlpsych.project_io``  Read and write portable ``.nlpsych`` project archives
+- ``nlpsych.data``        Dataset audit, text descriptives and exploratory plots
+- ``nlpsych.measures``    Scale scoring, reliability and exploratory factor analysis
+- ``nlpsych.language``    Text embeddings (representations), projections and comparisons
+- ``nlpsych.structure``   Topic discovery (BERTopic) and stability checks
+- ``nlpsych.prediction``  Cross-validated and held-out predictive modeling
+- ``nlpsych.reporting``   Reports, manifests and analysis replay
 """
 
 from importlib.metadata import version
 
-# Expose top-level version
 __version__ = version("nlpsych")
-
-from .utils import get_spacy_pipeline_base, get_st_model_base
-from .descriptive_stats import (
-    descriptive_stats,
-    build_descriptive_summary_table,
-    descriptive_summary_table_to_markdown,
-    descriptive_summary_table_to_latex,
-)
-from .embedding import (
-    embed_text_columns_simple_base as embed_text_columns_simple,
-    reduce_embeddings,
-    build_plot_df,
-    plot_projection,
-)
-from .topic_modeling import (
-    fit_topic_model,
-    build_topic_assignments,
-    summarize_topics,
-    build_topic_plot,
-    update_topic_representation,
-)
-from .modeling import auto_cv_with_permutation, apply_multiple_comparisons_correction
-from .report import build_report_payload
-
-__all__ = [
-    "get_spacy_pipeline_base",
-    "get_st_model_base",
-    "descriptive_stats",
-    "build_descriptive_summary_table",
-    "descriptive_summary_table_to_markdown",
-    "descriptive_summary_table_to_latex",
-    "embed_text_columns_simple",
-    "reduce_embeddings",
-    "build_plot_df",
-    "plot_projection",
-    "fit_topic_model",
-    "build_topic_assignments",
-    "summarize_topics",
-    "build_topic_plot",
-    "update_topic_representation",
-    "auto_cv_with_permutation",
-    "apply_multiple_comparisons_correction",
-    "build_report_payload",
-]

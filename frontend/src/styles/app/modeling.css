@@ -1,0 +1,942 @@
+/* Modeling: experiment setup and saved results. */
+
+.modeling-workspace {
+  margin-top: var(--space-7);
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Modeling: research-first configuration and saved-result workbench. */
+.modeling-config {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-top: var(--space-4);
+  border: 0;
+  gap: 22px;
+}
+
+.modeling-config-header,
+.model-result-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.modeling-config-header h1,
+.model-result-header h1 {
+  margin: 2px 0 5px;
+  color: var(--color-text-strong);
+  font-size: clamp(25px, 3vw, 34px);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.modeling-config-header p:last-child,
+.model-result-header p:last-child {
+  max-width: 700px;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.model-config-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  gap: 20px;
+  align-items: start;
+}
+
+.model-config-main {
+  display: grid;
+  gap: 14px;
+}
+
+.model-config-section {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 15px;
+  margin: 0;
+  padding: 21px 22px;
+}
+
+.model-step-index {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-2);
+  font-weight: 800;
+}
+
+.model-section-body {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.model-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.model-section-heading h2,
+.model-view-intro h2 {
+  margin: 2px 0 3px;
+  color: var(--color-text-strong);
+  font-size: 19px;
+  letter-spacing: -0.018em;
+}
+
+.model-section-heading p:last-child,
+.model-view-intro p:last-child {
+  max-width: 650px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-3);
+}
+
+.section-state {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-1);
+  font-weight: 750;
+}
+
+.selected-inputs {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.selected-inputs > span {
+  padding-top: 5px;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-1);
+  font-weight: 780;
+  text-transform: uppercase;
+}
+
+.selected-inputs > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.selected-inputs em {
+  padding: 4px 0;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-2);
+  font-style: normal;
+}
+
+.selection-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 4px 7px 4px 10px;
+  border: 1px solid var(--color-selected-border);
+  border-radius: 99px;
+  background: var(--color-selected);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: var(--font-size-2);
+  font-weight: 680;
+}
+
+.selection-chip i {
+  color: var(--color-text-subtle);
+  font-style: normal;
+  font-size: 15px;
+}
+
+.model-picker {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.model-picker > summary,
+.model-disclosure > summary {
+  padding: 10px 12px;
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: var(--font-size-3);
+  font-weight: 720;
+}
+
+.model-picker[open] > summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.picker-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+}
+
+.picker-toolbar label {
+  flex: 1;
+  max-width: 360px;
+}
+
+.model-option-list {
+  max-height: 250px;
+  overflow: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.model-option-list label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.model-option-list label:hover {
+  background: var(--color-hover);
+}
+
+.model-option-list label:last-child {
+  border-bottom: 0;
+}
+
+.model-option-list input {
+  margin-top: 3px;
+}
+
+.model-option-list strong,
+.model-option-list small {
+  display: block;
+}
+
+.model-option-list small {
+  margin-top: 1px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-1);
+}
+
+.model-field {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+  font-weight: 680;
+}
+
+.model-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.model-choice button {
+  border-color: var(--color-border);
+}
+
+/* Modeling: statistical-test plan and feature-set comparison editor. */
+.inference-plan {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inference-plan li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.inference-plan li span {
+  grid-column: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+}
+
+.inference-plan li em {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: var(--font-size-1);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.feature-sets {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.feature-set-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Wraps instead of a fixed grid: the modeling column is often narrow inside the stack. */
+.feature-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.feature-set-row > input,
+.feature-set-row > select {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.model-check {
+  align-items: flex-start !important;
+}
+
+.model-check input {
+  margin-top: 3px;
+}
+
+.model-check strong,
+.model-check small {
+  display: block;
+}
+
+.model-check small {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-weight: 450;
+}
+
+.model-method-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.model-method-strip span {
+  padding: 4px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-1);
+}
+
+.model-result-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+}
+
+.model-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.model-result-tabs {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-subtle);
+}
+
+.model-result-tabs button {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--font-size-2);
+  font-weight: 700;
+}
+
+.model-result-tabs button.active {
+  background: var(--color-surface-raised);
+  color: var(--color-text-strong);
+  box-shadow: var(--shadow-card);
+}
+
+.model-result-tabs i {
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--color-text-subtle);
+}
+
+.model-result-view {
+  min-width: 0;
+  display: grid;
+  gap: 15px;
+}
+
+.modeling-result-plot {
+  width: 100%;
+  min-height: 420px;
+}
+
+.model-empty {
+  display: grid;
+  gap: 4px;
+  min-height: 92px;
+  align-content: center;
+  padding: 18px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+}
+
+.model-empty p {
+  margin: 0;
+  font-size: var(--font-size-2);
+}
+
+.model-disclosure {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.model-disclosure[open] {
+  padding-bottom: 14px;
+}
+
+.model-disclosure > :not(summary) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+
+.advanced-modeling-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 0 12px;
+}
+
+.advanced-modeling-intro p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+  line-height: 1.5;
+}
+
+.advanced-preprocessing {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.advanced-preprocessing label > small {
+  color: var(--color-text-subtle);
+  font-weight: 450;
+  line-height: 1.35;
+}
+
+.automatic-scaling-note {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.automatic-scaling-note strong {
+  color: var(--color-text);
+  font-size: var(--font-size-2);
+}
+
+.automatic-scaling-note small {
+  color: var(--color-text-subtle);
+  line-height: 1.4;
+}
+
+@media (max-width: 700px) {
+  .advanced-modeling-intro {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* The answer to a comparison experiment, shown before anything else. */
+
+/* Answer-first result view. */
+.model-lede {
+  margin: 6px 0 0;
+  font-size: 1.02rem;
+  color: var(--color-text);
+}
+
+.model-answer-card {
+  display: grid;
+  gap: 10px;
+  padding: 20px 22px;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-text-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.model-answer-card.supported {
+  border-left-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success-soft) 60%, var(--color-surface-raised));
+}
+
+.model-answer-card.not_supported {
+  border-left-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning-soft) 60%, var(--color-surface-raised));
+}
+
+.model-answer-card .overline {
+  margin: 0;
+}
+
+.model-answer-card.supported .overline {
+  color: var(--color-success);
+}
+
+.model-answer-card.not_supported .overline {
+  color: var(--color-warning);
+}
+
+.model-answer-card h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.model-answer-card > p {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--color-text);
+  line-height: 1.55;
+}
+
+.model-answer-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.model-answer-numbers > div {
+  display: grid;
+  gap: 2px;
+  min-width: 130px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.model-answer-numbers span {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.model-answer-numbers strong {
+  font-size: 1.15rem;
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.model-answer-numbers small {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.model-outcome-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.model-outcome-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.model-outcome-switch button.active {
+  border-color: var(--color-selected-border);
+  background: var(--color-selected);
+  color: var(--color-text-strong);
+}
+
+.model-outcome-switch i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-subtle);
+}
+
+.model-outcome-switch i.supported {
+  background: var(--color-success);
+}
+
+.model-outcome-switch i.not_supported {
+  background: var(--color-warning);
+}
+
+.fold-diagram {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+}
+
+.fold-diagram text {
+  font-size: 12px;
+  fill: var(--color-text-muted);
+}
+
+.fold-diagram .fold-label {
+  font-weight: 600;
+  fill: var(--color-text);
+}
+
+.fold-diagram .fold-inside {
+  fill: var(--color-text-strong);
+  font-weight: 600;
+}
+
+/* New model: the few choices that matter up front, every other setting under "Change settings". */
+.model-quick {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+}
+
+.model-quick .model-config-section {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.model-quick h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.model-quick .model-section-body > h2:not(:first-child) {
+  margin-top: 10px;
+}
+
+.model-text-source {
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+  font-weight: 600;
+}
+
+.model-defaults {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.model-defaults span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.model-defaults p {
+  margin: 0;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.model-quick .model-run {
+  justify-self: start;
+  min-width: 200px;
+}
+
+.model-advanced {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.model-advanced > summary {
+  padding: 14px 18px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.model-advanced[open] > summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.model-advanced > .model-config-main {
+  padding: 16px;
+}
+
+/* One continuous result page: answer, evidence side by side, how it was tested, methods, record. */
+.model-story {
+  display: grid;
+  gap: 22px;
+}
+
+.model-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.model-chart-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.model-chart-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.model-chart-card > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.model-chart-frame {
+  display: grid;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--color-figure-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-figure-frame);
+}
+
+.model-chart {
+  min-width: 0;
+}
+
+.model-chart-edit {
+  justify-self: end;
+  margin: 0 6px 4px 0;
+  font-size: 0.8rem;
+}
+
+.model-untested p {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.model-tested {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.model-tested h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.model-tested > p {
+  margin: 0;
+  max-width: 80ch;
+  line-height: 1.55;
+}
+
+.model-record {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.model-record > summary {
+  padding: 13px 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.model-record-body {
+  display: grid;
+  gap: 16px;
+  padding: 4px 16px 16px;
+}
+
+.model-record-body ul {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--color-text-muted);
+}
+
+.model-chart-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Settings sections no longer carry step numbers: give the body the full width. */
+.model-advanced .model-config-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.model-advanced .model-step-index {
+  display: none;
+}
+
+/* Methods paragraph folded into the answer card, closed by default. */
+.model-methods {
+  margin-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  padding-top: 10px;
+}
+
+.model-methods > summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.model-methods[open] > summary {
+  margin-bottom: 8px;
+}
+
+.model-methods > p {
+  margin: 0 0 8px;
+  max-width: 82ch;
+  line-height: 1.65;
+  user-select: text;
+}
+
+.model-methods-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.model-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.model-metric-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.model-metric-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-metric-table th,
+.model-metric-table td {
+  padding: 7px 10px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.model-metric-table thead th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.model-metric-table th[scope="row"],
+.model-metric-table thead th:first-child {
+  text-align: left;
+}
+
+.model-metric-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.model-metric-table thead th.candidate {
+  color: var(--color-accent);
+}
+
+.model-metric-table .baseline {
+  color: var(--color-text-muted);
+}
+
+.model-metric-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.model-metric-table td.best {
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.model-tested-text {
+  margin: 0;
+  line-height: 1.55;
+}

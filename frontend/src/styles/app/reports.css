@@ -1,0 +1,331 @@
+/* Reports: composition, preview and disclosure. */
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(200px, 1.4fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin: 14px 0 12px;
+}
+
+.report-workspace {
+  margin-top: var(--space-7);
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.report-create {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.report-create input,
+.report-create textarea,
+.report-outline textarea,
+.report-outline input,
+.report-outline select {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-input);
+  color: var(--color-text);
+}
+
+.report-create textarea,
+.report-outline textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.report-create fieldset {
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.check-row span,
+.check-row strong,
+.check-row small {
+  display: block;
+}
+
+.check-row small {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+}
+
+.report-source-list {
+  display: grid;
+  gap: 7px;
+  max-height: 22rem;
+  overflow: auto;
+}
+
+/* The preview takes the full width; the section list sits below it. */
+.report-builder-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.report-block-list {
+  display: grid;
+  gap: 9px;
+  padding: 0;
+  list-style: none;
+  max-height: 44rem;
+  overflow: auto;
+}
+
+.report-block-list li {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.report-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.report-block-list li.is-hidden {
+  opacity: 0.58;
+}
+
+.report-block-list small {
+  display: block;
+  margin-top: 3px;
+  overflow-wrap: break-word;
+  color: var(--color-text-muted);
+}
+
+.prepared-report-note {
+  padding: 12px 14px;
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-accent-soft);
+}
+
+.prepared-report-note p {
+  margin: 5px 0 0;
+  color: var(--color-text-muted);
+}
+
+.prepared-report-blocks {
+  max-height: 52rem;
+}
+
+.prepared-report-blocks p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2);
+}
+
+.prepared-report-block-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.report-preview iframe {
+  width: 100%;
+  min-height: 78vh;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: white;
+}
+
+.disclosure-card {
+  margin-top: var(--space-4);
+}
+
+.report-outline > summary {
+  cursor: pointer;
+  list-style: revert;
+}
+
+.report-outline > summary h3 {
+  display: inline;
+  margin: 0;
+}
+
+/* Saved report: one column like the result pages. Order: draft, export, supplement. */
+.report-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.report-main {
+  display: contents;
+}
+.report-draft {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.report-export {
+  order: 2;
+}
+.report-layout .report-builder-grid {
+  order: 3;
+}
+.report-summary-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.report-question {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.report-question + .report-question {
+  border-top: 1px solid var(--line, #e2e4ee);
+  padding-top: 20px;
+}
+.report-question h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.report-question p,
+.report-methods {
+  margin: 0;
+  max-width: 82ch;
+  line-height: 1.65;
+}
+.report-question caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+.report-question table {
+  font-variant-numeric: tabular-nums;
+}
+.report-checks {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 82ch;
+  line-height: 1.6;
+}
+.report-export .button-row {
+  flex-wrap: wrap;
+}
+.share-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.share-checks li::before {
+  font-weight: 700;
+  margin-right: 8px;
+}
+.share-checks li.ok::before {
+  content: "✓";
+  color: var(--success, #1f7a61);
+}
+.share-checks li.warn::before {
+  content: "!";
+  color: var(--warning, #9a5b00);
+}
+.report-source-list .check-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.report-source-list .check-row input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 3px;
+}
+.report-question .table-wrap {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+.report-paragraph {
+  position: relative;
+}
+.report-paragraph-actions {
+  display: inline-flex;
+  gap: 10px;
+  margin-left: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.report-paragraph:hover .report-paragraph-actions,
+.report-paragraph:focus-within .report-paragraph-actions,
+.report-paragraph.editing .report-paragraph-actions {
+  opacity: 1;
+}
+.report-paragraph.edited {
+  border-left: 3px solid var(--color-accent, #4f57d6);
+  padding-left: 10px;
+}
+.report-edit-mark {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-accent, #4f57d6);
+}
+.report-paragraph-changed {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  background: var(--warning-soft, #fdf3e4);
+  color: var(--warning, #9a5b00);
+}
+.report-paragraph.editing {
+  display: grid;
+  gap: 8px;
+}
+.report-paragraph.editing textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.report-paragraph.editing .report-paragraph-actions {
+  margin-left: 0;
+}
+@media (hover: none) {
+  .report-paragraph-actions {
+    opacity: 1;
+  }
+}

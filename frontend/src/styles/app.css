@@ -1,0 +1,14 @@
+/* Application styles, one file per area. Order matters: later files override earlier ones,
+   and finish.css must stay last. Design tokens live in tokens.css. */
+@import "./app/base.css";
+@import "./app/components.css";
+@import "./app/shell.css";
+@import "./app/viewers.css";
+@import "./app/data.css";
+@import "./app/language.css";
+@import "./app/structure.css";
+@import "./app/measures.css";
+@import "./app/modeling.css";
+@import "./app/figures.css";
+@import "./app/reports.css";
+@import "./app/finish.css";
