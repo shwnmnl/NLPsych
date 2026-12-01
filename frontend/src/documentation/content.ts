@@ -69,7 +69,7 @@ export const documentationPages: DocumentationPage[] = [
           {
             term: "Build or inspect a measure",
             definition:
-              "Use Measures to score questionnaire items, examine internal consistency, or explore a factor model.",
+              "Use Measures to score a scale (its page also shows how well the items hang together) or to check item structure with a factor model.",
           },
           {
             term: "Predict an outcome",
@@ -87,19 +87,19 @@ export const documentationPages: DocumentationPage[] = [
         title: "Choose the right environment",
         terms: [
           {
-            term: "Local Python",
+            term: "Local",
             definition:
               "The complete application. It can open your files, download a model only after confirmation, run Python analyses, and export portable projects.",
           },
           {
-            term: "Prepared demo",
+            term: "Read-only demo",
             definition:
               "A read-only synthetic project. It uses the same React viewers but makes no API calls and cannot upload data or fit a new analysis.",
           },
         ],
         note: {
           label: "How to tell",
-          body: "The mode badge in the application header always says Local Python or Static prepared demo.",
+          body: "The badge in the application header always says Local or Read-only demo.",
         },
       },
       {
@@ -110,6 +110,13 @@ export const documentationPages: DocumentationPage[] = [
           "Create reusable scientific objects—such as a text representation, score, topic solution, or predictive experiment—rather than treating a screen as the result.",
           "Reopen saved objects from the Project Library, refine figures, and assemble a source-linked report.",
           "Export the .nlpsych project when you need the data, analyses, and workspace to travel together.",
+        ],
+      },
+      {
+        title: "How a result reads",
+        paragraphs: [
+          "Every saved result opens on one page that reads from the top: the answer in a sentence or two, the evidence behind it (the key figure and the checks that matter), a methods paragraph you can paste into a paper, and the full record (every table, setting and diagnostic) folded away at the bottom. Read the answer first, then decide how deep to go.",
+          "Long runs appear in a tray at the bottom of the screen and keep going while you work elsewhere in the project.",
         ],
       },
       {
@@ -271,18 +278,18 @@ export const documentationPages: DocumentationPage[] = [
     group: "Communicate",
     title: "Save your work without losing its history",
     summary:
-      "A project holds source data, derived variables, scientific objects, provenance, and portable workspace metadata. Closing a block does not delete its saved result.",
-    keywords: ["archive", "nlpsych", "privacy", "draft", "stack", "project", "delete", "rename"],
+      "A project holds source data, derived variables, scientific objects, provenance, and portable workspace metadata. Closing a result does not delete it.",
+    keywords: ["archive", "nlpsych", "privacy", "draft", "open", "project", "delete", "rename"],
     minutes: "7 minute guide",
     tutorial: {
       title: "Pause today and continue tomorrow",
       scenario:
         "You have reviewed a dataset, created a representation, and started configuring a predictive model—but the model has not been run yet.",
       steps: [
-        "Leave the unfinished Modeling block in its Stack; the typed draft is part of the portable workspace snapshot.",
+        "Leave the unfinished Modeling settings as they are. Unsaved settings are kept as a draft, and the draft travels with the exported project.",
         "Use Export project in the local header and save the resulting .nlpsych file somewhere appropriate for the data's sensitivity.",
-        "Next time, choose Open NLPsych project and select that archive.",
-        "Confirm that the Stack, draft settings, selected objects, saved analyses, and pinned report/figure revisions reopen before deleting the older copy.",
+        "Next time, choose Open NLPsych project on the start screen and select that file, or start the app with nlpsych-web --open followed by the file's path.",
+        "Confirm that your open results, draft settings, saved analyses, and pinned report and figure versions reopen before deleting the older copy.",
       ],
       result:
         "Reopening restores the configuration without rerunning a computation. Interrupted running drafts return as resumable, nonrunning drafts.",
@@ -294,7 +301,7 @@ export const documentationPages: DocumentationPage[] = [
           "The dataset exactly as analyzed, with roles and language choices.",
           "Every saved analysis with its settings, seeds, software versions, dependencies and results; figures and report revisions, with a rendered copy of each report.",
           "A README and a reproducibility manifest for anyone who receives the file. Running nlpsych-replay on the file re-runs every replayable analysis and reports whether each matches its saved numbers.",
-          "Per-area Stack layouts, selections and unfinished drafts, so the project reopens as you left it.",
+          "The open result in each area, selections and unfinished drafts, so the project reopens as you left it.",
           "Not included: model weights and live fitted objects such as a BERTopic model; analyses are re-run from their recorded settings instead.",
         ],
         note: {
@@ -307,8 +314,8 @@ export const documentationPages: DocumentationPage[] = [
         title: "Close, archive, and delete mean different things",
         terms: [
           {
-            term: "Close a panel",
-            definition: "Removes the panel from the current area. The saved result is not changed.",
+            term: "Close a result",
+            definition: "Takes it off the screen. The saved result is not changed.",
           },
           {
             term: "Archive",
@@ -361,9 +368,9 @@ export const documentationPages: DocumentationPage[] = [
       steps: [
         "Choose New project from file and open the CSV. NLPsych moves directly to Working Data.",
         "In Table view, check that columns and missing values look plausible. In Split view, click several map points and confirm that the corresponding text is focused in the table.",
-        "Treat the automatic map as a preliminary orientation only; its banner says review incomplete and not saved.",
+        "Treat the automatic map as a preliminary orientation only; it is labelled preliminary and is not saved.",
         "Click Start review. Confirm response as text, participant_id as the grouping/identifier variable, wellbeing_score as an outcome if that matches your design, and the language of response.",
-        "Resolve genuine warnings, then Finish review. NLPsych collapses Review and returns to Working Data.",
+        "Resolve genuine warnings, then Finish review. NLPsych returns to Working Data.",
       ],
       result:
         "You now have reviewed column meanings and, when requested, a first reusable text representation. No topic or predictive result has been inferred yet.",
@@ -391,7 +398,7 @@ export const documentationPages: DocumentationPage[] = [
         ],
         note: {
           label: "No artificial checklist",
-          body: "If no finding needs a decision, review should say so. Completing review collapses the Review block and returns focus to Working Data.",
+          body: "If no finding needs a decision, review should say so. Finishing review returns you to Working Data.",
         },
       },
       {
@@ -437,12 +444,12 @@ export const documentationPages: DocumentationPage[] = [
       scenario:
         "You have one reviewed English response column. Most responses are short, but several are much longer than the others.",
       steps: [
-        "Open Language and confirm the source text column shown in Create a text representation.",
-        "Choose an installed model whose description covers English and your general use. If it is not installed, review the stated size before explicitly downloading it.",
-        "Read Represented, Excluded blank, Token limit, and Over limit. These describe coverage before the expensive encoding step.",
-        "Begin with Automatic length handling. It uses ordinary encoding when text fits and token-weighted chunks only when necessary to retain over-limit content.",
-        "Create and save the representation. Inspect its coverage and provenance before using it in Structure or Modeling.",
-        "Under Compare with another model, choose an alternate. NLPsych carries over the source and length policy, aligns documents, saves the alternate, and opens the comparison.",
+        "Open Language, choose New text representation, and confirm the source text under Which texts?",
+        "Under Which model?, choose a model whose description covers English and your general use. If it is not on this computer yet, check its stated size before choosing Download and use.",
+        "Leave Texts longer than the model's limit on Split into parts only when needed (the recommended setting, under Change settings). Text that fits is encoded as is; only over-limit texts are split, with each part weighted by its length.",
+        "Tick Also try a second model and compare if you want to know how much your results depend on the model.",
+        "Click Create representation. Its page states how many texts were represented and how long ones were handled; the full record lists token counts per text. Check this before using it in Structure or Modeling.",
+        "With a second model ticked (or later, with Compare two models), NLPsych carries over the source and length policy, aligns documents, saves the second representation, and opens the comparison.",
       ],
       result:
         "You should have two source-aligned representations and a comparison describing where their global geometry, neighborhoods, or individual documents differ.",
@@ -624,12 +631,12 @@ export const documentationPages: DocumentationPage[] = [
       scenario:
         "You have 300 reviewed responses and a saved representation. You want to explore recurring themes, not claim a fixed population taxonomy.",
       steps: [
-        "Open Structure and select the saved representation. Check the effective document count and any runtime limitation shown before fitting.",
-        "Click Compare candidate sizes. NLPsych fits six smallest-topic sizes under three random seeds and shows, for each, the number of topics, the share of unassigned responses, topic coherence and agreement across seeds. Choose a shortlisted size with Use; nothing is fitted yet.",
-        "Keep UMAP (the default) for the reduction step unless you have a reason to prefer PCA. NLPsych will not silently swap reducers.",
-        "Fit and save the topic solution. Begin with topic sizes, noise, representative terms, and representative documents—not the generated label alone.",
-        "Click through the document map and topic browser. Write a cautious annotation only after checking both strong and borderline members.",
-        "Use the figure selector to inspect term bars, relationships, heatmaps, hierarchy, ranks, and document views in the same Structure block.",
+        "Open Structure, choose Find topics, and pick the saved representation under Which texts?. Check the number of texts shown before fitting.",
+        "Leave How small can a topic be? on Find it for me. NLPsych tries about six smallest-topic sizes under three random seeds, then fits the middle of the range whose topics agree most across seeds and leave the fewest responses out. Every size it tried stays visible on the result page. Choose Set it myself if you already have a size in mind.",
+        "Keep UMAP (the default, under Change settings) for the reduction step unless you have a reason to prefer PCA. NLPsych will not silently swap reducers. Tick Check stability afterwards to refit with other seeds or resampled data and see which topics come back.",
+        "Click Find topics. The solution is saved and its page opens with the answer first. Begin with topic sizes, unassigned responses, typical terms, and representative responses.",
+        "Click a topic to see it on the document map and read its responses, strongest fit first. Name a topic only after reading both strong and borderline members; NLPsych never names topics for you.",
+        "Other views (top terms per topic, topic relationships, a similarity heatmap, the topic hierarchy, term ranks, and a document view) are in the View menu, and Make another view builds one.",
       ],
       result:
         "You have one reproducible exploratory solution. Save and compare plausible alternatives rather than repeatedly tuning until one picture looks persuasive.",
@@ -639,7 +646,7 @@ export const documentationPages: DocumentationPage[] = [
         title: "Defaults and the smallest topic size",
         bullets: [
           "The smallest topic size is the main decision: smaller values give more, narrower topics and more unassigned responses become topics; larger values merge them. By default it is 2% of the documents, kept between 5 and 50. That is a starting point, not an optimum.",
-          "Compare candidate sizes before fitting. Seed agreement (adjusted Rand index; Hubert & Arabie, 1985) near 1 means the same solution appears regardless of the random start; a range of topic counts means it depends on the seed.",
+          "Find it for me compares candidate sizes before fitting. Seed agreement (adjusted Rand index; Hubert & Arabie, 1985) near 1 means the same solution appears regardless of the random start; a range of topic counts means it depends on the seed.",
           "Shortlisted sizes are those no other size clearly beats: better on one criterion (agreement, coherence, cluster validity, unassigned share) and no worse on any, beyond small tie margins. Choose among them by reading their topics.",
           "Automatic coherence scores agree only loosely with human judgments (Hoyle et al., 2021), so no number replaces reading representative responses.",
           "Topic words come from c-TF-IDF on one joined document per topic (Grootendorst, 2022). Every word is eligible, so a topic's distinctive words are kept; common English stop words are removed unless the text is in another language.",
@@ -649,16 +656,16 @@ export const documentationPages: DocumentationPage[] = [
       {
         title: "Fit a topic solution",
         steps: [
-          "Choose a saved representation and confirm that the effective document count is sufficient.",
-          "Select the reducer and clustering settings deliberately. Runtime requirements are checked without silently substituting another method.",
-          "Fit and save the solution, then inspect topic sizes, representative terms, documents, noise, and diagnostics in the same Structure block.",
-          "Build additional term bars, topic relationships, heatmaps, hierarchies, term ranks, or BERTopic document views when the live fitted model is available.",
+          "Choose Find topics and a saved representation, and confirm that the number of texts is sufficient.",
+          "Let NLPsych find the smallest topic size, or set it yourself. Reducer and clustering settings are under Change settings; runtime requirements are checked without silently substituting another method.",
+          "Find topics fits and saves the solution, then opens its page: the answer, the topics, Is it robust?, the other sizes tried, a methods paragraph, and the full record with diagnostics.",
+          "Use Save topic membership as variables when later analyses, such as Modeling, need the topics.",
         ],
       },
       {
         title: "Compare and validate alternatives",
         paragraphs: [
-          "Saved topic solutions can be compared regardless of when they were fitted. Bounded seed, bootstrap, and parameter variations distinguish rerun failure, incomplete coverage, unmatched topics, membership agreement, and global stability. Coherence, silhouette, persistence, and lexical diversity describe different properties; none is a single test of topic validity (Lau, Newman, & Baldwin, 2014).",
+          "Compare two solutions matches the same responses across two saved solutions and says which topics stay, merge, or split; neither is refit. A stability check (after fitting, or from a solution's page) refits with other seeds or resampled data. Stability checks distinguish rerun failure, incomplete coverage, unmatched topics, membership agreement, and global stability. Coherence, silhouette, persistence, and lexical diversity describe different properties; none is a single test of topic validity (Lau, Newman, & Baldwin, 2014).",
         ],
         note: {
           label: "Exploratory boundary",
@@ -722,11 +729,11 @@ export const documentationPages: DocumentationPage[] = [
       scenario:
         "Your file contains items_1 through items_6, scored from 1 to 5. The published key says items_2 and items_5 are reversed, and a mean may be computed when at least five items are observed.",
       steps: [
-        "Open Measures → Score questionnaire and select the six items. A detected family is only a convenience; verify it against the actual instrument key.",
-        "Set the minimum and maximum to 1 and 5, reverse items_2 and items_5, choose Observed-item mean, and set the permitted missing fraction to match the rule.",
-        "Preview rows. Check a complete case, a reversed response, and a case at the missingness boundary by hand.",
-        "Save the derived score with a meaningful name. It becomes an ordinary project variable with lineage back to the items and scoring rule.",
-        "Use Internal consistency as a contextual diagnostic, not a pass/fail validity test. Use Explore factors only when the sample and research question support an exploratory latent-variable analysis.",
+        "Open Measures, choose Score a scale, and pick the six items under Choose items. A detected questionnaire is only a convenience; verify it against the actual instrument key.",
+        "Set the answer range to 1–5, mark items_2 and items_5 as reverse-keyed, combine answers by Mean, and under Change settings allow one missing item per person.",
+        "Read the preview, which updates as you change the form. Check a complete case, a reversed response, and a case at the missingness boundary by hand.",
+        "Give the scale a meaningful name and click Save scale. It becomes an ordinary project variable with lineage back to the items and scoring rule.",
+        "On the scale's page, read How each item behaves and Does it measure one thing? as contextual checks, not a pass/fail validity test. Use Check item structure only when the sample and research question support an exploratory latent-variable analysis.",
       ],
       result:
         "You have a reproducible score definition and derived variable. NLPsych has not established that the instrument is valid in this sample.",
@@ -735,21 +742,22 @@ export const documentationPages: DocumentationPage[] = [
       {
         title: "Score questionnaire items",
         bullets: [
-          "Select items manually or start from a detected family; suggestions are never treated as an official key.",
+          "Select items manually or start from a detected questionnaire; suggestions are never treated as an official key.",
           "Declare item ranges, reverse coding, sum or mean aggregation, subscales, and the maximum permitted missing fraction.",
-          "Preview scored rows before saving the derived variable and reusable scoring specification.",
+          "Preview scored rows before saving the derived variable and reusable scoring specification. Use this scoring in your own code downloads the rule as a Python or R function.",
           "Prorating a sum and interpreting a composite are substantive assumptions, not formatting choices.",
         ],
       },
       {
         title: "Internal consistency",
         paragraphs: [
-          "Alpha, corrected item-total correlations, alpha-if-deleted, and an optional one-factor Gaussian omega are contextual checks computed on a stated cohort. They do not establish dimensionality, construct validity, temporal stability, or measurement invariance. Interpret them in relation to the instrument, sample, dimensionality, and assumptions—not a universal cutoff (Flora, 2020).",
+          "Each scale's page reports these checks under How each item behaves and Does it measure one thing?. Alpha, corrected item-total correlations, alpha-if-deleted, and an optional one-factor Gaussian omega are contextual checks computed on a stated cohort. They do not establish dimensionality, construct validity, temporal stability, or measurement invariance. Interpret them in relation to the instrument, sample, dimensionality, and assumptions—not a universal cutoff (Flora, 2020).",
         ],
       },
       {
-        title: "Exploratory factors",
+        title: "Item structure (exploratory factors)",
         paragraphs: [
+          "Choose Check item structure. How many factors? runs parallel analysis and MAP to suggest candidate counts; Fit N factors fits the model you choose. Correlations can be Pearson, Spearman ranks, or polychoric and polyserial for ordinal items (Automatic or Heterogeneous); maximum likelihood needs Pearson.",
           "Factors are inferred from a statistical model; they are not directly observed psychological traits. Choose correlation, estimator, factor count, rotation, and score method explicitly. Use factorability, scree, parallel analysis, loadings, and residual fit as evidence rather than allowing one diagnostic to decide the interpretation. PCA summarizes total variance and is not interchangeable with common-factor analysis.",
         ],
         note: {
@@ -794,8 +802,8 @@ export const documentationPages: DocumentationPage[] = [
       scenario:
         "You want to predict wellbeing_score. Age and condition are established covariates, and you have one saved text representation. Some participants contributed two responses.",
       steps: [
-        "Choose Compare feature sets. Select wellbeing_score as the outcome and age and condition as covariates, then use the preset Does text add to the covariates? It creates two feature sets, Covariates and Covariates + text, and compares the second with the first.",
-        "Because participants repeat, choose grouped validation and participant_id as the unit/group column. Otherwise one participant's language could appear in both training and evaluation data. If wellbeing_score is measured once per participant, set the permutation unit to whole groups.",
+        "Choose Does text add to what I have?. Select wellbeing_score as the outcome and age and condition as covariates, then use the preset Does text add to the covariates? It creates two feature sets, Covariates and Covariates + text, and compares the second with the first.",
+        "Because participants repeat, choose grouped validation and participant_id as the unit/group column. Otherwise one participant's language could appear in both training and evaluation data. Permutation tests then move whole participants: each participant's outcomes travel together.",
         "Choose All-data cross-validation when you need held-out predictions for every eligible observation and have no untouched test cohort. Choose Development + protected test only when that test boundary can remain protected during decisions.",
         "Leave tuning on (the default). Imputation, encoding, scaling, and tuning stay inside each training partition.",
         "Check the Statistical tests panel: it lists what this design can test and why anything is unavailable. Run the experiment and first inspect eligible N, baselines, folds, and predictions before reading the tests.",
@@ -809,12 +817,12 @@ export const documentationPages: DocumentationPage[] = [
         title: "Two designs",
         terms: [
           {
-            term: "Predict outcome(s)",
+            term: "Predict an outcome",
             definition:
               "One set of predictors (variables, a saved text representation, or both) predicts up to six outcomes. Each outcome is tested against chance, with a multiple-test correction across outcomes.",
           },
           {
-            term: "Compare feature sets",
+            term: "Does text add to what I have?",
             definition:
               "One outcome, two to four feature sets evaluated on the same rows and folds. Each set can include the shared covariates and/or one text representation. You name a reference and a comparison set in advance; that pair receives the formal test, and other pairs are descriptive.",
           },
@@ -836,7 +844,7 @@ export const documentationPages: DocumentationPage[] = [
         ],
         note: {
           label: "Repeated observations",
-          body: "Use grouped validation when observations share a participant or other unit. With all-data cross-validation, a permutation test is still possible when the outcome is the same for every row of a participant: whole participants are shuffled. Tests that treat rows as independent (test-set permutation, bootstrap intervals, paired comparisons) are unavailable for grouped data.",
+          body: "Use grouped validation when observations share a participant or other unit. With all-data cross-validation, permutation tests move whole participants: each participant's outcomes travel together, as a block, to another participant with the same number of rows. Tests that treat rows as independent (test-set permutation, bootstrap intervals, paired comparisons) are unavailable for grouped data.",
           tone: "warning",
         },
         visual: "validation-boundary",
@@ -883,6 +891,7 @@ export const documentationPages: DocumentationPage[] = [
         bullets: [
           "All-data cross-validation, any design: does each outcome or feature set predict better than chance? Permutation test (Ojala & Garriga, 2010).",
           "All-data cross-validation, compare design: does the comparison set beat the reference? Corrected repeated cross-validation t-test (Nadeau & Bengio, 2003; Bouckaert & Frank, 2004); ungrouped K-fold designs only.",
+          "All-data cross-validation, compare design with grouped data: does the comparison set add to the reference? Freedman–Lane permutation test, moving the reference model's residuals between whole participants (Freedman & Lane, 1983). It needs a continuous outcome and a comparison set that contains everything in the reference.",
           "All-data cross-validation: no confidence interval for the performance estimate exists (Bates, Hastie, & Tibshirani, 2024); repeat-to-repeat spread is descriptive only.",
           "Protected test set, any design: test-set permutation test and a bootstrap interval for test performance, with the model held fixed.",
           "Protected test set, compare design: paired t-test on squared errors (regression) or exact McNemar test (classification) for the two named sets.",
@@ -960,6 +969,10 @@ export const documentationPages: DocumentationPage[] = [
         href: "https://doi.org/10.1007/978-3-540-24775-3_3",
       },
       {
+        label: "Freedman & Lane (1983): residual permutation",
+        href: "https://doi.org/10.1080/07350015.1983.10509354",
+      },
+      {
         label: "Bates, Hastie, & Tibshirani (2024): what CV estimates",
         href: "https://doi.org/10.1080/01621459.2023.2197686",
       },
@@ -983,19 +996,29 @@ export const documentationPages: DocumentationPage[] = [
     group: "Communicate",
     title: "Refine source-linked scientific figures",
     summary:
-      "Figure Studio edits presentation without silently changing the underlying analysis and saves immutable revisions for reports and export.",
-    keywords: ["figure", "plotly", "multipanel", "export", "svg", "png", "html", "revision"],
+      "Figure Studio gathers every figure in the project, restyles them for a paper or slides, and combines them into panels, without changing the analysis behind them.",
+    keywords: [
+      "figure",
+      "plotly",
+      "multipanel",
+      "export",
+      "svg",
+      "png",
+      "html",
+      "revision",
+      "gallery",
+    ],
     minutes: "8 minute guide",
     tutorial: {
       title: "Turn a result plot into a report-ready figure",
       scenario:
         "A saved predictive experiment has one observed-versus-predicted plot per outcome. You want a two-panel figure with clearer labels and consistent typography.",
       steps: [
-        "Open the saved experiment and choose its figure. Use Edit figure to enter Figure Studio with the scientific source already linked.",
-        "Change the title, labels, dimensions, typography, legend, and theme. Preview the exact visible Plotly specification.",
-        "Save as a new figure revision. The experiment remains unchanged, and older figure revisions remain available to reports already pinned to them.",
-        "Create a multipanel composition, choose the two source figures, arrange them, and verify panel letters and spacing at the intended export size.",
-        "Export the suitable format. Keep Plotly JSON or the Python reconstruction when exact reproducibility matters alongside an SVG or PNG for presentation.",
+        "Open the saved experiment and click Open in Figure Studio under its observed-versus-predicted plot, or find the plot in Figure Studio under From your results: each result adds its key charts there automatically.",
+        "Change the title and axis labels, pick a size (Journal, 1 column; Journal, 2 columns; Slide 16:9) and a style, and adjust colours or notes. The preview shows exactly what will be exported.",
+        "Click Save as my version. The experiment remains unchanged, and older versions stay available to reports that use them.",
+        "Choose New multipanel figure, click the two figures to place them, choose a layout and panel letters, and check spacing at the intended size.",
+        "Download the format you need: PNG, SVG, interactive HTML, Plotly JSON, or a Python script that redraws a saved version. Keep the JSON or the script when exact reproducibility matters.",
       ],
       result:
         "You have a presentation-only revision with traceable scientific sources. No model was refitted and no result value changed.",
@@ -1004,16 +1027,16 @@ export const documentationPages: DocumentationPage[] = [
       {
         title: "Single figures and multipanel compositions",
         bullets: [
-          "Open figures from their scientific result or from the global Figures area.",
+          "Every result's key charts appear in Figure Studio automatically, read live from the result; nothing is copied until you save a version. Any other chart is one click away with Open in Figure Studio.",
           "Edit titles, labels, typography, dimensions, template, legend, and compatible presentation settings.",
           "Compose multiple source figures into a panel layout without copying their scientific result tables.",
-          "Save a new immutable figure revision; reports remain pinned until you deliberately update their reference.",
+          "Save a new version rather than changing the old one; reports keep the version they use until you deliberately update them.",
         ],
       },
       {
         title: "Reproducible exports",
         paragraphs: [
-          "Available exports include Plotly JSON, interactive HTML, a source-pinned Python reconstruction, and browser-rendered SVG or PNG. Exact availability depends on figure type and browser/runtime support; unavailable formats are shown as unavailable rather than approximated.",
+          "Available exports include Plotly JSON, interactive HTML, a source-pinned Python reconstruction, and browser-rendered SVG or PNG. The Python script is available for saved versions only. Exact availability depends on figure type and browser/runtime support; unavailable formats are shown as unavailable rather than approximated.",
         ],
         note: {
           label: "Presentation boundary",
@@ -1028,7 +1051,7 @@ export const documentationPages: DocumentationPage[] = [
     group: "Communicate",
     title: "Compose reports from saved scientific objects",
     summary:
-      "Reports assemble generated factual summaries, selected analyses, pinned figure revisions, researcher context, and reproducibility disclosures.",
+      "Reports writes a paper draft from your saved results by fixed rules, with a supplement holding every result's full record and the disclosures to read before sharing.",
     keywords: [
       "report",
       "reproducibility",
@@ -1038,31 +1061,48 @@ export const documentationPages: DocumentationPage[] = [
       "pin",
       "revision",
       "export",
+      "paper draft",
+      "supplement",
     ],
     minutes: "10 minute guide",
     tutorial: {
-      title: "Assemble a short research report",
+      title: "Draft the results of a study",
       scenario:
         "Your project contains a reviewed representation, a topic solution, a questionnaire score, a predictive experiment, and a revised multipanel figure.",
       steps: [
-        "Open Reports and choose only the saved objects needed for this report. More project objects do not automatically make a clearer report.",
-        "Generate the initial report. Read the methods and result statements against the source viewers before editing the composition.",
-        "Move technical diagnostics to the appendix, hide redundant blocks, and select the intended saved figure revision.",
-        "Add your interpretation in the researcher note or caption fields, where it remains distinguishable from generated factual summaries.",
-        "Save a new report revision. If a figure later changes, decide explicitly whether this report should remain pinned or update to the newer revision.",
-        "Before export, read the disclosure about source data and participant-level information in result artifacts.",
+        "Open Reports, name the report, and under Select saved analyses and figures choose only the results it needs. More results do not automatically make a clearer report.",
+        "Click Generate and save report. The paper draft (Summary, Results, Robustness, Methods) is written from each result's saved reading by fixed rules; no language model is involved. Read each statement against its result page.",
+        "Use Edit this paragraph where your wording should replace the generated text; Restore generated text undoes it. If the result behind an edited paragraph changes later, NLPsych shows what it would now write.",
+        "In the supplement, add or remove results and authored notes, and keep the intended figure version; when a newer one exists, you choose whether to use it. Add your interpretation in the researcher note, where it stays distinct from generated text.",
+        "Click Save as new report revision to keep this version alongside earlier ones.",
+        "Before exporting, read Before you share about source data and participant-level information in result artifacts.",
       ],
       result:
         "The report is a reproducible composition of named saved objects—not a screenshot of the current screen and not an automatically validated scientific conclusion.",
     },
     sections: [
       {
+        title: "Paper draft and supplement",
+        terms: [
+          {
+            term: "Paper draft",
+            definition:
+              "Summary, results, robustness and methods, composed by fixed templates from the plain-language reading that leads each result page. Prediction runs that ask the same question under different validation are grouped: the first selected run is the main result, the others robustness checks. What a result means is left to you.",
+          },
+          {
+            term: "Supplement",
+            definition:
+              "Every selected result's full record as blocks, each pinned to the saved version it came from, with methods, tables, diagnostics and provenance.",
+          },
+        ],
+      },
+      {
         title: "Build a report",
         steps: [
-          "Choose eligible saved analyses and artifacts from the project.",
-          "Generate an initial factual report from persisted results and methods.",
-          "Reorder blocks, move material to an appendix, hide selected blocks, edit captions, and add clearly separated researcher-authored context.",
-          "Save a new report revision rather than mutating the prior record.",
+          "Choose the saved analyses and figures to include.",
+          "Generate the report: a paper draft written from the saved results, and a supplement with each result's full record.",
+          "Edit paragraphs in place, add or remove supplement blocks, and add clearly separated researcher-authored notes.",
+          "Save a new report revision rather than changing the prior record.",
         ],
       },
       {
@@ -1074,6 +1114,7 @@ export const documentationPages: DocumentationPage[] = [
       {
         title: "Disclosure and replay",
         bullets: [
+          "Exports: the paper draft as Markdown or HTML (print to PDF), the supplement as HTML or Markdown, or the reproducibility package (.nlpsych, which includes the data).",
           "Exports identify whether source data are included and whether result artifacts contain row-level information.",
           "The manifest records project, analysis, dependency, environment, and replay information supported by the current result type.",
           "Downloaded model revisions and runtime libraries can affect reproducibility; inspect the manifest and reported limitations.",
@@ -1153,9 +1194,9 @@ export const documentationPages: DocumentationPage[] = [
     id: "install",
     label: "Install the local app",
     group: "Reference",
-    title: "Run the current React workspace locally",
+    title: "Run NLPsych on your computer",
     summary:
-      "The React interface is served by the local FastAPI application, installed from a repository checkout.",
+      "NLPsych runs as a small Python server on your own computer and opens in your browser. It is installed from a copy of the repository.",
     keywords: ["install", "launch", "command", "fastapi", "react", "python", "package"],
     minutes: "5 minute reference",
     tutorial: {
@@ -1165,10 +1206,10 @@ export const documentationPages: DocumentationPage[] = [
         "Use the prepared public demo to inspect synthetic saved outputs and interface behavior. It requires no Python and cannot access your files.",
         "For your own data, create a dedicated Python environment and install the web dependencies from a verified repository checkout.",
         "Launch nlpsych-web on 127.0.0.1. The browser interface talks only to the local Python process unless a method explicitly requires and you approve a model download.",
-        "Keep the terminal open while working. Stop the server when the session is finished, and store exported .nlpsych projects according to your data-governance requirements.",
+        "Keep the terminal open while working. Stop the server when the session is finished, and store exported .nlpsych projects according to your data-governance requirements. To pick up where you left off, start with nlpsych-web --open followed by a saved .nlpsych file.",
       ],
       result:
-        "The mode badge should read Local Python before you attempt uploads or computations. Static prepared demo is intentionally read-only.",
+        "The badge in the header should read Local before you open files or run analyses. The Read-only demo cannot open files or compute anything.",
     },
     sections: [
       {

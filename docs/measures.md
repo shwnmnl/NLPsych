@@ -47,7 +47,9 @@ than one factor under the selected rule; it is not an item-deletion recommendati
   single factor describes the items.
 - **EFA defaults.** Principal axis extraction and oblimin rotation are the defaults, because
   common variance and possibly correlated factors are common research objectives; Gaussian
-  maximum likelihood, orthogonal rotations or no rotation are explicit choices. The number of
+  maximum likelihood, orthogonal rotations or no rotation are explicit choices. Pearson
+  correlations are the default; Spearman, heterogeneous (polychoric/polyserial) and
+  automatic matrices are explicit choices. The number of
   factors is never chosen automatically: the scree/parallel-analysis plot and MAP are aids for
   choosing candidate counts. Alternative solutions can be saved and compared on the same items
   and observations; the comparison (items, complete sample size, extraction, rotation, factor
@@ -57,8 +59,9 @@ than one factor under the selected rule; it is not an item-deletion recommendati
   fixed columns. `nlpsych.prediction.factor_features.FactorFeatures` refits the selected Pearson
   EFA extraction, rotation and score rule on each training fold and transforms held-out rows with
   the training means, standard deviations and score coefficients. Missing rows yield missing
-  features for a subsequent training-fitted imputer. Spearman factor predictors are rejected
-  pending a validated out-of-sample rank mapping. Factor signs/order can vary across folds, so
+  features for a subsequent training-fitted imputer. Only Pearson EFA can feed prediction:
+  Spearman and heterogeneous solutions are rejected pending a validated out-of-sample mapping
+  of ranks and thresholds. Factor signs/order can vary across folds, so
   selecting a numbered subset does not identify the same named factor across folds; using all
   fitted factors avoids that claim. Scales with fixed, researcher-defined scoring rules have no
   such estimation requirement.
@@ -127,10 +130,26 @@ the optimizer's convergence result. Estimator warnings are retained as diagnosti
 
 Pearson uses sample correlations. Spearman applies average-tie ranks separately to
 each item in the complete cohort and then computes Pearson correlations of those
-ranks. Only principal-axis extraction is available for Spearman; rank correlations
-are not represented as a Gaussian raw-item likelihood or a polychoric estimator.
-Missingness uses explicit listwise deletion. There is no pairwise deletion, mean
-imputation, correlation-matrix smoothing, or automatic redundant-item removal.
+ranks. Rank correlations are not represented as a Gaussian raw-item likelihood or a
+latent ordinal model.
+
+**Heterogeneous** correlations treat each item as continuous or ordinal (by default,
+an item with 2–7 observed levels is ordinal) and combine Pearson correlations for
+continuous pairs, polychoric correlations for ordinal pairs and polyserial
+correlations for mixed pairs. NLPsych's own two-step estimator first sets each
+ordinal item's thresholds from its marginal proportions, then estimates each pair's
+latent correlation under bivariate normality. Sparse ordinal categories are flagged,
+because they make threshold correlations unstable. If the assembled matrix is not
+positive definite, it is adjusted to the nearest correlation matrix; both versions
+and the size of the change (Frobenius norm) are recorded, with a warning. **Automatic**
+uses the heterogeneous matrix when any selected item is ordinal and Pearson
+otherwise; Pearson is the default.
+
+Spearman and heterogeneous matrices support principal-axis extraction only;
+Gaussian maximum likelihood requires Pearson correlations. Missingness uses explicit
+listwise deletion. There is no pairwise deletion, mean imputation or automatic
+redundant-item removal, and apart from the heterogeneous adjustment above no
+correlation matrix is smoothed.
 
 The correlation matrix must be positive definite with minimum eigenvalue above
 `1e-8`; there must be more complete observations than items. At least three items
@@ -161,11 +180,13 @@ it is not RMSEA or a universal model-fit pass/fail criterion.
 - **Bartlett:** the sphericity statistic is
   `-(n-1-(2p+5)/6) log(det(R))`, with `p(p-1)/2` chi-square degrees of freedom.
   The approximate p-value assumes independent multivariate Gaussian observations.
-  It is omitted for Spearman correlations. Rejecting identity does not establish a
+  It is omitted for Spearman and heterogeneous correlations. Rejecting identity does not establish a
   factor count or substantive factor interpretation.
 - **Parallel analysis:** independently permute each complete item column, preserving
   its empirical marginal distribution. Spearman uses the same midrank basis in
-  observed and null matrices. Compare ordered full-correlation eigenvalues with
+  observed and null matrices; heterogeneous analyses permute the threshold-based
+  latent scores, which preserves each ordinal item's fitted marginal without
+  re-estimating every pair's thresholds. Compare ordered full-correlation eigenvalues with
   their null quantile (default 95th percentile, 200 permutations, seed 42).
   Count only consecutive leading exceedances; zero is possible. Also display null
   mean eigenvalues. Runs are bounded to 20–2000 permutations. It assumes independent
@@ -184,7 +205,8 @@ it is not RMSEA or a universal model-fit pass/fail criterion.
 Regression scoring uses `R^-1 L Phi`. Bartlett scoring uses
 `Psi^-1 L (L' Psi^-1 L)^-1`. Both use the documented
 [statsmodels score coefficient API](https://www.statsmodels.org/stable/generated/statsmodels.multivariate.factor.FactorResults.factor_score_params.html).
-Raw items or complete-cohort midranks are standardized with recorded means and
+Raw items, complete-cohort midranks (Spearman) or threshold-based expected latent
+scores for ordinal items (heterogeneous) are standardized with recorded means and
 sample standard deviations (`ddof=1`) before applying coefficients. Source row order
 and even nonunique indices are preserved, with missing scores for excluded rows.
 Factor-score indeterminacy remains; different scoring rules need not agree.
@@ -198,13 +220,14 @@ the result.
 
 ### Deliberate limits
 
-Polychoric and mixed correlations, CFA, modification indices, ordinal omega,
-multilevel factor models, and likelihood-based candidate-model tests are not
-implemented. The installed environment provides statsmodels but no validated
-ordinal/SEM dependency. Substituting rank correlations for a latent-threshold model,
-or introducing a fragile CFA wrapper, would obscure consequential assumptions.
-Adding these requires an estimator decision, dependency review, and numerical
-validation against established software. The interface states this limitation.
+CFA, modification indices, ordinal omega, multilevel factor models, and
+likelihood-based candidate-model tests are not implemented. Polychoric and polyserial
+correlations are available for exploratory factor analysis through NLPsych's own
+two-step estimator (above). Its tests check that it recovers known latent
+correlations in simulated data; it has not yet been compared numerically against
+established software. Adding CFA or SEM requires an estimator decision, dependency
+review, and numerical validation against established software; substituting a
+fragile wrapper would obscure consequential assumptions.
 
 Independent synthetic tests cover hand-checked scoring, missingness and prorating,
 alpha and item-deletion formulas, congeneric population omega, PA/ML reference

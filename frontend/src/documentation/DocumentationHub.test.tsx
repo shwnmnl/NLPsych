@@ -76,7 +76,7 @@ describe("the guide opens method notes in place", () => {
     expect(audit.open).toBe(true);
     // Back to the overview from the sidebar, then a plain link to another note.
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
-    fireEvent.click(within(article()).getByRole("link", { name: "Measures methods" }));
+    fireEvent.click(within(article()).getAllByRole("link", { name: "Measures methods" })[0]);
     expect(heading()).toBe("Measures methods");
   });
 

@@ -18,7 +18,8 @@ Factor names and psychological meaning come from scientific interpretation, not 
 algorithm. Orthogonal rotation fixes factor correlations to zero; oblique rotation
 allows them. Different factor counts/rotations can provide plausible alternatives.
 PCA eigenvalue parallel analysis is a retention aid and is labeled separately from
-common-factor estimation. Ordinal Pearson/Spearman analysis is not polychoric analysis.
+common-factor estimation. Pearson or Spearman analysis of ordinal items is not polychoric
+analysis; the heterogeneous option estimates polychoric and polyserial correlations instead.
 Factor scores are estimated quantities whose sign/order can vary between fits.
 
 ## Embeddings and projections

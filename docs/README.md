@@ -19,13 +19,15 @@ checking a project file should start with [For reviewers](for-reviewers.md).
 
 ## Scope and limits
 
-Polychoric/mixed-correlation estimation, a validated CFA/SEM engine, multilevel
-measurement models, general repeated-trajectory permutation trees, automatic threshold
-optimization and full refit bootstrap uncertainty are not claimed. Residual permutation is
-implemented for one case only: the Freedman–Lane test of whether one predictor set adds to
-another (see [Modeling methods](modeling.md)). Where a method has a narrower scope than its name
-suggests, its note and the interface say so. No heuristic warning or coefficient threshold is a
-universal judgment of validity.
+A validated CFA/SEM engine, multilevel measurement models, general repeated-trajectory
+permutation trees, automatic threshold optimization and full refit bootstrap uncertainty are not
+claimed. Polychoric and polyserial correlations for exploratory factor analysis use NLPsych's
+own two-step estimator, so far checked against simulated data rather than established software
+(see [Measures methods](measures.md)). Residual permutation is implemented for one case only:
+the Freedman–Lane test of whether one predictor set adds to another (see [Modeling
+methods](modeling.md)). Where a method has a narrower scope than its name suggests, its note and
+the interface say so. No heuristic warning or coefficient threshold is a universal judgment of
+validity.
 
 Automated tests establish behavior on explicit numerical fixtures; they do not establish
 construct validity, model transportability, or comprehensibility to actual research users.
